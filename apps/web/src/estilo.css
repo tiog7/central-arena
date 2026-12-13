@@ -704,3 +704,10 @@ main:focus { outline: none; }
 .comando-vazio { color: var(--texto-2); cursor: default !important; }
 .vazio-arte { width: 96px; height: 96px; object-fit: contain; }
 .piscina-cena canvas.mundo.arte-3d { image-rendering: auto; }
+/* Loop curto de cada agente (tira com 4 quadros lado a lado); com movimento reduzido nem carrega. */
+.maquete-agente .quadros { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 96 / 160; overflow: hidden; }
+.maquete-agente .quadros img { width: 400%; max-width: none; height: 100%; animation: quadros-agente 1.2s steps(4) infinite; }
+.maquete-agente.estado-dormindo .quadros img, .maquete-agente.estado-pausado .quadros img { animation-duration: 2.6s; filter: saturate(.7) brightness(.95); }
+.maquete-agente.animado > img { visibility: hidden; animation: none !important; }
+@keyframes quadros-agente { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .maquete-agente .quadros { display: none; } .maquete-agente.animado > img { visibility: visible; } }

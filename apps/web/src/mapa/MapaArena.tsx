@@ -21,6 +21,41 @@ const MARCA: Partial<Record<EstadoVivo, string>> = { esperando: "!", erro: "?", 
 /** Espelho d'água da piscina na maquete (mesmas medidas de arte/maquete.py), para o brilho que se mexe. */
 const AGUA = [iso(7.2, 2.0), iso(14.8, 2.0), iso(14.8, 6.2), iso(7.2, 6.2)].map((p) => `${(p.x / W) * 100}% ${((p.y + 0.6) / H) * 100}%`).join(", ");
 
+/** Liga as tiras de animação dos agentes só depois que a tela ficou pronta (e nunca com movimento reduzido). */
+function useAnimarAgentes() {
+  const [ligado, setLigado] = useState(false);
+  useEffect(() => {
+    if (movimentoReduzido()) return;
+    const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+    if (w.requestIdleCallback) { const n = w.requestIdleCallback(() => setLigado(true), { timeout: 3000 }); return () => w.cancelIdleCallback?.(n); }
+    const n = setTimeout(() => setLigado(true), 1500);
+    return () => clearTimeout(n);
+  }, []);
+  return ligado;
+}
+
+/** Um agente na maquete: a pose parada e, quando a tira de quadros carrega, o loop curto do estado. */
+function AgenteMaquete({ id, estado, animar }: { id: AgenteId; estado: EstadoVivo; animar: boolean }) {
+  const p = pct(iso(POSTOS[id].x, POSTOS[id].y));
+  const [tira, setTira] = useState(false);
+  const base = `/arte/agentes/${id}-${POSE[estado]}`;
+  useEffect(() => {
+    setTira(false);
+    if (!animar) return;
+    const i = new Image();
+    i.onload = () => setTira(true);
+    i.src = `${base}-anim.webp`;
+    return () => { i.onload = null; };
+  }, [animar, base]);
+  return (
+    <span className={`maquete-agente estado-${estado}${tira ? " animado" : ""}`} style={{ left: `${p.left}%`, top: `${p.top}%`, ["--cor-agente" as string]: VISUAL[id].cor }}>
+      <img src={`${base}.webp`} alt="" width={96} height={160} loading="lazy" decoding="async" />
+      {tira && <span className="quadros"><img src={`${base}-anim.webp`} alt="" /></span>}
+      {MARCA[estado] && <b className="maquete-marca" title={ROTULO_ESTADO[estado].texto}>{MARCA[estado]}</b>}
+    </span>
+  );
+}
+
 function useHora(mundo: Mundo | null) {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
   const fixa = q && q.has("debug") && q.get("hora") ? Number(q.get("hora")) : null;
@@ -32,19 +67,14 @@ function Maquete({ mundo, agentes }: { mundo: Mundo | null; agentes?: Partial<Re
   const periodo = periodoDe(useHora(mundo));
   const noite = periodo === "noite";
   const nome = noite ? "noite" : "dia";
+  const animar = useAnimarAgentes();
   return (
     <div className={`maquete periodo-${periodo}`} aria-hidden="true">
       <img className="maquete-fundo" src={`/arte/arena-${nome}-1500.webp`} srcSet={`/arte/arena-${nome}-760.webp 760w, /arte/arena-${nome}-1500.webp 1500w`}
         sizes="(max-width: 760px) 100vw, 1100px" width={1500} height={920} alt="" decoding="async" fetchPriority="high" />
       <div className="maquete-agua" style={{ clipPath: `polygon(${AGUA})` }} />
       {(Object.entries(agentes ?? {}) as [AgenteId, EstadoVivo][]).filter(([id, e]) => e !== "futuro" && POSTOS[id]).map(([id, e]) => {
-        const p = pct(iso(POSTOS[id].x, POSTOS[id].y));
-        return (
-          <span key={id} className={`maquete-agente estado-${e}`} style={{ left: `${p.left}%`, top: `${p.top}%`, ["--cor-agente" as string]: VISUAL[id].cor }}>
-            <img src={`/arte/agentes/${id}-${POSE[e]}.webp`} alt="" width={120} height={160} loading="lazy" decoding="async" />
-            {MARCA[e] && <b className="maquete-marca" title={ROTULO_ESTADO[e].texto}>{MARCA[e]}</b>}
-          </span>
-        );
+        return <AgenteMaquete key={id} id={id} estado={e} animar={animar} />;
       })}
     </div>
   );

@@ -26,9 +26,10 @@ if (so.includes("maquete")) {
 // Agentes: com o professor do Meshy (se o GLB estiver no PC), senão os bonecos feitos no Blender.
 const PROFESSOR = process.env.PROFESSOR ?? "C:/CentralArena/meshy/professor/staff-male.glb";
 const comProfessor = existsSync(PROFESSOR);
+const QUADROS = comProfessor ? 4 : 1;
 const renderAgentes = (saida, alt, retrato) => execFileSync(BLENDER, comProfessor
   ? ["-b", "-P", "arte/professor.py", "--", PROFESSOR, saida, String(alt)]
-  : ["-b", "-P", "arte/agentes.py", "--", saida, String(alt)], { stdio: "inherit", env: { ...process.env, ...(retrato ? { RETRATO: "1" } : {}) } });
+  : ["-b", "-P", "arte/agentes.py", "--", saida, String(alt)], { stdio: "inherit", env: { ...process.env, QUADROS: String(QUADROS), ...(retrato ? { RETRATO: "1" } : {}) } });
 if (so.includes("agentes")) {
   const P = join(TMP, "agentes");
   renderAgentes(P, 320, false);
@@ -40,9 +41,19 @@ if (so.includes("agentes")) {
     const l = -info.trimOffsetLeft, t = -info.trimOffsetTop;
     x0 = Math.min(x0, l); y0 = Math.min(y0, t); x1 = Math.max(x1, l + info.width); y1 = Math.max(y1, t + info.height);
   }
-  for (const f of arqs) {
-    await sharp(join(P, f)).extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).resize({ height: 160 })
-      .webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "agentes", f.replace(".png", ".webp")));
+  const recorte = (f) => sharp(join(P, f)).extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).resize({ height: 160 });
+  if (QUADROS === 1) {
+    for (const f of arqs) await recorte(f).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "agentes", f.replace(".png", ".webp")));
+  } else {
+    // pose parada (quadro 0) e a tira com os quadros do loop, lado a lado
+    for (const base of [...new Set(arqs.map((f) => f.replace(/-q\d+\.png$/, "")))]) {
+      const quadros = await Promise.all(Array.from({ length: QUADROS }, (_, q) => recorte(`${base}-q${q}.png`).png().toBuffer()));
+      const { width: w } = await sharp(quadros[0]).metadata();
+      await sharp(quadros[0]).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "agentes", `${base}.webp`));
+      await sharp({ create: { width: w * QUADROS, height: 160, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+        .composite(quadros.map((input, q) => ({ input, left: q * w, top: 0 })))
+        .webp({ quality: 76, alphaQuality: 85, effort: 6 }).toFile(join(DEST, "agentes", `${base}-anim.webp`));
+    }
   }
 }
 if (so.includes("retratos")) {

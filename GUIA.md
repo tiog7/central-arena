@@ -120,12 +120,16 @@ Para que serve cada ferramenta ligada à conta do Claude e como usar. Em nenhuma
 - Para quê: transcrever reuniões da equipe no Zoom, no Meet ou no Teams, quando você pedir ao Claude. Não está ligado à Central.
 
 **Blender (arte 3D, grátis)**
-- Para quê: a maquete da Arena, os agentes, os retratos e os objetos das telas vazias são feitos por script no Blender (pasta `arte/`). O app só mostra as imagens prontas (WebP), sem 3D no navegador.
-- Refazer a arte: `node arte/gerar.mjs` (precisa do Blender 5.3 e do sharp em `C:\CentralArena\ferramentas\arte`). Leva uns 2 minutos e salva em `apps/web/public/arte`.
+- Para quê: a maquete da Arena, a Piscina ao vivo, os agentes, os retratos e os objetos das telas vazias são feitos por script no Blender (pasta `arte/`). O app só mostra imagens prontas (WebP), sem 3D no navegador.
+- A piscina e a maquete seguem as fotos do local: piscina comprida sem raias, piso de pedra, capa térmica, alambrado verde, poltronas de bambu, pilares e treliças azul-claros, bandeirolas e o painel de LED com o logo (a imagem `apps/web/public/logo.jpg`, sem redesenhar).
+- Refazer a arte: `node arte/gerar.mjs` (precisa do Blender 5.3 e do sharp em `C:\CentralArena\ferramentas\arte`). Leva uns 15 minutos e salva em `apps/web/public/arte`. Para refazer só uma parte: `$env:SO="piscina"; node arte/gerar.mjs` (partes: maquete, agentes, retratos, objetos, piscina).
+- Os agentes se mexem num loop curto (4 quadros). A animação só carrega depois que a tela abriu e não aparece com "reduzir movimento" ligado no celular ou no computador.
 
 **Meshy (arte 3D)**
-- Para quê: criar a arte original da Arena (piscina, recepção, personagens dos agentes). A Central usa só imagens prontas e leves. Os créditos usados são só os da sua assinatura.
-- Hoje a conta do Meshy está no plano grátis, que **não permite** gerar modelos pelo Claude (a API pede um plano pago). A arte da Central continua sendo a pixel art própria. Se um dia você assinar um plano do Meshy, os modelos podem ser gerados seguindo `prompts/direcao-de-arte.md`.
+- Você gera as peças no site do Meshy e baixa em **Downloads**; eu copio para `C:\CentralArena\meshy\` e uso no Blender. O movimento (esqueleto e animação) é feito de graça no Blender, sem gastar créditos com Rig ou Animate.
+- Já usado: o **professor** (`staff-male.glb`), que virou a base dos 8 agentes, cada um com a cor da função.
+- Na fila (quando chegarem): alunos genéricos para a piscina (adulto no crawl, hidroginástica, criança com prancha, bebê com boia) e os outros ambientes (recepção, vestiário, almoxarifado, escritório, sala da equipe, estúdio). O que não vier continua com a arte feita no Blender.
+- Licença: os modelos do plano grátis do Meshy são CC BY 4.0. Crédito: "Modelos 3D gerados com Meshy (meshy.ai), licença CC BY 4.0". Os arquivos GLB não vão para o GitHub, só as imagens prontas.
 
 **Gmail**
 - A conexão está incompleta. Para terminar: no claude.ai, abra **Configurações > Conectores > Gmail**, clique em **Conectar**, entre com a conta Google da Arena e aceite as permissões. A Central não lê nem envia e-mails; o Gmail serve só para você pedir ajuda ao Claude quando quiser.

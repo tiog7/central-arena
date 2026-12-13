@@ -12,10 +12,26 @@ Prompt: `prompts/arena-realista.md` e `prompts/etapa-d-arena-realista.md`.
 - Barra de comando Ctrl+K. React 19.3, Fastify 5.12, tsx atualizados.
 - Auditoria AA: 0 problemas em 57 combinações.
 
-### Meshy
-- API: plano Free bloqueado. Site: logado; o Agente do Meshy cobra 39 créditos por peça (9 imagem + 30 modelo). Aprovei a imagem-conceito de uma catraca (9). O Fabiano estava usando o navegador; parei e perguntei se posso seguir.
+### Feito depois (13/12, 20h)
+- Piscina ao vivo e maquete do mapa refeitas como o local real (fotos do Fabiano): piscina comprida sem raias, tanque azul-claro, corrimão, capa térmica no carretel, piso de cacos de pedra, pilares e treliças azul-claros, poltronas de bambu com almofada cinza sob toldo, alambrado verde-escuro, parede cinza com cadeiras brancas, tatames EVA, pranchas, espaguetes, porta do vestiário, bandeirolas cinza-escuro e turquesa e painel de LED com o logo (imagem do repositório). `arte/piscina.py` e `arte/maquete.py`.
+- Piscina ao vivo: motor desenha a arte 3D (fundo, 4 quadros de água, pilares na ordem de profundidade, treliças e bandeirolas por cima), céu liso; sem arte, volta a pixel art.
+- Professor do Meshy (`C:\CentralArena\meshy\professor\staff-male.glb`, aprovado) virou a base dos 8 agentes: esqueleto feito no Blender, camisa na cor da função, cabelo variado, 5 poses e loop de 4 quadros (`arte/professor.py`). No mapa a animação só carrega depois da tela e não aparece com "reduzir movimento".
+- Crédito ao Meshy (CC BY 4.0) no GUIA e em Minha conta.
+- Botão Procurar com nome no celular (achado da auditoria). Scripts de qualidade param se a vitrine estiver vazia.
+- Pacote principal: 87 KB gzip (React 19.3 é ~11 KB maior que o 19.1; ainda abaixo dos 94 KB de antes da etapa).
 
-### Próximo passo exato
-1. Se o Fabiano liberar o Meshy: terminar a catraca (30) e a cadeira do salva-vidas (39), baixar GLB para `C:\CentralArena\meshy\`, importar em `arte/maquete.py` e gerar de novo.
-2. Piscina ao vivo em 3D: renderizar no Blender as camadas da cena da piscina (fundo, água, frente) na projeção de `piscina/geo.ts` e trocar a pixel art mantendo os nadadores.
-3. Dependências de versão principal (Prisma 7, Vite 8, TS 7, Vitest 5): uma por vez, em branch separada.
+### Pausa pedida pelo Fabiano (20h18) enquanto ele gera no Meshy
+Não mexer na aba do Meshy. Voltar só quando ele disser que pode seguir.
+
+### Pendências (nada esquecido)
+1. Importar do Downloads para `C:\CentralArena\meshy\` (uma pasta por peça, nunca no GitHub):
+   - maquete do local, se vier boa: misturar com a do Blender;
+   - alunos genéricos: adulto no crawl (touca e óculos), mulher na hidroginástica (halteres de espuma), criança ~7 anos com prancha verde, bebê ~2 anos com boia e colete;
+   - 6 ambientes: recepção (balcão, catraca, painel pequeno com o logo), vestiário, almoxarifado, escritório (financeiro), sala da equipe, canto do estúdio. Usar nas salas do mapa.
+2. O que não vier por falta de créditos: fazer no Blender no mesmo estilo e cores (piso de pedra, azul #4A8FD0, azul-claro #8CCFF5, cinza #6B7A8C); para alunos que faltarem, manter a figura atual.
+3. Alunos na maquete: versão com pessoas e versão sem pessoas.
+4. Alunos na Piscina ao vivo: sprites 3D com rig e loops no Blender (braçada de crawl, pernada com prancha, hidro com halteres, bebê boiando); natação nas raias, hidro junto da professora, criança e bebê nas turmas infantis; quem chegou cedo espera na borda; nomes só dentro da Central. WebP leve, carrega sob demanda, "reduzir movimento" mostra a pose parada.
+5. Auditoria final (axe + layout, 57 combinações), Lighthouse celular ≥ 90 e acessibilidade 100 em todas as telas (rodar com a vitrine recarregada: `deploy\pc\vitrine.ps1`), prints antes/depois, GUIA, push e resumo ao Fabiano (o que mudou, instalado, Meshy usado, o que depende dele).
+6. Rebuild do web da Central real (`apps/web` build) para ela mostrar a arte nova.
+7. Regra 9: as fotos de referência têm alunos; ficam só na conversa/PC, nunca em commit ou print público.
+8. Dependências de versão principal (Prisma 7, Vite 8, TS 7, Vitest 5): uma por vez, em branch separada.

@@ -73,6 +73,7 @@ export function Conta({ usuario }: { usuario: Usuario }) {
         <label>Nova senha (mínimo 8 caracteres)<input id="senha-nova" type="password" autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} required minLength={8} /></label>
         <button>Salvar</button>
       </form>
+      <p className="suave creditos-arte">Arte 3D feita no Blender. Professor e agentes a partir de modelo gerado com Meshy (meshy.ai), licença CC BY 4.0.</p>
     </>
   );
 }

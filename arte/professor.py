@@ -19,6 +19,7 @@ os.makedirs(SAIDA, exist_ok=True)
 # Reaproveita cores e objetos de cada função do script dos agentes.
 _txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "agentes.py"), encoding="utf-8").read()
 exec(_txt[_txt.index("AGENTES = {"):_txt.index("def personagem(")])
+QUADROS = 1 if RETRATO else int(os.environ.get("QUADROS", "1"))  # quadros do loop de cada pose
 POSES = ["ativo", "dormindo"] if RETRATO else ["ativo", "olho", "esperando", "erro", "dormindo"]
 
 S = 1.75  # altura do professor em metros
@@ -197,32 +198,36 @@ def descansar():
     for pb in arm.pose.bones:
         pb.matrix_basis = Matrix.Identity(4)
 
-def posar(pose):
+def posar(pose, fase=0.0):
+    """fase de 0 a 1: o pequeno movimento de cada estado (em loop)."""
+    o = math.sin(2 * math.pi * fase)
     descansar()
     # na frente dele é +x; a direita dele é -y
     if pose in ("ativo", "esperando"):
         mirar("braco.L", (0.05, 0.12, -1))
         mirar("antebraco.L", (0.2, 0.05, -1))
     if pose == "ativo":
-        ik("R", (0.3, -0.24, 0.95), (0, -1, -0.4))
+        ik("R", (0.3, -0.24, 0.95 + 0.05 * o), (0, -1, -0.4))
         mirar("mao.R", (1, -0.1, 0.1))
+        mirar("cabeca", (0.1 + 0.08 * o, 0, 1))
     elif pose == "esperando":
-        ik("R", (0.08, -0.32, 1.92), (0, -1, 0))
+        ik("R", (0.08, -0.32 + 0.13 * o, 1.92), (0, -1, 0))
         mirar("mao.R", (0, -0.1, 1))
     elif pose == "olho":
         mirar("braco.L", (0.05, 0.12, -1))
         mirar("antebraco.L", (0.2, 0.05, -1))
         ik("R", (0.26, -0.03, 1.66), (0.1, -1, -0.1))
         mirar("mao.R", (0.3, 1, 0.15))
-        mirar("cabeca", (0.12, -0.05, 1))
+        mirar("cabeca", (0.12, -0.05 + 0.2 * o, 1))
     elif pose == "erro":
         ik("R", (0.0, -0.1, 1.68), (0, -1, 0.2))
         ik("L", (0.0, 0.1, 1.68), (0, 1, 0.2))
         mirar("mao.R", (0, 1, 0.6))
         mirar("mao.L", (0, -1, 0.6))
+        mirar("cabeca", (0.05, 0.16 * o, 1))
     elif pose == "dormindo":
-        mirar("peito", (0.12, 0, 1))
-        mirar("cabeca", (0.55, 0, 1))
+        mirar("peito", (0.12 + 0.03 * o, 0, 1))
+        mirar("cabeca", (0.55 + 0.1 * o, 0, 1))
         mirar("braco.R", (0.08, -0.08, -1))
         mirar("antebraco.R", (0.12, -0.02, -1))
         mirar("braco.L", (0.08, 0.08, -1))
@@ -332,14 +337,15 @@ for aid, (camisa, escura, cabelo, pele, obj) in AGENTES.items():
     cor_camisa.outputs[0].default_value = cor(camisa)
     cor_cabelo.outputs[0].default_value = cor(cabelo)
     for pose in POSES:
+      for q in range(QUADROS):
         limpar_extras()
-        posar(pose)
+        posar(pose, q / QUADROS)
         if pose in ("ativo", "esperando") and not RETRATO:
             pb = arm.pose.bones["mao.R"]
             mao = arm.matrix_world.inverted() @ (arm.matrix_world @ pb.tail)
             objeto(obj, tuple(pb.tail + Vector((0.03, 0.0, -0.06))), camisa)
             for o in extras:
                 o.parent = arm
-        cena.render.filepath = os.path.join(SAIDA, f"{aid}-{pose}.png")
+        cena.render.filepath = os.path.join(SAIDA, f"{aid}-{pose}.png" if QUADROS == 1 else f"{aid}-{pose}-q{q}.png")
         bpy.ops.render.render(write_still=True)
 print("pronto")
