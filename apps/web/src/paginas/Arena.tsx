@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useDados } from "../tempoReal";
+import { BarrasSaude } from "../jogo/progresso";
 import { useJogo } from "../jogo/jogo";
 import { Cabecalho } from "../visual/componentes";
 import { Icone } from "../visual/Icone";
@@ -79,7 +80,7 @@ function EquipeAgora({ pessoal, modoJogo }: { pessoal: Pessoal; modoJogo: boolea
 
 export function Arena() {
   const { dados, erro } = useDados<Mundo>("/jogo/mundo", ["aulas", "acessos", "mensalidades", "estoque", "agentes", "jogo"], { validar: ehMundo, recarregarMs: 60_000 });
-  const { prefs } = useJogo();
+  const { prefs, estado } = useJogo();
   const pequena = useTelaPequena();
   const [exemplo] = useState(() => {
     const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
@@ -105,10 +106,11 @@ export function Arena() {
       {semLeitura && (
         <p className="aviso-faixa" role="status"><Icone nome="aviso" /> Voltamos já: a última leitura do NextFit tem mais de uma hora. Os números de aulas e acessos podem estar parados.</p>
       )}
+      <BarrasSaude compacta />
       {erro && !dados && <p className="erro">Não deu para buscar o estado da Arena agora. As telas de cada área continuam funcionando.</p>}
       {prefs.modoJogo && (
         <Suspense fallback={<div className="mapa-arena carregando" aria-hidden />}>
-          <MapaArena mundo={mundo} agentes={estados} botoes={!pequena} />
+          <MapaArena mundo={mundo} agentes={estados} nivel={exemplo ? 5 : estado?.nivel ?? 1} botoes={!pequena} />
         </Suspense>
       )}
       {(!prefs.modoJogo || pequena) && <ListaSalas mundo={mundo} />}

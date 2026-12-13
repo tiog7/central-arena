@@ -384,3 +384,20 @@ model DiaArena {
   filaZerada Boolean  @default(false)
   atualizadoEm DateTime @updatedAt
 }
+
+/// Marcos reais da Arena (sem nomes de alunos). Uma linha por conquista ganha.
+model Conquista {
+  id            String   @id @default(cuid())
+  chave         String   @unique
+  titulo        String
+  como          String
+  icone         String
+  conquistadaEm DateTime @default(now())
+}
+
+/// Resumo de fim de mês em cartas, apresentado pelo Gerente.
+model Temporada {
+  mes      String   @id // aaaa-mm
+  cartas   Json
+  criadoEm DateTime @default(now())
+}

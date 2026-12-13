@@ -85,6 +85,59 @@ export interface Quadro {
   periodo: Periodo;
   t: number; // segundos, para animar (0 com movimento reduzido)
   agentes?: Partial<Record<AgenteId, EstadoVivo>>;
+  nivel?: number; // libera só enfeites
+}
+
+/** Enfeites liberados pelo nível da Arena (só visual). */
+function enfeites(c: C, nivel: number, mes: number, t: number) {
+  const CORES = ["#e2574c", "#f3b546", "#4a8fd0", "#5fbf7a", "#ef8fb3"];
+  if (nivel >= 2) {
+    // bandeirinhas atravessando a piscina
+    for (const x of [9, 13]) {
+      for (let k = 0; k <= 14; k++) {
+        const y = 0.2 + (k / 14) * 7.6;
+        const sag = Math.sin((k / 14) * Math.PI) * 4;
+        const q = iso(x, y); const px = Math.round(q.x), py = Math.round(q.y - 26 + sag);
+        c.fillStyle = "#6b5a46"; c.fillRect(px, py, 2, 1);
+        if (k % 2 === 0) { c.fillStyle = CORES[(k / 2 + x) % CORES.length]; c.fillRect(px, py + 1, 3, 2); c.fillRect(px + 1, py + 3, 1, 1); }
+      }
+    }
+  }
+  if (nivel >= 3) {
+    for (const [i, [x, y]] of ([[8.6, 5.9], [13.6, 2.4], [11.2, 6.1]] as const).entries()) {
+      const q = iso(x, y); const px = Math.round(q.x) - 3, py = Math.round(q.y + Math.sin(t * 2 + i));
+      c.fillStyle = CORES[i]; c.fillRect(px, py, 7, 1); c.fillRect(px, py + 2, 7, 1); c.fillRect(px - 1, py + 1, 2, 1); c.fillRect(px + 6, py + 1, 2, 1);
+      c.fillStyle = "#ffffff"; c.fillRect(px + 2, py, 1, 1); c.fillRect(px + 4, py + 2, 1, 1);
+    }
+  }
+  if (nivel >= 4) {
+    for (const [x, y] of [[15.4, 12.4], [20.4, 12.4], [0.5, 7.5]] as const) {
+      bloco(c, x - 0.25, y - 0.25, x + 0.25, y + 0.25, 3, "#c98a5e");
+      const q = iso(x, y); c.fillStyle = "#3f8a4a"; c.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 10, 7, 6); c.fillStyle = "#5fb36a"; c.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 12, 3, 3);
+    }
+  }
+  if (nivel >= 5) {
+    const q = iso(7.2, 9.2); const px = Math.round(q.x), py = Math.round(q.y);
+    if (mes === 12 || mes === 1) {
+      // árvore de fim de ano na recepção
+      c.fillStyle = "#6b4a2b"; c.fillRect(px - 1, py - 3, 2, 3);
+      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? "#2f7a3e" : "#3f8a4a"; c.fillRect(px - 6 + i, py - 5 - i * 2, 12 - i * 2, 2); }
+      c.fillStyle = "#f3b546"; c.fillRect(px - 1, py - 18, 2, 2);
+      for (let i = 0; i < 5; i++) { c.fillStyle = Math.sin(t * 3 + i) > 0 ? CORES[i] : "#2f7a3e"; c.fillRect(px - 4 + i * 2, py - 6 - (i % 3) * 3, 1, 1); }
+    } else {
+      // girassol num vaso
+      bloco(c, 7, 9, 7.4, 9.4, 3, "#c98a5e");
+      c.fillStyle = "#3f8a4a"; c.fillRect(px, py - 12, 1, 9);
+      c.fillStyle = "#f3b546"; c.fillRect(px - 2, py - 16, 5, 5); c.fillStyle = "#6b4a2b"; c.fillRect(px - 1, py - 15, 3, 3);
+    }
+  }
+  if (nivel >= 6) {
+    for (let k = 0; k <= 10; k++) {
+      const q = iso(16.4 + k * 0.45, 8.3); const px = Math.round(q.x), py = Math.round(q.y - 18 + Math.sin((k / 10) * Math.PI) * 3);
+      c.fillStyle = "#6b5a46"; c.fillRect(px, py, 2, 1);
+      if (k % 2 === 0) { c.fillStyle = Math.sin(t * 2 + k) > -0.5 ? "#ffe08a" : "#a8873a"; c.fillRect(px, py + 1, 2, 2); }
+    }
+  }
 }
 
 /** Onde cada agente fica no mapa (o Atendimento só aparece quando começar a trabalhar). */
@@ -371,6 +424,7 @@ export function desenharMapa(c: C, q: Quadro) {
       if (estado !== "futuro" && POSTOS[id]?.sala === s.id) agente(c, id, estado, q.t);
     }
   }
+  enfeites(c, q.nivel ?? 1, q.mundo ? Number(new Date(q.mundo.agora).toISOString().slice(5, 7)) : new Date().getMonth() + 1, q.t);
   if (q.periodo === "noite") {
     c.fillStyle = "rgba(10,20,60,.32)"; c.fillRect(0, 0, W, H);
     // luzes acesas

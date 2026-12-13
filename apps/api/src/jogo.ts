@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { prisma } from "@arena/db";
+import { avaliarProgresso, CATALOGO, cartasDoMes, chaveDe, mesSP, saudeAgora } from "./progresso";
 
 /**
  * Jogo da Arena, etapa 1: missões do dia, pontos do time e sequência gentil.
@@ -178,6 +179,11 @@ export function sequencia(dias: string[], hoje: string) {
   return n;
 }
 
+async function sequenciaAgora(agora: Date) {
+  const dias = await prisma.diaArena.findMany({ where: { filaZerada: true }, orderBy: { dia: "desc" }, take: 400, select: { dia: true } });
+  return sequencia(dias.map((d) => d.dia), dataSP(agora));
+}
+
 export function rotasJogo(app: FastifyInstance, ctx: { autenticar: Guarda; registrar: Registrar; agora: () => Date; intervaloSyncMs?: number }) {
   const intervalo = ctx.intervaloSyncMs ?? 3000;
   const { autenticar, registrar, agora } = ctx;
@@ -187,7 +193,12 @@ export function rotasJogo(app: FastifyInstance, ctx: { autenticar: Guarda; regis
   const sync = async () => {
     if (emCurso) return emCurso;
     if (Date.now() - ultimaSync < intervalo) return false;
-    emCurso = sincronizarMissoes(agora()).finally(() => { ultimaSync = Date.now(); emCurso = null; });
+    emCurso = (async () => {
+      const t = agora();
+      const missoes = await sincronizarMissoes(t);
+      const progresso = await avaliarProgresso(t, await sequenciaAgora(t));
+      return missoes || progresso;
+    })().finally(() => { ultimaSync = Date.now(); emCurso = null; });
     const mudou = await emCurso;
     if (mudou) app.tempoReal.avisar(["jogo"]);
     return mudou;
@@ -235,6 +246,27 @@ export function rotasJogo(app: FastifyInstance, ctx: { autenticar: Guarda; regis
   });
 
   app.get("/jogo/preferencias", { preHandler: autenticar }, async (req) => preferencias(req.user.id));
+
+  // ---------- Progresso (etapa 4): só contagens e porcentagens ----------
+  app.get("/jogo/saude", { preHandler: autenticar }, async () => saudeAgora(agora()));
+
+  app.get("/jogo/conquistas", { preHandler: autenticar }, async () => {
+    await sync();
+    const mes = mesSP(agora());
+    const ganhas = await prisma.conquista.findMany({ orderBy: { conquistadaEm: "desc" } });
+    const chaves = new Set(ganhas.map((g) => g.chave));
+    const aGanhar = CATALOGO.filter((c) => !chaves.has(chaveDe(c, mes))).map((c) => ({ chave: chaveDe(c, mes), titulo: c.titulo, criterio: c.criterio, icone: c.icone, porMes: !!c.porMes }));
+    return { ganhas, aGanhar };
+  });
+
+  app.get("/jogo/temporada", { preHandler: autenticar }, async (req) => {
+    await sync();
+    const atual = mesSP(agora());
+    const { mes } = z.object({ mes: z.string().regex(/^\d{4}-\d{2}$/).default(atual) }).parse(req.query);
+    const guardada = await prisma.temporada.findUnique({ where: { mes } });
+    const meses = (await prisma.temporada.findMany({ select: { mes: true }, orderBy: { mes: "desc" }, take: 24 })).map((t) => t.mes);
+    return { mes, parcial: !guardada && mes === atual, cartas: guardada ? guardada.cartas : await cartasDoMes(mes), meses: [atual, ...meses.filter((m) => m !== atual)] };
+  });
 
   app.put("/jogo/preferencias", { preHandler: autenticar }, async (req) => {
     const d = z.object({

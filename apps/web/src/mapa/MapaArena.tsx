@@ -13,12 +13,14 @@ const movimentoReduzido = () => typeof window !== "undefined" && !!window.matchM
  * cada sala tem um link de verdade por cima, com nome e estado em texto.
  * Tocar numa sala dá um zoom curto até ela e abre a tela dela.
  */
-export default function MapaArena({ mundo, agentes, botoes = true }: { mundo: Mundo | null; agentes?: Partial<Record<AgenteId, EstadoVivo>>; botoes?: boolean }) {
+export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: { mundo: Mundo | null; agentes?: Partial<Record<AgenteId, EstadoVivo>>; nivel?: number; botoes?: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const dados = useRef(mundo);
   dados.current = mundo;
   const pessoal = useRef(agentes);
   pessoal.current = agentes;
+  const nv = useRef(nivel);
+  nv.current = nivel;
   const [foco, setFoco] = useState<Sala | null>(null);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function MapaArena({ mundo, agentes, botoes = true }: { mundo: Mu
     const desenhar = (t: number) => {
       const m = dados.current;
       const h = horaFixa ?? horaNumero(m ? new Date(m.agora) : new Date());
-      desenharMapa(c, { mundo: m, periodo: periodoDe(h), t, agentes: pessoal.current });
+      desenharMapa(c, { mundo: m, periodo: periodoDe(h), t, agentes: pessoal.current, nivel: nv.current });
     };
     if (movimentoReduzido()) { desenhar(0); const i = setInterval(() => desenhar(0), 5000); return () => clearInterval(i); }
     let pedido = 0, ultimo = 0;

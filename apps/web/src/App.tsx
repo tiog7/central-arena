@@ -8,6 +8,7 @@ import { Recados } from "./paginas/Recados";
 import { Conteudo } from "./paginas/Conteudo";
 import { Missoes } from "./paginas/Missoes";
 import { Arena } from "./paginas/Arena";
+import { Progresso } from "./paginas/Progresso";
 import { JogoProvider, Placar, useJogo } from "./jogo/jogo";
 import { Diario } from "./paginas/Diario";
 import { Conta } from "./paginas/Conta";
@@ -27,6 +28,7 @@ const PAGINAS = [
   { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: false },
   { id: "recados", nome: "Recados e tarefas", curto: "Recados", icone: "recados", C: Recados, principal: false },
   { id: "conteudo", nome: "Conteúdo", curto: "Conteúdo", icone: "conteudo", C: Conteudo, principal: false },
+  { id: "progresso", nome: "Progresso", curto: "Progresso", icone: "trofeu", C: Progresso, principal: false },
   { id: "agentes", nome: "Agentes", curto: "Agentes", icone: "agentes", C: Agentes, principal: false },
   { id: "diario", nome: "Diário", curto: "Diário", icone: "diario", C: Diario, principal: false },
   { id: "lei", nome: "Lei da Arena", curto: "Lei", icone: "lei", C: Lei, principal: false },
@@ -79,6 +81,7 @@ function BotaoTema({ tema, proximo, rotulo }: { tema: Tema; proximo: () => void;
 function NomeDaPagina({ id, nome, curto }: { id: string; nome: string; curto?: boolean }) {
   const { prefs } = useJogo();
   if (id === "arena") return <>{prefs.modoJogo ? nome : "Visão geral"}</>;
+  if (id === "progresso") return <>{prefs.modoJogo ? nome : "Indicadores"}</>;
   if (id !== "missoes") return <>{nome}</>;
   return <>{prefs.modoJogo ? (curto ? "Missões" : "Missões do dia") : "Pendências"}</>;
 }

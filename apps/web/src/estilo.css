@@ -547,3 +547,46 @@ a.botao:not(.sec):hover { background: var(--marca-profunda); }
 .equipe-agora .marca-estado { font-size: var(--t-xs); font-weight: 600; }
 .tom-ok.marca-estado { color: var(--cor-ok); } .tom-aviso.marca-estado { color: var(--cor-aviso); } .tom-alerta.marca-estado { color: var(--cor-alerta); } .tom-info.marca-estado { color: var(--texto-3); }
 @media (max-width: 760px) { .equipe-agora { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Progresso: saúde, nível, conquistas e temporada ---------- */
+.saude { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-3); }
+.saude.compacta { margin-bottom: var(--e-4); }
+.saude li { display: grid; gap: 6px; padding: var(--e-3) var(--e-4); border-radius: var(--r-lg); background: var(--superficie); border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); box-shadow: var(--sombra-1); }
+.cartao .saude li { box-shadow: none; background: var(--superficie-2); border-color: transparent; }
+.saude-topo { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-2); }
+.saude-topo span { font-family: var(--fonte-titulo); font-weight: 700; font-size: var(--t-lg); }
+.saude-barra { height: 10px; border-radius: var(--r-pilula); background: var(--superficie-3); overflow: hidden; }
+.saude-barra.grande { height: 14px; margin: var(--e-3) 0; }
+.saude-barra i { display: block; height: 100%; border-radius: inherit; background: var(--marca); transition: width var(--m-medio) var(--m-curva); }
+.saude-ok .saude-barra i { background: var(--cor-ok); }
+.saude-aviso .saude-barra i { background: var(--cor-aviso); }
+.saude-alerta .saude-barra i { background: var(--cor-alerta); }
+.saude-texto { font-size: var(--t-xs); color: var(--texto-2); }
+.saude.compacta .saude-texto { display: none; }
+.nivel-topo { display: flex; justify-content: space-between; align-items: start; gap: var(--e-3); flex-wrap: wrap; }
+.nivel-topo h2 { margin: 0; }
+.nivel-cartao h3 { margin: var(--e-4) 0 0; font-size: var(--t-md); }
+.desbloqueios { list-style: none; padding: 0; margin: var(--e-2) 0 0; display: grid; gap: 6px; }
+.desbloqueios li { color: var(--texto-2); }
+.desbloqueios li.liberado { color: var(--texto); font-weight: 500; }
+.conquistas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--e-3); }
+.conquistas li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: center; padding: var(--e-3); border-radius: var(--r-lg); background: var(--superficie-2); }
+.conquistas li div { display: flex; flex-direction: column; gap: 2px; }
+.conquistas li span { font-size: var(--t-sm); }
+.conquistas li:not(.ganha) b { color: var(--texto-2); }
+.medalha-fundo { fill: var(--superficie-3); }
+.medalha-glifo { fill: var(--texto-3); }
+.medalha.ganha .medalha-fundo { fill: #f3b546; }
+.medalha.ganha .medalha-glifo { fill: #5a3a10; }
+.temporada-topo { align-items: center; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-3); }
+.temporada-topo .fala { flex: 1; min-width: 220px; margin: 0; }
+.campo-mes { display: flex; gap: var(--e-2); align-items: center; font-size: var(--t-sm); }
+.cartas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--e-3); }
+.cartas li { display: grid; gap: 4px; padding: var(--e-4); border-radius: var(--r-lg); background: linear-gradient(160deg, color-mix(in srgb, var(--marca) 16%, var(--superficie)), var(--superficie)); border: 2px solid color-mix(in srgb, var(--marca) 35%, transparent); box-shadow: var(--sombra-1); animation: carta-entra 360ms var(--m-curva) both; animation-delay: calc(var(--i) * 60ms); }
+.cartas li span { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); font-weight: 600; }
+.cartas li b { font-family: var(--fonte-titulo); font-size: var(--t-2xl); line-height: 1.1; }
+.cartas li p { margin: 0; font-size: var(--t-sm); color: var(--texto-2); }
+@keyframes carta-entra { from { opacity: 0; transform: translateY(8px) rotate(-1deg); } }
+@media (max-width: 1100px) { .saude { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .conquistas { grid-template-columns: minmax(0, 1fr); } .cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .cartas li { animation: none; } .saude-barra i { transition: none; } }
