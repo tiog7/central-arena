@@ -13,6 +13,7 @@ import { criarTempoReal, TempoReal } from "./tempoReal";
 import { rotasAgentes } from "./rotasAgentes";
 import { rotasConteudo } from "./rotasConteudo";
 import { rotaSaudeServicos } from "./vigiaServicos";
+import { rotasJogo } from "./jogo";
 
 type Sessao = { id: string; nome: string; papel: "dono" | "recepcao" };
 
@@ -29,19 +30,20 @@ declare module "@fastify/jwt" {
 
 const COOKIE = "arena_sessao";
 
-export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date; pastaVideos?: string }) {
+export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date; pastaVideos?: string; syncJogoMs?: number }) {
   const app = Fastify({ logger: opts.logger ?? false });
   const agora = opts.agora ?? (() => new Date());
 
   const tempoReal = criarTempoReal({
     intervaloMs: opts.vigiaMs,
     ultimasLeituras: async () => {
-      const [linhas, diario] = await Promise.all([
+      const [linhas, diario, pontos] = await Promise.all([
         prisma.leitura.groupBy({ by: ["fonte"], where: { ok: true }, _max: { fim: true } }),
         // Os agentes rodam em outro processo e registram tudo no diário: a última entrada marca a versão.
         prisma.diario.aggregate({ _max: { criadoEm: true } }),
+        prisma.pontosArena.aggregate({ _max: { criadoEm: true } }),
       ]);
-      return { ...Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim])), agentes: diario._max.criadoEm };
+      return { ...Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim])), agentes: diario._max.criadoEm, jogo: pontos._max.criadoEm };
     },
     onErro: (e) => app.log.warn({ err: e }, "vigia do tempo real falhou; tenta de novo"),
   });
@@ -175,6 +177,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Fila de aprovações, avisos, recados e tarefas (fase 4) ----------
   rotasAgentes(app, { autenticar, soDono, registrar, agora });
+  rotasJogo(app, { autenticar, registrar, agora, intervaloSyncMs: opts.syncJogoMs });
   await rotasConteudo(app, { autenticar, soDono, registrar, agora, pasta: opts.pastaVideos });
 
   // ---------- Base da Arena (CRUD genérico) ----------

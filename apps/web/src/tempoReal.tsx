@@ -7,11 +7,11 @@ import { api } from "./api";
  * Se a conexão cair, o navegador reconecta sozinho; ao voltar, tudo é recarregado para não perder nada.
  */
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "agentes";
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "agentes" | "jogo";
 type Versoes = Record<Fonte, number>;
 type Estado = { conectado: boolean; versoes: Versoes; ultimaMudanca: Date | null };
 
-const inicial: Estado = { conectado: false, versoes: { aulas: 0, acessos: 0, mensalidades: 0, estoque: 0, agentes: 0 }, ultimaMudanca: null };
+const inicial: Estado = { conectado: false, versoes: { aulas: 0, acessos: 0, mensalidades: 0, estoque: 0, agentes: 0, jogo: 0 }, ultimaMudanca: null };
 const Ctx = createContext<Estado>(inicial);
 
 export function TempoRealProvider({ children }: { children: ReactNode }) {
@@ -31,7 +31,7 @@ export function TempoRealProvider({ children }: { children: ReactNode }) {
         abrir();
       }
     }, 5_000);
-    const tudo = (v: Versoes): Versoes => ({ aulas: v.aulas + 1, acessos: v.acessos + 1, mensalidades: v.mensalidades + 1, estoque: v.estoque + 1, agentes: v.agentes + 1 });
+    const tudo = (v: Versoes): Versoes => ({ aulas: v.aulas + 1, acessos: v.acessos + 1, mensalidades: v.mensalidades + 1, estoque: v.estoque + 1, agentes: v.agentes + 1, jogo: v.jogo + 1 });
 
     const abrir = () => {
       fonte = new EventSource("/api/tempo-real", { withCredentials: true });

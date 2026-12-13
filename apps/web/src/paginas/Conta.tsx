@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { api, ErroApi, Usuario } from "../api";
+import { useJogo } from "../jogo/jogo";
 
 export function Conta({ usuario }: { usuario: Usuario }) {
   const [atual, setAtual] = useState("");
@@ -20,6 +21,7 @@ export function Conta({ usuario }: { usuario: Usuario }) {
     <>
       <h1>Minha conta</h1>
       <p className="suave">{usuario.nome} · {usuario.papel === "dono" ? "Dono" : "Recepção"}</p>
+      <PreferenciasJogo />
       <form className="cartao" onSubmit={enviar} style={{ display: "grid", gap: 12, maxWidth: 420 }}>
         <h2>Trocar senha</h2>
         {msg && <div className={msg.tipo}>{msg.texto}</div>}
@@ -28,5 +30,22 @@ export function Conta({ usuario }: { usuario: Usuario }) {
         <button>Salvar</button>
       </form>
     </>
+  );
+}
+
+function PreferenciasJogo() {
+  const { prefs, mudar } = useJogo();
+  return (
+    <section className="cartao preferencias" style={{ maxWidth: 520 }}>
+      <h2>Jeito de usar</h2>
+      <label className="interruptor">
+        <input type="checkbox" checked={prefs.modoJogo} onChange={(e) => mudar({ modoJogo: e.target.checked })} />
+        <span><b>Modo jogo</b><small>Missões com pontos da Arena, personagens e animações. Desligado, o app mostra só listas e tabelas.</small></span>
+      </label>
+      <label className="interruptor">
+        <input type="checkbox" checked={prefs.som} onChange={(e) => mudar({ som: e.target.checked })} />
+        <span><b>Sons</b><small>Sons curtos ao concluir uma missão. Começa desligado.</small></span>
+      </label>
+    </section>
   );
 }

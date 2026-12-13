@@ -332,3 +332,55 @@ model Configuracao {
   atualizadoPor String?
   atualizadoEm  DateTime @updatedAt
 }
+
+// ---------- Jogo da Arena ----------
+
+/// Preferências de cada pessoa: modo jogo ou painel, som, notificações e tutorial.
+model PreferenciasUsuario {
+  usuarioId     String   @id
+  modoJogo      Boolean  @default(true)
+  som           Boolean  @default(false)
+  notificacoes  Json     @default("{}")
+  tutorialVisto Boolean  @default(false)
+  atualizadoEm  DateTime @updatedAt
+}
+
+/// Missão do dia, gerada a partir do que já existe (aprovações, tarefas, avisos, conteúdo).
+/// Concluir a ação original conclui a missão; os pontos são da Arena como time.
+model Missao {
+  id           String    @id @default(cuid())
+  chave        String    @unique // origem:referência
+  origem       String
+  referenciaId String?
+  agenteId     String
+  titulo       String
+  motivo       String
+  pontos       Int
+  para         String    // todos, dono, recepcao
+  link         String    // tela do app (#mensalidades, #conteudo…)
+  situacao     String    @default("aberta") // aberta, concluida, expirada
+  concluidaPor String?
+  concluidaEm  DateTime?
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+
+  @@index([situacao, para])
+}
+
+/// Histórico dos pontos da Arena (time, sem ranking entre pessoas).
+model PontosArena {
+  id       String   @id @default(cuid())
+  pontos   Int
+  motivo   String
+  missaoId String?
+  criadoEm DateTime @default(now())
+
+  @@index([criadoEm])
+}
+
+/// Um registro por dia, para a sequência gentil ("dias com a fila de aprovação zerada").
+model DiaArena {
+  dia        String   @id // aaaa-mm-dd em São Paulo
+  filaZerada Boolean  @default(false)
+  atualizadoEm DateTime @updatedAt
+}

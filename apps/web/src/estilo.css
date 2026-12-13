@@ -453,3 +453,57 @@ a.botao.sec:hover { background: var(--superficie-2); }
 }
 a.botao.pequeno { min-height: 36px; padding: 0 var(--e-3); font-size: var(--t-sm); }
 .post .linha { gap: var(--e-2); }
+
+/* ---------- Jogo, etapa 1: placar, missões e preferências ---------- */
+.placar { display: inline-flex; align-items: center; gap: var(--e-2); padding: 4px 12px 4px 4px; border-radius: var(--r-pilula); background: var(--superficie-2); color: var(--texto); text-decoration: none; font-size: var(--t-sm); font-weight: 600; min-height: 36px; }
+.placar-nivel { position: relative; display: inline-grid; place-items: center; min-width: 54px; height: 28px; border-radius: var(--r-pilula); background: var(--marca-forte); color: var(--texto-sobre-marca); overflow: hidden; font-size: var(--t-xs); }
+.placar-nivel b { position: relative; z-index: 1; }
+.placar-nivel i { position: absolute; inset: auto auto 0 0; height: 4px; background: #ffd166; }
+.placar-moeda { color: #e0a800; font-size: 14px; }
+.placar-seq { color: var(--cor-aviso); }
+.hud { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: var(--e-3); margin-bottom: var(--e-4); }
+.hud > div { background: var(--superficie); border-radius: var(--r-lg); padding: var(--e-4); box-shadow: var(--sombra-1); border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); display: grid; gap: 2px; align-content: start; }
+.hud b { font-family: var(--fonte-titulo); font-size: var(--t-2xl); line-height: 1.1; }
+.hud-rotulo { font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); }
+.barra-xp { height: 12px; border-radius: var(--r-pilula); background: var(--superficie-3); overflow: hidden; margin: var(--e-2) 0 var(--e-1); }
+.barra-xp i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--marca), var(--marca-clara)); transition: width var(--m-medio); }
+.lista-missoes { list-style: none; margin: 0 0 var(--e-4); padding: 0; display: grid; gap: var(--e-3); }
+.missao { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e-4); align-items: center; padding: var(--e-4); border-radius: var(--r-lg); background: var(--superficie); box-shadow: var(--sombra-1); border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); transition: transform var(--m-rapido), box-shadow var(--m-rapido); }
+.missao:hover { transform: translateY(-1px); box-shadow: var(--sombra-2); }
+.missao .retrato { border-radius: var(--r-md); flex: none; }
+.missao-corpo { display: grid; gap: 2px; min-width: 0; }
+.missao-corpo strong { font-size: var(--t-md); overflow-wrap: anywhere; }
+.missao-quem { font-size: var(--t-xs); font-weight: 700; color: var(--marca-forte); text-transform: uppercase; letter-spacing: .04em; }
+:root[data-tema="escuro"] .missao-quem { color: var(--marca-clara); }
+.missao-lado { display: grid; gap: var(--e-2); justify-items: end; }
+.moeda { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: #8a6300; background: #fff3c4; border-radius: var(--r-pilula); padding: 2px 10px 2px 4px; font-size: var(--t-sm); }
+.moeda i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe79a, #e0a800 70%); box-shadow: inset 0 0 0 2px #b88400; }
+:root[data-tema="escuro"] .moeda { background: #3d3212; color: #ffd166; }
+.moeda.pequena { padding: 0 8px; font-size: var(--t-xs); }
+.feitas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.feitas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--e-3); align-items: center; color: var(--texto-2); }
+.feitas li .icone { color: var(--cor-ok); }
+.ganho { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 50; padding: var(--e-2) var(--e-5); border-radius: var(--r-pilula); background: #ffd166; color: #4a3500; font-weight: 800; box-shadow: var(--sombra-3); animation: ganho 2.2s ease forwards; pointer-events: none; }
+@keyframes ganho { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 70% { opacity: 1; transform: translate(-50%, -6px); } 100% { opacity: 0; transform: translate(-50%, -24px); } }
+.preferencias { display: grid; gap: var(--e-3); }
+.interruptor { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: start; color: var(--texto); font-size: var(--t-md); cursor: pointer; }
+.interruptor input { appearance: none; width: 46px; min-height: 26px; height: 26px; padding: 0; border-radius: var(--r-pilula); background: var(--superficie-3); border: 0; position: relative; cursor: pointer; transition: background var(--m-rapido); }
+.interruptor input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: var(--sombra-1); transition: transform var(--m-rapido); }
+.interruptor input:checked { background: var(--marca-forte); }
+.interruptor input:checked::after { transform: translateX(20px); }
+.interruptor small { display: block; color: var(--texto-2); font-weight: 400; font-size: var(--t-sm); }
+@media (max-width: 1100px) { .hud { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hud-nivel { grid-column: 1 / -1; } }
+@media (max-width: 760px) {
+  .placar span:not(.placar-nivel):not(.placar-moeda) { display: none; }
+  .placar { padding-right: 4px; }
+  .placar-moeda { display: none; }
+  .missao { grid-template-columns: auto minmax(0, 1fr); }
+  .missao-lado { grid-column: 1 / -1; grid-template-columns: auto 1fr; justify-items: start; align-items: center; }
+  .missao-lado .linha { justify-content: flex-end; }
+  .hud { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
+  .hud > div { padding: var(--e-3); }
+  .hud b { font-size: var(--t-xl); }
+}
+@media (prefers-reduced-motion: reduce) { .ganho { animation: none; } .missao:hover { transform: none; } }
+a.botao:not(.sec) { background: var(--marca-forte); color: var(--texto-sobre-marca); }
+a.botao:not(.sec):hover { background: var(--marca-profunda); }

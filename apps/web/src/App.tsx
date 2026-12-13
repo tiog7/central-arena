@@ -6,6 +6,8 @@ import { Base } from "./paginas/Base";
 import { Agentes } from "./paginas/Agentes";
 import { Recados } from "./paginas/Recados";
 import { Conteudo } from "./paginas/Conteudo";
+import { Missoes } from "./paginas/Missoes";
+import { JogoProvider, Placar, useJogo } from "./jogo/jogo";
 import { Diario } from "./paginas/Diario";
 import { Conta } from "./paginas/Conta";
 import { Piscina } from "./paginas/Piscina";
@@ -17,8 +19,9 @@ import { Icone } from "./visual/Icone";
 
 const PAGINAS = [
   { id: "piscina", nome: "Piscina ao vivo", curto: "Piscina", icone: "piscina", C: Piscina, principal: true },
+  { id: "missoes", nome: "Missões do dia", curto: "Missões", icone: "missoes", C: Missoes, principal: true },
   { id: "mensalidades", nome: "Mensalidades", curto: "Mensal.", icone: "mensalidades", C: Mensalidades, principal: true },
-  { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: true },
+  { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: false },
   { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: true },
   { id: "recados", nome: "Recados e tarefas", curto: "Recados", icone: "recados", C: Recados, principal: false },
   { id: "conteudo", nome: "Conteúdo", curto: "Conteúdo", icone: "conteudo", C: Conteudo, principal: false },
@@ -70,6 +73,13 @@ function BotaoTema({ tema, proximo, rotulo }: { tema: Tema; proximo: () => void;
   );
 }
 
+/** "Missões do dia" no modo jogo, "Pendências" no modo painel. */
+function NomeDaPagina({ id, nome, curto }: { id: string; nome: string; curto?: boolean }) {
+  const { prefs } = useJogo();
+  if (id !== "missoes") return <>{nome}</>;
+  return <>{prefs.modoJogo ? (curto ? "Missões" : "Missões do dia") : "Pendências"}</>;
+}
+
 function Relogio() {
   const [agora, setAgora] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setAgora(new Date()), 15_000); return () => clearInterval(t); }, []);
@@ -106,6 +116,7 @@ export function App() {
 
   return (
     <TempoRealProvider>
+      <JogoProvider>
       <div className={`casca ${recolhido ? "recolhido" : ""}`}>
         <nav className="lateral" aria-label="Menu principal">
           <a href="#piscina" className="marca" aria-label="Central Arena, início">
@@ -115,8 +126,8 @@ export function App() {
           <div className="lateral-links">
             {PAGINAS.map((p, i) => (
               <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""} aria-current={p.id === atual.id ? "page" : undefined} title={recolhido ? p.nome : undefined}>
-                {i === 4 && <hr />}
-                <Icone nome={p.icone} /><span>{p.nome}</span>
+                {i === 5 && <hr />}
+                <Icone nome={p.icone} /><span><NomeDaPagina id={p.id} nome={p.nome} /></span>
               </a>
             ))}
           </div>
@@ -128,6 +139,7 @@ export function App() {
         <header className="topo">
           <Relogio />
           <div className="topo-dir">
+            <Placar />
             <Conexao />
             <BotaoTema tema={tema} proximo={proximo} />
             <div className="usuario">
@@ -145,7 +157,7 @@ export function App() {
         <nav className="barra-celular" aria-label="Atalhos">
           {PAGINAS.filter((p) => p.principal).map((p) => (
             <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""} aria-current={p.id === atual.id ? "page" : undefined}>
-              <Icone nome={p.icone} /><span>{p.curto}</span>
+              <Icone nome={p.icone} /><span><NomeDaPagina id={p.id} nome={p.curto} curto /></span>
             </a>
           ))}
           <button className={!atual.principal || mais ? "ativo" : ""} onClick={() => setMais((m) => !m)} aria-expanded={mais}>
@@ -166,6 +178,7 @@ export function App() {
           </div>
         )}
       </div>
+      </JogoProvider>
     </TempoRealProvider>
   );
 }
