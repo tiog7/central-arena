@@ -2,6 +2,8 @@ import { reais } from "../api";
 import { dataBr, useDados } from "../tempoReal";
 import { Cabecalho, Esqueleto, Etiqueta, NumeroAnimado, Tabela, Vazio } from "../visual/componentes";
 import { Icone } from "../visual/Icone";
+import { useState } from "react";
+import { GraficoSemanas, semanasValidas } from "../visual/GraficoSemanas";
 
 type Conta = { id: string; clienteNome: string; descricao: string | null; vencimento: string; valorCentavos: number };
 type Resposta = {
@@ -15,6 +17,8 @@ const nomeEDescricao = (m: Conta) => <><strong>{m.clienteNome}</strong>{m.descri
 export function Mensalidades() {
   const { dados, erro, carregadoEm } = useDados<Resposta>("/dados/mensalidades", ["mensalidades"], { validar: valida });
   const r = dados?.resumo;
+  const semanas = useDados("/dados/mensalidades/semanas", ["mensalidades"], { validar: semanasValidas });
+  const [tabela, setTabela] = useState(false);
   return (
     <>
       <Cabecalho titulo="Mensalidades" sub="Natação e hidroginástica, lidas do Next Fit (a partir de 01/11/2026)." quando={carregadoEm} />
@@ -27,6 +31,17 @@ export function Mensalidades() {
             <div className="numero aviso-n"><span><Icone nome="aviso" tamanho={16} />Vencem em 7 dias</span><b><NumeroAnimado valor={r.aVencer7Dias} /></b><small>{reais(r.aVencerCentavos)}</small></div>
             <div className={`numero ${r.atrasadas ? "alerta-n" : "ok-n"}`}><span><Icone nome="alerta" tamanho={16} />Atrasadas</span><b><NumeroAnimado valor={r.atrasadas} /></b><small>{reais(r.atrasadoCentavos)}</small></div>
           </div>
+          <section className="cartao">
+            <div className="linha" style={{ justifyContent: "space-between" }}>
+              <h2 style={{ margin: 0 }}>Recebido por semana</h2>
+              <button className="sec pequeno" onClick={() => setTabela((t) => !t)}>{tabela ? "Ver gráfico" : "Ver tabela"}</button>
+            </div>
+            {semanas.erro && <div className="erro">{semanas.erro}</div>}
+            {!semanas.dados && !semanas.erro && <Esqueleto linhas={4} />}
+            {semanas.dados && (semanas.dados.some((s) => s.recebidoCentavos > 0)
+              ? <GraficoSemanas dados={semanas.dados} tabela={tabela} />
+              : <Vazio desenho="ondas" titulo="Nenhum recebimento nas últimas semanas" texto="O gráfico aparece quando o Next Fit registrar pagamentos com data." />)}
+          </section>
           <section className="cartao">
             <h2>Atrasadas</h2>
             <Tabela

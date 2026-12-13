@@ -254,6 +254,8 @@ details.cartao[open] summary::after { transform: rotate(180deg); }
 .grafico .grade-linha { stroke: var(--borda); stroke-width: 1; }
 .grafico .eixo { fill: var(--texto-3); font-size: 12px; font-family: var(--fonte-texto); }
 .grafico .barra-hoje { fill: var(--marca); transition: opacity var(--m-rapido); }
+.grafico .barra-parcial { fill: color-mix(in srgb, var(--marca) 30%, transparent); stroke: var(--marca); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.sw-parcial { width: 12px; height: 12px; border-radius: 3px; border: 1.5px dashed var(--marca); background: color-mix(in srgb, var(--marca) 30%, transparent); display: inline-block; box-sizing: border-box; }
 .grafico .traco-passada { stroke: var(--texto); stroke-width: 2.5; stroke-linecap: round; opacity: .7; }
 .grafico g:focus { outline: none; }
 .legenda { display: flex; gap: var(--e-5); flex-wrap: wrap; font-size: var(--t-sm); color: var(--texto-2); }

@@ -189,3 +189,17 @@ export function Tabela<T>({ linhas, colunas, chave, busca, vazio, classeLinha, o
     </div>
   );
 }
+
+/** Largura real de um elemento (para gráficos SVG com texto no tamanho certo em qualquer tela). */
+export function useLargura<T extends HTMLElement>(inicial: number) {
+  const ref = useRef<T>(null);
+  const [largura, setLargura] = useState(inicial);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w > 0) setLargura(w); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, largura] as const;
+}

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { prisma, Prisma } from "@arena/db";
 import { AGENTES, LEI_INICIAL, Regra, validarLei } from "@arena/lei";
 import { diaArena, horaLocal } from "./hora";
-import { ehJiuJitsu, montarPainelAcessos, montarPiscina } from "./aoVivo";
+import { ehJiuJitsu, montarPainelAcessos, montarPiscina, montarSemanasRecebidas } from "./aoVivo";
 import { criarTempoReal, TempoReal } from "./tempoReal";
 
 type Sessao = { id: string; nome: string; papel: "dono" | "recepcao" };
@@ -248,6 +248,16 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
       atrasadas: atrasadas.map((m) => ({ ...m, diasAtraso: Math.floor((agoraMs - m.vencimento.getTime()) / 86400_000) })),
       aVencer,
     };
+  });
+
+  // Só leitura: recebimentos por semana para o gráfico de tendência (rota nova; as outras não mudam).
+  app.get("/dados/mensalidades/semanas", { preHandler: autenticar }, async () => {
+    const desde = new Date(agora().getTime() - 13 * 7 * 86400_000);
+    const lista = await prisma.mensalidade.findMany({
+      where: { recebidoEm: { gte: desde } },
+      select: { recebidoEm: true, recebidoCentavos: true, situacao: true, descricao: true },
+    });
+    return montarSemanasRecebidas(lista, agora());
   });
 
   app.get("/dados/estoque", { preHandler: autenticar }, async () => {

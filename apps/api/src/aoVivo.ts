@@ -1,3 +1,4 @@
+import { dataLocal, diaArena } from "./hora";
 /**
  * Monta o que a piscina ao vivo mostra, a partir da agenda e dos acessos lidos do Next Fit.
  * Funções puras (sem banco) para poderem ser testadas com qualquer horário.
@@ -132,4 +133,37 @@ export function montarPainelAcessos(args: {
     sumidos,
     historicoDesde: args.historicoDesde?.toISOString() ?? null,
   };
+}
+
+/**
+ * Recebimentos por semana (segunda a domingo, em São Paulo), das últimas `semanas` semanas até a atual.
+ * Só leitura: soma o que já está na base.
+ */
+export function montarSemanasRecebidas(
+  lista: { recebidoEm: Date | null; recebidoCentavos: number; situacao: string; descricao?: string | null }[],
+  agora: Date,
+  semanas = 12,
+) {
+  const hoje = diaArena(undefined, agora);
+  // segunda-feira da semana atual (0 = domingo no getUTCDay da data local)
+  const [a, m, d] = hoje.dia.split("-").map(Number);
+  const dow = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
+  const segunda = new Date(Date.UTC(a, m - 1, d - ((dow + 6) % 7)));
+  const inicioDe = (k: number) => {
+    const s = new Date(segunda.getTime() - k * 7 * 86400_000);
+    return diaArena(s.toISOString().slice(0, 10), agora).inicio;
+  };
+  const saida = Array.from({ length: semanas }, (_, i) => {
+    const k = semanas - 1 - i;
+    const ini = inicioDe(k);
+    const fim = inicioDe(k - 1);
+    return { inicio: dataLocal(ini), ini, fim, recebidoCentavos: 0, quantidade: 0, atual: k === 0 };
+  });
+  for (const x of lista) {
+    if (!x.recebidoEm || x.recebidoCentavos <= 0 || ehJiuJitsu(x.descricao)) continue;
+    const t = x.recebidoEm.getTime();
+    const s = saida.find((w) => t >= w.ini.getTime() && t < w.fim.getTime());
+    if (s) { s.recebidoCentavos += x.recebidoCentavos; s.quantidade++; }
+  }
+  return saida.map(({ inicio, recebidoCentavos, quantidade, atual }) => ({ inicio, recebidoCentavos, quantidade, atual }));
 }

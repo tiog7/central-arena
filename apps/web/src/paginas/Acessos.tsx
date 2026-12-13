@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dataBr, useDados } from "../tempoReal";
-import { Cabecalho, Esqueleto, NumeroAnimado, Vazio } from "../visual/componentes";
+import { Cabecalho, Esqueleto, NumeroAnimado, Vazio, useLargura } from "../visual/componentes";
 import { Icone } from "../visual/Icone";
 import { MapaCalor, useMapaCalor } from "../visual/MapaCalor";
 
@@ -15,15 +15,16 @@ const valido = (x: unknown): x is Painel => !!x && typeof x === "object" && Arra
 /** Barras de hoje por hora, com um traço marcando o mesmo dia da semana passada. Um eixo só. */
 function GraficoHoras({ dados }: { dados: Painel["porHora"] }) {
   const [foco, setFoco] = useState<number | null>(null);
+  const [ref, largura] = useLargura<HTMLDivElement>(680);
   const max = Math.max(4, ...dados.flatMap((d) => [d.hoje, d.semanaPassada]));
   const topo = Math.ceil(max / 4) * 4;
-  const W = 680, H = 220, M = { e: 32, d: 8, t: 12, b: 26 };
+  const W = Math.max(300, largura), H = W < 520 ? 200 : 220, M = { e: 32, d: 8, t: 12, b: 26 };
   const larg = (W - M.e - M.d) / dados.length;
   const y = (v: number) => M.t + (H - M.t - M.b) * (1 - v / topo);
   const marcas = [0, topo / 4, topo / 2, (3 * topo) / 4, topo];
   const f = foco !== null ? dados[foco] : null;
   return (
-    <div className="grafico">
+    <div className="grafico" ref={ref}>
       <div className="legenda">
         <span><i className="sw-hoje" />Hoje</span>
         <span><i className="sw-passada" />Mesmo dia, semana passada</span>
@@ -44,7 +45,7 @@ function GraficoHoras({ dados }: { dados: Painel["porHora"] }) {
               <rect x={x} y={M.t} width={larg} height={H - M.t - M.b} fill="transparent" />
               {d.hoje > 0 && <path className="barra-hoje" d={`M${bx},${y(0)} V${y(d.hoje) + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${y(0)} Z`} opacity={foco === null || foco === i ? 1 : 0.55} />}
               {d.semanaPassada > 0 && <line className="traco-passada" x1={bx - 2} x2={bx + bw + 2} y1={y(d.semanaPassada)} y2={y(d.semanaPassada)} />}
-              {i % 2 === 0 && <text x={x + larg / 2} y={H - 8} textAnchor="middle" className="eixo">{d.hora}h</text>}
+              {i % (W < 520 ? 3 : 2) === 0 && <text x={x + larg / 2} y={H - 8} textAnchor="middle" className="eixo">{d.hora}h</text>}
             </g>
           );
         })}

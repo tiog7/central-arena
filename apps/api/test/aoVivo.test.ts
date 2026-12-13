@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aulaDaEntrada, ehJiuJitsu, montarPainelAcessos, montarPiscina } from "../src/aoVivo";
+import { aulaDaEntrada, ehJiuJitsu, montarPainelAcessos, montarPiscina, montarSemanasRecebidas } from "../src/aoVivo";
 import { dataLocal, diaArena, horaLocal } from "../src/hora";
 
 // Horários em São Paulo (-03:00).
@@ -97,5 +97,22 @@ describe("painel de acessos", () => {
     expect(r.totalSemanaPassada).toBe(1);
     expect(r.sumidos.map((s) => s.nome)).toEqual(["Sumida"]);
     expect(r.sumidos[0].dias).toBe(24);
+  });
+});
+
+describe("mensalidades recebidas por semana", () => {
+  it("agrupa de segunda a domingo no horário de São Paulo e ignora jiu-jitsu", () => {
+    const agora = sp("10:00", "2026-12-16"); // quarta
+    const r = (quando: Date, c: number, descricao = "Natação") => ({ recebidoEm: quando, recebidoCentavos: c, situacao: "recebido", descricao });
+    const semanas = montarSemanasRecebidas([
+      r(sp("00:30", "2026-12-14"), 10000), // segunda desta semana
+      r(sp("23:30", "2026-12-13"), 5000), // domingo: semana anterior
+      r(sp("09:00", "2026-12-15"), 7000, "Jiu-jitsu adulto"),
+      r(sp("09:00", "2026-09-01"), 9999), // fora das 12 semanas
+    ], agora, 12);
+    expect(semanas).toHaveLength(12);
+    expect(semanas[11]).toMatchObject({ inicio: "2026-12-14", recebidoCentavos: 10000, quantidade: 1, atual: true });
+    expect(semanas[10]).toMatchObject({ inicio: "2026-12-07", recebidoCentavos: 5000, quantidade: 1, atual: false });
+    expect(semanas.reduce((s, w) => s + w.recebidoCentavos, 0)).toBe(15000);
   });
 });
