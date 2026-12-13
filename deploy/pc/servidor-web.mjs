@@ -51,6 +51,7 @@ function servirEstatico(req, res) {
     "x-content-type-options": "nosniff", "referrer-policy": "same-origin" };
   if (rel === "/sw.js" || caminho.endsWith("index.html")) cab["cache-control"] = "no-cache";
   else if (rel.startsWith("/assets/")) cab["cache-control"] = "public, max-age=31536000, immutable";
+  else if (rel.startsWith("/arte/")) cab["cache-control"] = "public, max-age=86400";
   const aceita = String(req.headers["accept-encoding"] ?? "");
   const tipo = COMPRIMIVEL.has(extname(caminho).toLowerCase()) && st.size > 1024 ? (/\bbr\b/.test(aceita) ? "br" : /\bgzip\b/.test(aceita) ? "gzip" : null) : null;
   if (tipo) {

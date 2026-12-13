@@ -650,3 +650,29 @@ main:focus { outline: none; }
 .trilho-html > span { display: block; height: 100%; border-radius: 4px; }
 @media (prefers-reduced-motion: no-preference) { .trilho-html > span { animation: crescer var(--m-medio) var(--m-curva) both; transform-origin: left; } }
 @keyframes crescer { from { transform: scaleX(0); } }
+
+/* ---------- Mapa em maquete 3D (arte feita no Blender, arte/maquete.py) ---------- */
+.mapa-arena.estilo-maquete { background: radial-gradient(120% 90% at 50% 0%, #e9f4ff 0%, #cfe4f6 60%, #b9d6ee 100%); }
+.mapa-arena.estilo-maquete:has(.periodo-noite) { background: radial-gradient(120% 90% at 50% 0%, #243a63 0%, #14233f 60%, #0c1629 100%); }
+.mapa-arena.estilo-maquete:has(.periodo-porDoSol) { background: radial-gradient(120% 90% at 50% 0%, #ffe3c4 0%, #f6c9a8 55%, #d9a7a0 100%); }
+.maquete { position: absolute; inset: 0; }
+.maquete-fundo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.periodo-porDoSol .maquete-fundo { filter: sepia(.18) saturate(1.1) hue-rotate(-8deg); }
+.maquete-agua { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .55;
+  background: repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 14px, rgba(255,255,255,.55) 16px, rgba(255,255,255,0) 19px 34px); background-size: 200% 200%; }
+@media (prefers-reduced-motion: no-preference) { .maquete-agua { animation: agua-brilho 9s linear infinite; } }
+@keyframes agua-brilho { from { background-position: 0 0; } to { background-position: 136px 68px; } }
+.maquete-agente { position: absolute; width: 4.6%; transform: translate(-50%, -90%); pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.18)); }
+.maquete-agente img { display: block; width: 100%; height: auto; }
+.maquete-agente.estado-dormindo img, .maquete-agente.estado-pausado img { filter: saturate(.7) brightness(.95); }
+@media (prefers-reduced-motion: no-preference) {
+  .maquete-agente.estado-trabalhando img { animation: agente-trabalha 1.6s ease-in-out infinite; }
+  .maquete-agente.estado-esperando .maquete-marca, .maquete-agente.estado-erro .maquete-marca { animation: marca-pula 1.2s ease-in-out infinite; }
+}
+@keyframes agente-trabalha { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes marca-pula { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -25%); } }
+.maquete-marca { position: absolute; left: 50%; top: -18%; transform: translate(-50%, 0); min-width: 1.5em; height: 1.5em; padding: 0 .3em; border-radius: 999px; display: grid; place-items: center;
+  font: 800 clamp(9px, 1.1vw, 13px)/1 var(--fonte, system-ui); color: #fff; background: var(--cor-agente); box-shadow: 0 1px 3px rgba(0,0,0,.3); border: 2px solid #fff; }
+.estado-esperando .maquete-marca { background: #b45309; }
+.estado-erro .maquete-marca { background: #b42318; }
+.estado-dormindo .maquete-marca, .estado-pausado .maquete-marca { background: #475467; font-style: italic; }

@@ -1,19 +1,57 @@
 import { useEffect, useRef, useState } from "react";
 import { periodoDe } from "../piscina/cenario";
 import { horaNumero } from "../tempoReal";
-import { ancora, desenharMapa, H, W } from "./desenho";
+import { ancora, desenharMapa, H, iso, POSTOS, W } from "./desenho";
 import { estadoDaSala, SALAS, type Mundo, type Sala } from "./salas";
-import type { AgenteId } from "../jogo/personagens";
-import type { EstadoVivo } from "../jogo/estadoAgente";
+import { VISUAL, type AgenteId } from "../jogo/personagens";
+import { ROTULO_ESTADO, type EstadoVivo } from "../jogo/estadoAgente";
+import { lerEstiloMapa, type EstiloMapa } from "./estiloMapa";
 
 const movimentoReduzido = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/**
- * Mapa da Arena (carregado só quando a tela do mapa abre). O desenho é decorativo;
- * cada sala tem um link de verdade por cima, com nome e estado em texto.
- * Tocar numa sala dá um zoom curto até ela e abre a tela dela.
- */
-export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: { mundo: Mundo | null; agentes?: Partial<Record<AgenteId, EstadoVivo>>; nivel?: number; botoes?: boolean }) {
+
+const pct = (p: { x: number; y: number }) => ({ left: (p.x / W) * 100, top: (p.y / H) * 100 });
+
+/** A pose do personagem para cada estado; a marca em cima diz o resto. */
+const POSE: Record<EstadoVivo, "ativo" | "esperando" | "dormindo"> = {
+  trabalhando: "ativo", de_olho: "ativo", esperando: "esperando", erro: "esperando", dormindo: "dormindo", pausado: "dormindo", futuro: "dormindo",
+};
+const MARCA: Partial<Record<EstadoVivo, string>> = { esperando: "!", erro: "?", dormindo: "z", pausado: "z" };
+
+/** Espelho d'água da piscina na maquete (mesmas medidas de arte/maquete.py), para o brilho que se mexe. */
+const AGUA = [iso(7.2, 0.9), iso(14.8, 0.9), iso(14.8, 6.4), iso(7.2, 6.4)].map((p) => `${(p.x / W) * 100}% ${((p.y + 0.6) / H) * 100}%`).join(", ");
+
+function useHora(mundo: Mundo | null) {
+  const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+  const fixa = q && q.has("debug") && q.get("hora") ? Number(q.get("hora")) : null;
+  return fixa ?? horaNumero(mundo ? new Date(mundo.agora) : new Date());
+}
+
+/** A maquete: duas imagens prontas (dia e noite) feitas no Blender, com os agentes por cima. */
+function Maquete({ mundo, agentes }: { mundo: Mundo | null; agentes?: Partial<Record<AgenteId, EstadoVivo>> }) {
+  const periodo = periodoDe(useHora(mundo));
+  const noite = periodo === "noite";
+  const nome = noite ? "noite" : "dia";
+  return (
+    <div className={`maquete periodo-${periodo}`} aria-hidden="true">
+      <img className="maquete-fundo" src={`/arte/arena-${nome}-1500.webp`} srcSet={`/arte/arena-${nome}-760.webp 760w, /arte/arena-${nome}-1500.webp 1500w`}
+        sizes="(max-width: 760px) 100vw, 1100px" width={1500} height={920} alt="" decoding="async" fetchPriority="high" />
+      <div className="maquete-agua" style={{ clipPath: `polygon(${AGUA})` }} />
+      {(Object.entries(agentes ?? {}) as [AgenteId, EstadoVivo][]).filter(([id, e]) => e !== "futuro" && POSTOS[id]).map(([id, e]) => {
+        const p = pct(iso(POSTOS[id].x, POSTOS[id].y));
+        return (
+          <span key={id} className={`maquete-agente estado-${e}`} style={{ left: `${p.left}%`, top: `${p.top}%`, ["--cor-agente" as string]: VISUAL[id].cor }}>
+            <img src={`/arte/agentes/${id}-${POSE[e]}.webp`} alt="" width={120} height={160} loading="lazy" decoding="async" />
+            {MARCA[e] && <b className="maquete-marca" title={ROTULO_ESTADO[e].texto}>{MARCA[e]}</b>}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A versão clássica, em pixel art desenhada no canvas. */
+function Pixel({ mundo, agentes, nivel }: { mundo: Mundo | null; agentes?: Partial<Record<AgenteId, EstadoVivo>>; nivel: number }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const dados = useRef(mundo);
   dados.current = mundo;
@@ -21,7 +59,6 @@ export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: 
   pessoal.current = agentes;
   const nv = useRef(nivel);
   nv.current = nivel;
-  const [foco, setFoco] = useState<Sala | null>(null);
 
   useEffect(() => {
     const cv = tela.current;
@@ -47,6 +84,23 @@ export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: 
     return () => cancelAnimationFrame(pedido);
   }, []);
 
+  return <canvas ref={tela} width={W} height={H} aria-hidden="true" />;
+}
+
+/**
+ * Mapa da Arena (carregado só quando a tela do mapa abre). O desenho é decorativo;
+ * cada sala tem um link de verdade por cima, com nome e estado em texto.
+ * Tocar numa sala dá um zoom curto até ela e abre a tela dela.
+ */
+export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: { mundo: Mundo | null; agentes?: Partial<Record<AgenteId, EstadoVivo>>; nivel?: number; botoes?: boolean }) {
+  const [foco, setFoco] = useState<Sala | null>(null);
+  const [estilo, setEstilo] = useState<EstiloMapa>(lerEstiloMapa);
+  useEffect(() => {
+    const mudar = () => setEstilo(lerEstiloMapa());
+    window.addEventListener("arena-mapa", mudar);
+    return () => window.removeEventListener("arena-mapa", mudar);
+  }, []);
+
   const abrir = (e: React.MouseEvent, s: Sala) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     if (movimentoReduzido()) return; // o link abre direto
@@ -57,9 +111,9 @@ export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: 
 
   const origem = foco ? ancora(foco) : null;
   return (
-    <div className="mapa-arena">
+    <div className={`mapa-arena estilo-${estilo}`}>
       <div className={`mapa-palco${foco ? " zoom" : ""}`} style={origem ? { transformOrigin: `${origem.left}% ${origem.top}%` } : undefined}>
-        <canvas ref={tela} width={W} height={H} aria-hidden="true" />
+        {estilo === "pixel" ? <Pixel mundo={mundo} agentes={agentes} nivel={nivel} /> : <Maquete mundo={mundo} agentes={agentes} />}
         {botoes && SALAS.map((s) => {
           const e = estadoDaSala(s.id, mundo);
           const a = ancora(s);

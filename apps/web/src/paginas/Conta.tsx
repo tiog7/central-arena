@@ -3,6 +3,7 @@ import { Tutorial } from "../jogo/Tutorial";
 import { desligarPush, ligarPush, situacaoPush, useInstalar, type SituacaoPush } from "../pwa";
 import { api, ErroApi, Usuario } from "../api";
 import { useJogo } from "../jogo/jogo";
+import { gravarEstiloMapa, lerEstiloMapa, type EstiloMapa } from "../mapa/estiloMapa";
 
 type Slack = { configurado: boolean; ligado: boolean; aprovadoEm: string | null; aprovadoPor: string | null; rascunho: string; exemploResumo: string };
 
@@ -78,6 +79,7 @@ export function Conta({ usuario }: { usuario: Usuario }) {
 
 function PreferenciasJogo() {
   const { prefs, mudar } = useJogo();
+  const [mapa, setMapa] = useState<EstiloMapa>(lerEstiloMapa);
   return (
     <section className="cartao preferencias" style={{ maxWidth: 520 }}>
       <h2>Jeito de usar</h2>
@@ -88,6 +90,10 @@ function PreferenciasJogo() {
       <label className="interruptor">
         <input type="checkbox" checked={prefs.som} onChange={(e) => mudar({ som: e.target.checked })} />
         <span><b>Sons</b><small>Sons curtos ao concluir uma missão. Começa desligado.</small></span>
+      </label>
+      <label className="interruptor">
+        <input type="checkbox" checked={mapa === "pixel"} onChange={(e) => { const v: EstiloMapa = e.target.checked ? "pixel" : "maquete"; setMapa(v); gravarEstiloMapa(v); }} />
+        <span><b>Mapa em pixel art</b><small>Mostra o mapa clássico, desenhado em pixels, no lugar da maquete 3D. Vale só neste aparelho.</small></span>
       </label>
     </section>
   );
