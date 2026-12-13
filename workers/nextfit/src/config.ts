@@ -76,7 +76,7 @@ export const ROTAS: Rota[] = [
     // os vencimentos desde MENSALIDADES_DESDE até 2 meses à frente, tudo numa página só (sem clicar no paginador).
     ajustarUrl: (url, agora) => {
       ajustarPeriodo(url, new Date(`${MENSALIDADES_DESDE}T03:00:00.000Z`), new Date(agora.getTime() + 62 * 86_400_000));
-      if (url.searchParams.has("limit")) { url.searchParams.set("limit", "1000"); url.searchParams.set("page", "1"); }
+      if (url.searchParams.has("limit")) url.searchParams.set("limit", "1000");
     },
     intervaloMin: 15,
   },
@@ -110,7 +110,7 @@ export const INTERVALOS = {
   /** Com a consulta repetida (sem abrir a tela), a tela é lida de novo de tempos em tempos para renovar o modelo. */
   telaCadaMin: 15,
   /** Mesmo sem mudança, registra uma leitura a cada 10 min (a Central mostra "última leitura"). */
-  registrarSemMudancaMin: 10,
+  registrarSemMudancaMin: 5,
   /** Se o Next Fit pedir calma (HTTP 429): nenhuma fonte abaixo de 1 min, depois de 4 min, por 1 hora. */
   lentidaoMin: [1, 4],
   lentidaoDuraMin: 60,

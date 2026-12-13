@@ -49,6 +49,17 @@ async function lerFonte(rota: Rota) {
   return rapida ?? (await comTentativas(() => coletor.ler(rota)));
 }
 
+/** Leituras certas desde o último resumo no log (só contagens, para conferir a frequência). */
+const contagem: Record<string, number> = {};
+let ultimoResumo = Date.now();
+function resumoNoLog() {
+  if (Date.now() - ultimoResumo < 5 * 60_000) return;
+  const partes = ROTAS.map((r) => `${r.fonte} ${contagem[r.fonte] ?? 0}`);
+  console.log(`[nextfit] leituras certas nos últimos ${Math.round((Date.now() - ultimoResumo) / 60_000)} min: ${partes.join(", ")}`);
+  for (const k of Object.keys(contagem)) delete contagem[k];
+  ultimoResumo = Date.now();
+}
+
 /** Faz uma rodada com as fontes que estão no horário (ou todas). Uma fonte com erro não impede as outras. */
 export async function rodada(todas = false): Promise<boolean> {
   let tudoOk = true;
@@ -64,8 +75,9 @@ export async function rodada(todas = false): Promise<boolean> {
       const agora = Date.now();
       ultimaOk[rota.fonte] = new Date(agora);
       falhasFonte[rota.fonte] = 0;
+      contagem[rota.fonte] = (contagem[rota.fonte] ?? 0) + 1;
       const mudou = hash !== ultimoHash[rota.fonte];
-      // Sem mudança: só registra de 10 em 10 min (a Central mostra a hora da última leitura). Com mudança: grava na hora.
+      // Sem mudança: só registra de 5 em 5 min (a Central mostra a hora da última leitura). Com mudança: grava na hora.
       if (!mudou && agora - (ultimoRegistro[rota.fonte] ?? 0) < INTERVALOS.registrarSemMudancaMin * 60_000) continue;
       const fechar = await registrarLeitura(rota.fonte);
       const itens = await salvar(rota.fonte, total);
@@ -111,6 +123,7 @@ async function principal() {
   console.log(`[nextfit] agente ligado (${arenaAberta(new Date()) ? "Arena aberta" : "Arena fechada"})`);
   while (!parar) {
     await rodada().catch((e) => { console.error("[nextfit] rodada falhou", e); return false; });
+    resumoNoLog();
     let esperaMs: number;
     if (esperandoLogin) {
       console.log("[nextfit] esperando login à mão (deploy\\pc\\entrar-nextfit.cmd)");

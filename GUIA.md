@@ -48,6 +48,14 @@ O instalador também deixa tudo pronto para o dia a dia:
 | Ligar de novo | `deploy\pc\iniciar.cmd` (ou reinicie o PC) |
 | Atualizar para a versão nova | `deploy\pc\atualizar.cmd` (faz um backup antes) |
 
+**Agente Next Fit (o robô que lê o Next Fit):**
+- Ele só lê: não grava, não muda e não apaga nada no Next Fit (qualquer pedido que não seja de leitura é bloqueado antes de sair do PC). Não fala com ninguém e não pode ser liberado para agir sozinho.
+- Com a Arena aberta (6h às 22h), lê os **acessos a cada 30 segundos**, a **agenda a cada minuto** e **mensalidades e estoque a cada 15 minutos**. Com a Arena fechada, lê tudo a cada 30 minutos. Os intervalos ficam em `workers/nextfit/src/config.ts`.
+- Usa uma aba só, uma leitura por vez. Se uma leitura falhar, espera 1, 2, 4 e até 8 minutos antes de tentar de novo; se o Next Fit pedir para ir mais devagar, ele diminui o ritmo por uma hora e avisa na Central.
+- Quando algo muda, a Central mostra em segundos. Na página **Agentes** aparecem o estado dele (lendo, de olho, esperando login, com erro, parado), a última leitura de cada parte e quantas leituras deram certo hoje (só números, nunca nomes). No mapa, ele fica na Recepção.
+- **O Next Fit pediu login:** o Next Fit tem uma verificação da Cloudflare que o robô não pode (nem deve) passar sozinho. Quando a Central mostrar "Esperando login no Next Fit" (ou o `status.cmd` avisar em amarelo), rode `deploy\pc\entrar-nextfit.cmd`: abre o Chrome do robô, você entra no Next Fit normalmente e fecha a janela. O robô volta a ler sozinho.
+- Se as leituras pararem por mais de 10 minutos com a Arena aberta, chega o aviso "Leituras do Next Fit parado" no app e no ntfy.
+
 **Algo parou:**
 - Rode `status.cmd`. Se o robô aparecer parado, rode `iniciar.cmd`. Se ainda assim parar, veja as últimas linhas do log em `C:\CentralArena\logs`. Na maioria das vezes, a senha do Next Fit mudou. Corrija `NEXTFIT_SENHA` no `.env` e rode `iniciar.cmd`.
 - Se o app não abre, confira se o Docker Desktop está aberto (ícone da baleia perto do relógio) e rode `iniciar.cmd`. No modo nativo, rode `status.cmd`: se o banco aparecer parado, reinicie o PC; se for outro serviço, veja o log dele em `C:\CentralArena\logs`.
