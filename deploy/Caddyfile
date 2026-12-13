@@ -1,0 +1,17 @@
+# HTTPS automático (Let's Encrypt, gratuito). O domínio vem do .env (DOMINIO).
+{$DOMINIO:localhost} {
+	encode gzip
+	# vídeos gravados no celular podem ser grandes
+	request_body {
+		max_size 1100MB
+	}
+	reverse_proxy web:80 {
+		# tempo real (SSE): cada aviso passa na hora
+		flush_interval -1
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+}

@@ -1,5 +1,6 @@
 import { buildApp } from "./app";
 import { prisma } from "@arena/db";
+import { iniciarVigiaServicos } from "./vigiaServicos";
 
 const secret = process.env.JWT_SECRET;
 if (!secret || secret.length < 32) {
@@ -10,7 +11,10 @@ if (!secret || secret.length < 32) {
 const app = await buildApp({ jwtSecret: secret, origemWeb: process.env.ORIGEM_WEB, logger: true });
 const port = Number(process.env.PORT ?? 3001);
 
+const pararVigia = iniciarVigiaServicos(app);
+
 const desligar = async () => {
+  pararVigia();
   await app.close();
   await prisma.$disconnect();
   process.exit(0);

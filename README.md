@@ -45,7 +45,27 @@ Como a entrada vira "aula": vale a aula de início mais próximo, entre as que c
 
 **Tempo real:** o app abre um canal com o servidor (`/tempo-real`, Server-Sent Events). A cada 5 segundos o servidor confere se o robô terminou uma leitura nova e avisa só os painéis que mudaram; mudanças feitas no app (estoque mínimo) chegam na hora para os dois. O canal manda uma batida a cada 20 s; se ela parar, o app reabre sozinho. Ao reconectar, tudo é recarregado. O indicador "Ao vivo" / "Reconectando…" fica no menu.
 
-Próximas fases: 4 agentes de gestão · 5 WhatsApp e Instagram · 6 fábrica de conteúdo · 7 implantação.
+## Fase 4: agentes de gestão
+
+O processo `workers/agentes` confere a agenda a cada 30 segundos (a última rodada de cada rotina fica no banco, então um reinício não repete nem pula nada).
+
+- **Financeiro** (8h e a cada leitura de mensalidades): prepara lembretes gentis para quem vence em até 3 dias ou atrasou; mais de 30 dias de atraso vira aviso para uma pessoa conversar. O Claude só escreve modelos de texto com marcadores (`{nome}`, `{valor}`, `{vencimento}`); nome e valor são preenchidos dentro da central.
+- **Operações** (a cada 5 min): estoque abaixo do mínimo, leitura do Next Fit parada e alunos sumidos.
+- **Gerente**: transforma recados em tarefas (com o Claude), lembra prazos e manda o resumo às 7h e às 21h.
+- **Fila de aprovação**: nada sai para cliente sem alguém aprovar; aprovar deixa o texto pronto para a recepção mandar pelo WhatsApp dela.
+
+## Fase 6: fábrica de conteúdo
+
+- **Pesquisa** (segunda, 8h): sugere as pautas da semana com o Claude e busca na web, evitando assuntos já usados. Sem a chave, usa uma lista própria.
+- **Produção**: escreve o roteiro da pauta aprovada, recebe o vídeo pelo app e edita com FFmpeg: corta silêncios, deixa em 9:16 (vídeo deitado ganha fundo desfocado), grava as legendas (falas do roteiro, editáveis no app) e faz a capa. Devolve para aprovação.
+- **Publicação**: monta o calendário pela frequência configurada (só o Fabiano muda) e, na hora marcada, avisa a equipe com vídeo e legenda prontos. Publicar no Instagram continua manual até a integração da fase 5.
+- **Memória de conteúdo**: cada post publicado com tema, data, formato e desempenho.
+
+## Fase 7: implantação
+
+Veja o **[GUIA.md](GUIA.md)**: servidor, domínio, HTTPS automático (Caddy), backup diário do banco, alerta no celular (ntfy) quando algo para mais de 10 minutos e o que fazer quando algo parar.
+
+Próxima fase: 5 WhatsApp e Instagram.
 
 ## Estrutura
 
@@ -55,8 +75,8 @@ apps/api         servidor (Fastify), login, Lei, base, diário
 packages/db      banco (PostgreSQL + Prisma) e seed
 packages/lei     a Lei da Arena e os 7 agentes, compartilhados
 workers/nextfit  robô de leitura do Next Fit (fase 2)
-workers/agentes  agentes (fases 4 a 6)
-deploy/          configuração do servidor web
+workers/agentes  agentes (fases 4 e 6), com a edição de vídeo
+deploy/          servidor web, HTTPS, backup, vigia e instalador
 ```
 
 ## Onde roda
@@ -67,11 +87,7 @@ No notebook da recepção (Samsung), basta abrir o endereço do app e entrar com
 
 ## Colocar no ar (servidor com Docker)
 
-1. Copie `.env.example` para `.env` e preencha (senhas fortes; `JWT_SECRET` com `openssl rand -hex 32`).
-2. `docker compose up -d --build`
-3. Abra `http://IP-DO-SERVIDOR:8080` e entre com os e-mails e senhas iniciais do `.env`. Troque a senha em "Minha conta".
-
-Tudo reinicia sozinho se cair ou se o servidor reiniciar. O banco fica num volume e não se perde.
+Passo a passo completo no [GUIA.md](GUIA.md). Em resumo: `sh deploy/instalar.sh` num Ubuntu novo, preencher o `.env` e rodar de novo.
 
 ## Desenvolvimento
 

@@ -138,7 +138,7 @@ export function rotasAgentes(app: FastifyInstance, ctx: { autenticar: Guarda; so
       prisma.diario.findMany({ where: { NOT: { ator: "usuario" } }, orderBy: { criadoEm: "desc" }, take: 60 }),
       prisma.aprovacao.groupBy({ by: ["agenteId"], where: { situacao: "pendente" }, _count: true }),
       prisma.aviso.groupBy({ by: ["agenteId"], where: { resolvido: false }, _count: true }),
-      prisma.execucao.findMany(),
+      prisma.execucao.findMany({ where: { NOT: { chave: { startsWith: "batimento:" } } } }),
     ]);
     const porAgente: Record<string, { ultimaAcao: { acao: string; motivo: string | null; criadoEm: Date } | null; pendentes: number; avisos: number; execucoes: typeof execucoes }> = {};
     const de = (id: string) => (porAgente[id] ??= { ultimaAcao: null, pendentes: 0, avisos: 0, execucoes: [] });

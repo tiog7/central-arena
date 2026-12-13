@@ -12,6 +12,7 @@ import { ehJiuJitsu, montarPainelAcessos, montarPiscina, montarSemanasRecebidas 
 import { criarTempoReal, TempoReal } from "./tempoReal";
 import { rotasAgentes } from "./rotasAgentes";
 import { rotasConteudo } from "./rotasConteudo";
+import { rotaSaudeServicos } from "./vigiaServicos";
 
 type Sessao = { id: string; nome: string; papel: "dono" | "recepcao" };
 
@@ -90,6 +91,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     await prisma.$queryRaw`SELECT 1`;
     return { ok: true, hora: new Date().toISOString() };
   });
+  rotaSaudeServicos(app, new Date(), agora);
 
   // ---------- Autenticação ----------
   app.post("/auth/login", { config: { rateLimit: { max: opts.loginsPorMinuto ?? 10, timeWindow: "1 minute" } } }, async (req, reply) => {

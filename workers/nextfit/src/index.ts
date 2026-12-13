@@ -47,6 +47,9 @@ export async function rodada(todas = false): Promise<boolean> {
   return tudoOk;
 }
 
+const batimento = () =>
+  prisma.execucao.upsert({ where: { chave: "batimento:robo" }, update: { ultimaEm: new Date(), ok: true }, create: { chave: "batimento:robo", ultimaEm: new Date() } }).catch(() => undefined);
+
 async function principal() {
   if (process.argv.includes("--uma-vez")) {
     const ok = await rodada(true);
@@ -64,7 +67,11 @@ async function principal() {
     falhas = ok ? 0 : falhas + 1;
     const min = proximaLeituraMin(new Date(), falhas);
     console.log(`[nextfit] próxima leitura em ${min} min`);
-    await new Promise((r) => setTimeout(r, min * 60_000));
+    // Espera dando sinal de vida a cada minuto: o servidor avisa o Fabiano se o robô parar por mais de 10 min.
+    for (let i = 0; i < min && !parar; i++) {
+      await batimento();
+      await new Promise((r) => setTimeout(r, 60_000));
+    }
   }
 }
 

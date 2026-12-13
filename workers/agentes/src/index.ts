@@ -73,6 +73,8 @@ async function principal() {
   process.on("SIGTERM", sair);
   process.on("SIGINT", sair);
   while (!parar) {
+    // sinal de vida: o servidor avisa o Fabiano se os agentes pararem por mais de 10 min
+    await prisma.execucao.upsert({ where: { chave: "batimento:agentes" }, update: { ultimaEm: new Date(), ok: true }, create: { chave: "batimento:agentes", ultimaEm: new Date() } }).catch(() => undefined);
     try { await ciclo(); } catch (e) { log("ciclo falhou", e); }
     await new Promise((ok) => setTimeout(ok, 30_000));
   }

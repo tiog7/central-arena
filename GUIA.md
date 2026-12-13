@@ -1,0 +1,80 @@
+# Guia da Central Arena
+
+Guia simples para colocar a Central Arena no ar, usar no dia a dia e resolver quando algo parar.
+
+## 1. Colocar no ar (uma vez só)
+
+**Você precisa de:**
+- **Um servidor na nuvem** com Ubuntu 24.04, 2 processadores e 4 GB de memória. Pode ser Hetzner, Contabo, DigitalOcean ou Hostinger (VPS). O robô do Next Fit e a edição de vídeo precisam dessa memória.
+- **Um domínio ou subdomínio**, por exemplo `central.arenapetrovale.com.br`. No painel do domínio, crie um registro **A** apontando para o IP do servidor.
+- **Um token do GitHub** com leitura do repositório `central-arena`, porque o repositório é privado. Crie em GitHub > Settings > Developer settings > Fine-grained tokens, com acesso só a esse repositório e permissão "Contents: Read".
+
+**Passo a passo:**
+1. Entre no servidor pelo terminal: `ssh root@IP-DO-SERVIDOR`.
+2. Copie o arquivo `deploy/instalar.sh` para o servidor e rode `sh instalar.sh`. Quando o `git clone` pedir usuário e senha, use o seu usuário do GitHub e, no lugar da senha, o token.
+3. O instalador cria o `.env` com senhas fortes. Abra com `nano /opt/central-arena/.env` e preencha:
+   - `DOMINIO` e `ORIGEM_WEB` (com `https://`);
+   - `EMAIL_FABIANO`, `SENHA_INICIAL_FABIANO`, `EMAIL_JAQUELINE` e `SENHA_INICIAL_JAQUELINE`;
+   - `NEXTFIT_USUARIO` e `NEXTFIT_SENHA`;
+   - `ANTHROPIC_API_KEY`, a chave do Claude, criada em console.anthropic.com. Sem ela os agentes funcionam com textos prontos.
+4. Rode `sh deploy/instalar.sh` de novo. Na primeira vez a subida demora alguns minutos.
+5. Abra o endereço do app. O certificado HTTPS sai sozinho. Entre e troque a senha em "Minha conta".
+
+**Alertas no celular (gratuito):**
+1. Instale o app **ntfy** (Android ou iPhone).
+2. Toque em "+" e assine o tópico que está em `NTFY_TOPICO` no `.env`.
+3. Pronto: se o app, o robô ou os agentes ficarem parados mais de 10 minutos, ou se o backup falhar, chega uma notificação. Quando voltar, chega outra.
+
+**Primeira leitura do Next Fit:** siga a "Calibração" no README (uma vez só).
+
+## 2. Usar no dia a dia
+
+Abra o endereço no Chrome ou no Edge. Para instalar como aplicativo, use o ícone de instalar na barra de endereço. No celular, use "Adicionar à tela inicial".
+
+| Tela | Para quê |
+| --- | --- |
+| Piscina ao vivo | Quem está na água, quem chegou e o "X de Y" da aula |
+| Mensalidades | Em dia, a vencer, atrasadas e **lembretes prontos para aprovar** |
+| Acessos e Estoque | Movimento por hora, sumidos e o que precisa repor |
+| Recados e tarefas | Conversa entre Fabiano e recepção; o Gerente cria as tarefas e lembra os prazos |
+| Conteúdo | Pautas da semana, roteiro, envio do vídeo gravado, prévia editada e calendário |
+| Agentes | Fila de aprovação, avisos e o que cada agente fez |
+| Diário | Tudo que cada pessoa e cada agente fez, com data, hora e motivo |
+
+**Lembretes de mensalidade:** o Financeiro prepara, alguém aprova (ou edita, ou recusa) e manda pelo WhatsApp da recepção (botão "Abrir no WhatsApp"). Depois toque em "Já enviei". Nada é enviado sozinho.
+
+**Vídeos:** aprove a pauta, grave seguindo o roteiro e envie o vídeo pela tela Conteúdo. Em poucos minutos volta editado, já em 9:16, com cortes, legenda e capa. Se aprovar, ele entra no calendário. Na hora marcada chega um recado. Poste no Instagram e marque "Publicado". Uns dias depois, anote os números em "Memória".
+
+## 3. Algo parou
+
+O Docker reinicia tudo sozinho se cair ou se o servidor reiniciar. Se o alerta continuar, entre no servidor e rode na pasta `/opt/central-arena`:
+
+| O que fazer | Comando |
+| --- | --- |
+| Ver o que está ligado | `docker compose ps` |
+| Ver o que um serviço está dizendo | `docker compose logs --tail 100 robo-nextfit` (ou `api`, `agentes`, `web`, `caddy`, `backup`) |
+| Reiniciar um serviço | `docker compose restart robo-nextfit` |
+| Reiniciar tudo | `docker compose restart` |
+| Desligar e ligar tudo do zero (não apaga dados) | `docker compose down && docker compose up -d` |
+
+Casos comuns:
+- **"Robô do Next Fit parado" ou "leitura falhou":** a senha do Next Fit mudou ou a tela mudou. Confira `NEXTFIT_SENHA` no `.env` e rode `docker compose up -d robo-nextfit`. Se a tela mudou, os ajustes ficam em `workers/nextfit/src/config.ts`.
+- **App não abre depois de mudar o domínio:** confira `DOMINIO` e `ORIGEM_WEB` no `.env`, e se o registro A aponta para o IP certo. Depois rode `docker compose up -d caddy api`.
+- **Disco cheio:** vídeos antigos ficam no volume `videos`. Veja o espaço com `df -h` e o tamanho com `docker system df -v`.
+
+## 4. Backups
+
+- Todo dia às 3h (horário de Brasília) o banco é salvo em `/opt/central-arena/backups`, e ficam os últimos 14 dias.
+- Para fazer um backup agora: `docker compose exec backup sh /deploy/backup.sh agora`.
+- Para restaurar (troca **todos** os dados atuais pelos do backup): `sh deploy/restaurar.sh backups/arena-AAAA-MM-DD.dump`.
+- **Recomendado:** copie a pasta `backups` para fora do servidor de vez em quando, por exemplo para o Google Drive com o `rclone`, ou baixe pelo terminal com `scp`.
+
+## 5. Atualizar para uma versão nova
+
+```
+cd /opt/central-arena
+git pull
+docker compose up -d --build
+```
+
+As mudanças no banco são aplicadas sozinhas quando a API sobe. Faça um backup antes (`docker compose exec backup sh /deploy/backup.sh agora`).
