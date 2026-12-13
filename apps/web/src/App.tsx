@@ -5,6 +5,7 @@ import { Lei } from "./paginas/Lei";
 import { Base } from "./paginas/Base";
 import { Agentes } from "./paginas/Agentes";
 import { Recados } from "./paginas/Recados";
+import { Conteudo } from "./paginas/Conteudo";
 import { Diario } from "./paginas/Diario";
 import { Conta } from "./paginas/Conta";
 import { Piscina } from "./paginas/Piscina";
@@ -20,6 +21,7 @@ const PAGINAS = [
   { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: true },
   { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: true },
   { id: "recados", nome: "Recados e tarefas", curto: "Recados", icone: "recados", C: Recados, principal: false },
+  { id: "conteudo", nome: "Conteúdo", curto: "Conteúdo", icone: "conteudo", C: Conteudo, principal: false },
   { id: "agentes", nome: "Agentes", curto: "Agentes", icone: "agentes", C: Agentes, principal: false },
   { id: "diario", nome: "Diário", curto: "Diário", icone: "diario", C: Diario, principal: false },
   { id: "lei", nome: "Lei da Arena", curto: "Lei", icone: "lei", C: Lei, principal: false },

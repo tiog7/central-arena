@@ -89,3 +89,4 @@ export function validarLei(regras: Regra[]): string[] {
   }
   return erros;
 }
+export * from "./conteudo";

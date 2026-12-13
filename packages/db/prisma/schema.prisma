@@ -226,9 +226,9 @@ model Aviso {
 /// Recados entre Fabiano e Jaqueline, com o Gerente no meio (resumos e lembretes).
 model Recado {
   id        String   @id @default(cuid())
-  autor     String   // "gerente" ou id do usuário
+  autor     String   // id do agente (gerente, producao, publicacao) ou id do usuário
   autorNome String
-  para      String   @default("todos") // todos, fabiano, jaqueline
+  para      String   @default("todos") // todos, dono, recepcao
   texto     String
   criadoEm  DateTime @default(now())
 
@@ -239,7 +239,7 @@ model Recado {
 model Tarefa {
   id          String    @id @default(cuid())
   titulo      String
-  responsavel String    // fabiano, jaqueline
+  responsavel String    // dono, recepcao
   prazo       DateTime?
   feita       Boolean   @default(false)
   feitaEm     DateTime?
@@ -257,4 +257,78 @@ model Execucao {
   ultimaEm DateTime
   ok       Boolean  @default(true)
   erro     String?
+}
+
+// ---------- Fase 6: fábrica de conteúdo ----------
+
+/// Pauta de conteúdo: sugerida pela Pesquisa (ou criada pelo Fabiano), aprovada, gravada, editada e agendada.
+model Pauta {
+  id           String   @id @default(cuid())
+  titulo       String
+  formato      String   // reel, story, post
+  assunto      String
+  ideia        String
+  porque       String
+  inspiracoes  Json?    // [{ titulo, url }]: só referência, nunca para copiar
+  situacao     String   @default("sugerida") // sugerida, aprovada, recusada, gravando, editando, pronta, agendada, publicada
+  roteiro      Json?    // { gancho, cenas: [{ mostrar, fala, segundos }], legenda, hashtags, dicas }
+  motivo       String?  // motivo da recusa
+  semana       String   // semana ISO em que foi sugerida (2026-W51)
+  criadaPor    String   // "pesquisa" ou id do usuário
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  materiais    Material[]
+  posts        Post[]
+
+  @@index([situacao, criadoEm])
+}
+
+/// Vídeo ou foto gravado pelo Fabiano para uma pauta, e a versão editada pela Produção.
+model Material {
+  id           String   @id @default(cuid())
+  pautaId      String
+  pauta        Pauta    @relation(fields: [pautaId], references: [id], onDelete: Cascade)
+  tipo         String   // video, foto
+  original     String   // nome do arquivo na pasta de vídeos
+  nomeOriginal String
+  editado      String?
+  capa         String?
+  legendas     String?  // SRT usado na edição (editável no app)
+  duracaoSeg   Float?
+  situacao     String   @default("enviado") // enviado, editando, pronto, aprovado, recusado, erro
+  erro         String?
+  observacao   String?
+  enviadoPor   String
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([situacao, criadoEm])
+}
+
+/// Calendário e memória de conteúdo: cada post com tema, data, formato e desempenho.
+model Post {
+  id           String    @id @default(cuid())
+  pautaId      String?
+  pauta        Pauta?    @relation(fields: [pautaId], references: [id], onDelete: SetNull)
+  materialId   String?
+  formato      String
+  tema         String
+  assunto      String
+  legenda      String
+  agendadoPara DateTime
+  situacao     String    @default("agendado") // agendado, avisado, publicado, cancelado
+  publicadoEm  DateTime?
+  desempenho   Json?     // { visualizacoes, curtidas, comentarios, salvos, compartilhamentos }
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+
+  @@index([agendadoPara])
+}
+
+/// Ajustes guardados pela Central (por exemplo, a frequência e os assuntos dos posts).
+model Configuracao {
+  chave         String   @id
+  valor         Json
+  atualizadoPor String?
+  atualizadoEm  DateTime @updatedAt
 }

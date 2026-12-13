@@ -6,6 +6,7 @@ import { Cabecalho, Esqueleto, Etiqueta, Vazio } from "../visual/componentes";
 type Recado = { id: string; autor: string; autorNome: string; para: "todos" | "dono" | "recepcao"; texto: string; criadoEm: string };
 type Tarefa = { id: string; titulo: string; responsavel: "dono" | "recepcao"; responsavelNome: string; prazo: string | null; feita: boolean; criadaPor: string };
 
+const AGENTES_QUE_FALAM = new Set(["gerente", "producao", "publicacao", "pesquisa"]);
 const PARA = { todos: "Todos", dono: "Fabiano", recepcao: "Recepção" } as const;
 const lista = <T,>(x: unknown): x is T[] => Array.isArray(x);
 
@@ -42,12 +43,12 @@ function Conversa({ usuario }: { usuario: Usuario }) {
         {dados?.map((r) => {
           const d = dia(r.criadoEm);
           const separador = d !== ultimoDia ? (ultimoDia = d) : null;
-          const meu = r.autor === usuario.id, gerente = r.autor === "gerente";
+          const meu = r.autor === usuario.id, gerente = AGENTES_QUE_FALAM.has(r.autor);
           return (
             <div key={r.id}>
               {separador && <div className="dia-separador"><span>{separador}</span></div>}
               <div className={`balao ${meu ? "meu" : gerente ? "gerente" : "outro"}`}>
-                <div className="balao-autor">{gerente ? "Gerente (agente)" : r.autorNome}{r.para !== "todos" && <span> para {PARA[r.para]}</span>}</div>
+                <div className="balao-autor">{gerente ? `${r.autorNome} (agente)` : r.autorNome}{r.para !== "todos" && <span> para {PARA[r.para]}</span>}</div>
                 <div className="balao-texto">{r.texto}</div>
                 <div className="balao-hora">{hora(r.criadoEm)}</div>
               </div>

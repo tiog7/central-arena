@@ -75,3 +75,32 @@ describe("recados", () => {
     expect(chamadas.find((c) => c.metodo === "POST" && c.url.endsWith("/recados"))!.corpo).toEqual({ texto: "Toucas compradas!", para: "dono" });
   });
 });
+
+describe("conteúdo", () => {
+  const pauta = (extra = {}) => ({
+    id: "p1", titulo: "3 erros na respiração do crawl", formato: "reel", assunto: "Técnica", ideia: "Mostrar os erros.", porque: "Tema em alta.",
+    inspiracoes: [{ titulo: "Referência", url: "https://exemplo.com" }], situacao: "sugerida", roteiro: null, motivo: null, criadaPor: "pesquisa", criadoEm: "2026-12-14T11:00:00Z", materiais: [], posts: [], ...extra,
+  });
+
+  it("aprova a pauta sugerida", async () => {
+    location.hash = "conteudo";
+    const chamadas = servidor((u) => (u.includes("/conteudo/pautas") ? [pauta()] : []));
+    render(<App />);
+    expect(await screen.findByText("3 erros na respiração do crawl")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Referência" }).getAttribute("href")).toBe("https://exemplo.com");
+    fireEvent.click(screen.getByRole("button", { name: "Aprovar pauta" }));
+    await waitFor(() => expect(chamadas.find((c) => c.metodo === "PATCH")?.corpo).toEqual({ acao: "aprovar" }));
+  });
+
+  it("mostra a prévia do vídeo editado para aprovar", async () => {
+    location.hash = "conteudo";
+    const material = { id: "m1", tipo: "video", original: "a.mp4", nomeOriginal: "IMG_1.MOV", editado: "m1-editado.mp4", capa: "m1-capa.jpg", legendas: "1\n00:00:00,000 --> 00:00:02,000\nOi\n", duracaoSeg: 31.2, situacao: "pronto", erro: null, observacao: null, enviadoPor: "Fabiano", criadoEm: "2026-12-14T11:00:00Z" };
+    servidor((u) => (u.includes("/conteudo/pautas") ? [pauta({ situacao: "editando", materiais: [material], roteiro: { gancho: "G", cenas: [{ mostrar: "M", fala: "F", segundos: 3 }], legenda: "L", hashtags: [], dicas: "D" } })] : []));
+    render(<App />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Produção/ }));
+    expect((await screen.findByLabelText("Prévia: 3 erros na respiração do crawl")).getAttribute("src")).toBe("/api/conteudo/arquivos/m1-editado.mp4");
+    expect(screen.getByText(/31 s depois dos cortes/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar legendas" }));
+    expect((screen.getByLabelText(/Legendas do vídeo/) as HTMLTextAreaElement).value).toContain("00:00:00,000");
+  });
+});

@@ -10,7 +10,7 @@ import { promptDeSistema, type AgenteId, type Regra } from "@arena/lei";
  */
 
 export interface Redator {
-  pedir<S extends z.ZodType>(agente: AgenteId, pedido: string, esquema: S, extra?: string): Promise<z.infer<S> | null>;
+  pedir<S extends z.ZodType>(agente: AgenteId, pedido: string, esquema: S, extra?: string, opcoes?: { pesquisarNaWeb?: boolean }): Promise<z.infer<S> | null>;
 }
 
 export const MODELO = "claude-opus-5-5";
@@ -22,18 +22,27 @@ export function criarRedator(lei: () => Promise<Regra[]>, log: (msg: string, e?:
   if (!cliente && !temCredencial()) return null;
   const client = cliente ?? new Anthropic();
   return {
-    async pedir(agente, pedido, esquema, extra = "") {
+    async pedir(agente, pedido, esquema, extra = "", opcoes = {}) {
       try {
-        const resposta = await client.beta.messages.parse({
+        const system = promptDeSistema(agente, await lei(), extra);
+        const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: "user", content: pedido }];
+        const pedirUmaVez = () => client.beta.messages.parse({
           model: MODELO,
-          max_tokens: 8000,
+          max_tokens: opcoes.pesquisarNaWeb ? 16000 : 8000,
           // Se o modelo recusar por engano, a API tenta outro modelo no mesmo pedido.
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",
-          output_config: { effort: "low", format: betaZodOutputFormat(esquema) },
-          system: promptDeSistema(agente, await lei(), extra),
-          messages: [{ role: "user", content: pedido }],
+          output_config: { effort: opcoes.pesquisarNaWeb ? "medium" : "low", format: betaZodOutputFormat(esquema) },
+          ...(opcoes.pesquisarNaWeb ? { tools: [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: 8 }] } : {}),
+          system,
+          messages,
         });
+        let resposta = await pedirUmaVez();
+        // Pesquisa longa: a API pode pausar no meio; continua de onde parou (até 3 vezes).
+        for (let i = 0; i < 3 && resposta.stop_reason === "pause_turn"; i++) {
+          messages.push({ role: "assistant", content: resposta.content as Anthropic.Beta.Messages.BetaContentBlockParam[] });
+          resposta = await pedirUmaVez();
+        }
         if (resposta.stop_reason === "refusal" || resposta.stop_reason === "max_tokens") {
           log(`redação do ${agente} parou (${resposta.stop_reason}); usando o texto padrão`);
           return null;

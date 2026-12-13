@@ -20,6 +20,7 @@ function redatorFalso(resposta: unknown) {
 }
 
 const limpar = async () => {
+  await prisma.post.deleteMany(); await prisma.material.deleteMany(); await prisma.pauta.deleteMany(); await prisma.configuracao.deleteMany();
   await prisma.aprovacao.deleteMany(); await prisma.aviso.deleteMany(); await prisma.recado.deleteMany(); await prisma.tarefa.deleteMany();
   await prisma.execucao.deleteMany(); await prisma.diario.deleteMany(); await prisma.mensalidade.deleteMany(); await prisma.produto.deleteMany();
   await prisma.leitura.deleteMany(); await prisma.acesso.deleteMany(); await prisma.aula.deleteMany(); await prisma.cliente.deleteMany();
@@ -150,14 +151,21 @@ describe("Gerente", () => {
 describe("agenda", () => {
   it("roda cada rotina na hora certa e retoma depois de reiniciar", () => {
     const tudo = devidas({ ultimas: {}, agora: AGORA, leituraMensalidades: null });
-    expect(tudo).toEqual(["operacoes:rodada", "financeiro:rodada", "gerente:recados", "gerente:prazos", "gerente:resumo-manha"]);
+    expect(tudo).toEqual([
+      "operacoes:rodada", "financeiro:rodada", "gerente:recados", "gerente:prazos", "gerente:resumo-manha",
+      "pesquisa:semanal", "producao:roteiros", "producao:edicao", "publicacao:agenda",
+    ]);
     const depois = devidas({
-      ultimas: { "operacoes:rodada": sp("2026-12-14T08:58"), "financeiro:rodada": sp("2026-12-14T08:01"), "gerente:recados": sp("2026-12-14T08:59:30"), "gerente:prazos": sp("2026-12-14T08:45"), "gerente:resumo-manha": sp("2026-12-14T07:00") },
+      ultimas: { "operacoes:rodada": sp("2026-12-14T08:58"), "financeiro:rodada": sp("2026-12-14T08:01"), "gerente:recados": sp("2026-12-14T08:59:30"), "gerente:prazos": sp("2026-12-14T08:45"), "gerente:resumo-manha": sp("2026-12-14T07:00"),
+        "pesquisa:semanal": sp("2026-12-14T08:00"), "producao:roteiros": sp("2026-12-14T08:59:30"), "producao:edicao": sp("2026-12-14T08:59:50"), "publicacao:agenda": sp("2026-12-14T08:58") },
       agora: AGORA, leituraMensalidades: sp("2026-12-14T08:30"),
     });
     expect(depois).toEqual(["financeiro:rodada"]); // leitura nova de mensalidades depois da última rodada
     // servidor voltou à tarde: não manda o resumo da manhã atrasado
     expect(devidas({ ultimas: {}, agora: sp("2026-12-14T15:00"), leituraMensalidades: null })).not.toContain("gerente:resumo-manha");
     expect(devidas({ ultimas: {}, agora: sp("2026-12-14T21:05"), leituraMensalidades: null })).toContain("gerente:resumo-noite");
+    // pesquisa: uma vez por semana, a partir de segunda às 8h
+    expect(devidas({ ultimas: { "pesquisa:semanal": sp("2026-12-14T08:00") }, agora: sp("2026-12-18T10:00"), leituraMensalidades: null })).not.toContain("pesquisa:semanal");
+    expect(devidas({ ultimas: { "pesquisa:semanal": sp("2026-12-14T08:00") }, agora: sp("2026-12-21T08:30"), leituraMensalidades: null })).toContain("pesquisa:semanal");
   });
 });

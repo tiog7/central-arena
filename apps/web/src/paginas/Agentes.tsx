@@ -9,8 +9,8 @@ type Execucao = { chave: string; ultimaEm: string; ok: boolean; erro: string | n
 type Atividade = Record<string, { ultimaAcao: { acao: string; motivo: string | null; criadoEm: string } | null; pendentes: number; avisos: number; execucoes: Execucao[] }>;
 type Aviso = { id: string; agenteId: string; nivel: "info" | "aviso" | "alerta"; titulo: string; texto: string; criadoEm: string };
 
-/** Agentes que já trabalham (fase 4). Os outros entram com o WhatsApp/Instagram e a fábrica de conteúdo. */
-const TRABALHANDO = new Set(["gerente", "financeiro", "operacoes"]);
+/** Agentes que já trabalham. O Atendimento entra com a integração do WhatsApp e do Instagram. */
+const TRABALHANDO = new Set(["gerente", "financeiro", "operacoes", "pesquisa", "producao", "publicacao"]);
 const TOM_AVISO: Record<Aviso["nivel"], Tom> = { info: "info", aviso: "aviso", alerta: "alerta" };
 const quando = (d: string) => `${dataBr(d) === dataBr(new Date()) ? "hoje" : dataBr(d)} às ${hora(d)}`;
 
@@ -21,7 +21,7 @@ function situacao(a: Agente, at: Atividade[string] | undefined): { tom: Tom; tex
   if (falha) return { tom: "alerta", texto: "Com erro na última rodada" };
   const ultima = at?.execucoes.reduce<string | null>((m, e) => (!m || e.ultimaEm > m ? e.ultimaEm : m), null);
   if (!ultima) return { tom: "aviso", texto: "Ainda não rodou" };
-  if (Date.now() - new Date(ultima).getTime() > 15 * 60_000) return { tom: "alerta", texto: `Parado desde ${quando(ultima)}` };
+  if (Date.now() - new Date(ultima).getTime() > (a.id === "pesquisa" ? 8 * 86400_000 : 15 * 60_000)) return { tom: "alerta", texto: `Parado desde ${quando(ultima)}` };
   return { tom: "ok", texto: "Trabalhando" };
 }
 

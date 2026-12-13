@@ -15,7 +15,7 @@ COPY . .
 RUN pnpm --filter @arena/db generate
 
 FROM base AS api
-ENV NODE_ENV=production
+ENV NODE_ENV=production PASTA_VIDEOS=/dados/videos
 EXPOSE 3001
 # Aplica migrações pendentes e o seed (idempotente) antes de subir.
 CMD ["sh", "-c", "pnpm --filter @arena/db migrate && pnpm --filter @arena/db seed && pnpm --filter @arena/api start"]
@@ -29,8 +29,10 @@ ENV NODE_ENV=production NEXTFIT_PASTA_SESSAO=/dados/sessao-nextfit
 CMD ["pnpm", "--filter", "@arena/nextfit", "start"]
 
 # Agentes (Gerente, Financeiro e Operações): só preparam textos e avisos; nada sai para clientes sem aprovação.
+# Também editam os vídeos da fábrica de conteúdo com FFmpeg (fase 6).
 FROM base AS agentes
-ENV NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production PASTA_VIDEOS=/dados/videos
 CMD ["pnpm", "--filter", "@arena/agentes", "start"]
 
 FROM base AS web-build

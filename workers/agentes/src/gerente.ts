@@ -44,7 +44,7 @@ export function prazoDe(s: string | null, agora: Date): Date | null {
 }
 
 export async function processarRecados(db: PrismaClient, redator: Redator | null, desde: Date, agora: Date) {
-  const novos = await db.recado.findMany({ where: { criadoEm: { gt: desde, lte: agora }, NOT: { autor: "gerente" } }, orderBy: { criadoEm: "asc" } });
+  const novos = await db.recado.findMany({ where: { criadoEm: { gt: desde, lte: agora }, autor: { notIn: ["gerente", "producao", "publicacao", "pesquisa"] } }, orderBy: { criadoEm: "asc" } });
   if (!novos.length || !redator) return { recados: novos.length, tarefas: 0 };
   const n = await nomes(db);
   let criadas = 0;

@@ -5,9 +5,10 @@ import { criarRedator, temCredencial } from "./ia";
 import { rodarFinanceiro } from "./financeiro";
 import { rodarOperacoes } from "./operacoes";
 import { enviarResumo, lembrarPrazos, processarRecados } from "./gerente";
+import { agendarPublicacoes, editarMateriais, escreverRoteiros, rodarPesquisa } from "./conteudo";
 
 /**
- * Processo dos agentes de gestão (Gerente, Financeiro e Operações).
+ * Processo dos agentes: gestão (Gerente, Financeiro e Operações) e fábrica de conteúdo (Pesquisa, Produção e Publicação).
  * Confere a agenda a cada 30 segundos e roda o que estiver na hora. Se cair, o Docker reinicia
  * e ele retoma de onde parou (a última execução de cada rotina fica no banco).
  */
@@ -30,6 +31,10 @@ async function rodar(r: Rotina, agora: Date, ultima: Date | undefined) {
     case "gerente:prazos": return lembrarPrazos(prisma, agora);
     case "gerente:resumo-manha": return enviarResumo(prisma, "manha", agora);
     case "gerente:resumo-noite": return enviarResumo(prisma, "noite", agora);
+    case "pesquisa:semanal": return rodarPesquisa(prisma, redator, agora);
+    case "producao:roteiros": return escreverRoteiros(prisma, redator);
+    case "producao:edicao": return editarMateriais(prisma, undefined, agora);
+    case "publicacao:agenda": return agendarPublicacoes(prisma, agora);
   }
 }
 
@@ -47,7 +52,7 @@ export async function ciclo(agora = new Date(), forcar = false) {
     try {
       const res = await rodar(r, agora, ultimas[r]);
       await prisma.execucao.upsert({ where: { chave: r }, update: { ultimaEm: agora, ok: true, erro: null }, create: { chave: r, ultimaEm: agora } });
-      console.log(JSON.stringify({ hora: agora.toISOString(), servico: "agentes", rotina: r, resultado: res ?? null }));
+      if (res) console.log(JSON.stringify({ hora: agora.toISOString(), servico: "agentes", rotina: r, resultado: res }));
     } catch (e) {
       log(`${r} falhou`, e);
       // Marca a tentativa para não ficar tentando sem parar; tenta de novo na próxima janela.

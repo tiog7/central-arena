@@ -11,6 +11,7 @@ import { diaArena, horaLocal } from "./hora";
 import { ehJiuJitsu, montarPainelAcessos, montarPiscina, montarSemanasRecebidas } from "./aoVivo";
 import { criarTempoReal, TempoReal } from "./tempoReal";
 import { rotasAgentes } from "./rotasAgentes";
+import { rotasConteudo } from "./rotasConteudo";
 
 type Sessao = { id: string; nome: string; papel: "dono" | "recepcao" };
 
@@ -27,7 +28,7 @@ declare module "@fastify/jwt" {
 
 const COOKIE = "arena_sessao";
 
-export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date }) {
+export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date; pastaVideos?: string }) {
   const app = Fastify({ logger: opts.logger ?? false });
   const agora = opts.agora ?? (() => new Date());
 
@@ -172,6 +173,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Fila de aprovações, avisos, recados e tarefas (fase 4) ----------
   rotasAgentes(app, { autenticar, soDono, registrar, agora });
+  await rotasConteudo(app, { autenticar, soDono, registrar, agora, pasta: opts.pastaVideos });
 
   // ---------- Base da Arena (CRUD genérico) ----------
   const crud = <T extends z.ZodRawShape>(rota: string, nome: string, delegate: any, shape: T, ordem: object) => {
