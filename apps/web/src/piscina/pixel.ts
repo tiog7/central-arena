@@ -7,8 +7,9 @@ export function novaTela(w: number, h: number): HTMLCanvasElement {
   return c;
 }
 
-export function ctx2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
-  const x = c.getContext("2d", { willReadFrequently: false } as CanvasRenderingContext2DSettings);
+/** Contexto 2D. As telas auxiliares (lidas com getImageData) ficam na memória comum: ler da placa de vídeo trava a página. */
+export function ctx2d(c: HTMLCanvasElement, leitura = true): CanvasRenderingContext2D {
+  const x = c.getContext("2d", { willReadFrequently: leitura } as CanvasRenderingContext2DSettings);
   if (!x) throw new Error("Canvas indisponível");
   x.imageSmoothingEnabled = false;
   return x;

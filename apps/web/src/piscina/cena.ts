@@ -172,13 +172,13 @@ export class Cena {
   /** Nomes de quem está na água: só com zoom (sem zoom eles aparecem ao passar o mouse ou tocar). */
   nomesNaAgua = false;
 
-  constructor(tela: HTMLCanvasElement, rotulos: HTMLCanvasElement | null) {
+  constructor(tela: HTMLCanvasElement, rotulos: HTMLCanvasElement | null, cenario?: Cenario) {
     tela.width = W;
     tela.height = H;
-    this.ctx = ctx2d(tela);
+    this.ctx = ctx2d(tela, false);
     this.rotTela = rotulos;
     this.rot = rotulos ? rotulos.getContext("2d") : null;
-    this.cen = montarCenario();
+    this.cen = cenario ?? montarCenario();
     for (let i = 0; i < MAX_PART; i++) this.parts.push({ vivo: false, tipo: TipoP.Gota, x: 0, y: 0, vx: 0, vy: 0, vida: 0, max: 1 });
     for (let i = 0; i < MAX_ROT; i++) this.rotulos.push({ ax: 0, ay: 0, x: 0, y: 0, w: 0, h: 0, texto: "", sub: "", forte: false });
     for (const p of this.cen.props) this.fila.push(p as Desenhavel);

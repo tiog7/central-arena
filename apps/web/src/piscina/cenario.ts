@@ -104,11 +104,14 @@ function plano(w: number, h: number, pintar: (x: CanvasRenderingContext2D) => vo
   return c;
 }
 
-export function montarCenario(): Cenario {
+/** Monta o cenário em passos, para não travar a página (veja montarCenarioAosPoucos). */
+export function* passosCenario(): Generator<undefined, Cenario, undefined> {
   const fundo = novaTela(W, H);
   const f = ctx2d(fundo);
 
+  yield;
   // ---------- Paredes ----------
+  yield;
   // Parede A: tela escura no lado comprido (ao longo de y = 0)
   for (let col = OX(); col < OX() + FX * 8; col++) {
     const base = Math.floor(iso(0, 0).y + (col - OX()) / 2);
@@ -122,6 +125,7 @@ export function montarCenario(): Cenario {
     f.fillStyle = "#3a414b"; f.fillRect(col, base - 4, 1, 4);
     f.fillStyle = COR.azul; f.fillRect(col, base - ALT_TELA - 2, 1, 2);
   }
+  yield;
   // Parede B: parede clara no lado curto (ao longo de x = 0)
   for (let col = OX() - FY * 8; col < OX(); col++) {
     const base = Math.floor(iso(0, 0).y + (OX() - col) / 2);
@@ -131,9 +135,11 @@ export function montarCenario(): Cenario {
     f.fillStyle = COR.azulEscuro; f.fillRect(col, base - 4, 1, 4);
     f.fillStyle = "#c3c9d1"; f.fillRect(col, base - ALT_PAREDE_B, 1, 2);
   }
+  yield;
   // quina
   f.fillStyle = "#b5bec9"; f.fillRect(OX() - 1, iso(0, 0).y - ALT_PAREDE_B, 2, ALT_PAREDE_B);
 
+  yield;
   // Porta da recepção (o batente; a folha é desenhada a cada quadro)
   const porta = iso(0, PORTA.y + 0.8);
   naParede(f, "B", PORTA.y + 0.8, 31, plano(14, 31, (x) => {
@@ -141,12 +147,14 @@ export function montarCenario(): Cenario {
     x.fillStyle = "#1d2836"; x.fillRect(1, 1, 12, 30);
     x.fillStyle = "#2c3a4c"; x.fillRect(1, 1, 12, 3);
   }));
+  yield;
   // Placa da recepção acima da porta
   naParede(f, "B", PORTA.y + 1.2, 39, plano(20, 7, (x) => {
     x.fillStyle = COR.azulEscuro; x.fillRect(0, 0, 20, 7);
     escrever(x, "RECEP", 0.5 | 0, 1, "#ffffff");
   }));
 
+  yield;
   // Logo da Arena em pixel art na parede clara
   naParede(f, "B", 9.6, 48, plano(44, 34, (x) => {
     x.fillStyle = "#ffffff"; x.fillRect(2, 0, 40, 34); x.fillRect(0, 2, 44, 30);
@@ -162,6 +170,7 @@ export function montarCenario(): Cenario {
     escrever(x, "PETROVALE", 4, 27, "#6b7a8c");
   }));
 
+  yield;
   // Relógio de parede (os ponteiros são desenhados a cada quadro)
   const relogioP = iso(0, 3.2);
   const relogio = { x: Math.round(relogioP.x + 5), y: Math.round(relogioP.y - 45 - 2.5) };
@@ -175,6 +184,7 @@ export function montarCenario(): Cenario {
     void r;
   }));
 
+  yield;
   // Placa "proibido correr" e boia salva-vidas
   naParede(f, "B", 2.4, 33, plano(9, 12, (x) => {
     x.fillStyle = "#ffffff"; x.fillRect(0, 0, 9, 12);
@@ -193,6 +203,7 @@ export function montarCenario(): Cenario {
     }
   }));
 
+  yield;
   // Faixa da Arena na tela escura
   naParede(f, "A", 8.2, 33, plano(66, 11, (x) => {
     x.fillStyle = COR.azul; x.fillRect(0, 0, 66, 11);
@@ -200,6 +211,7 @@ export function montarCenario(): Cenario {
     x.fillStyle = "#8ccff5"; x.fillRect(0, 0, 66, 1);
     escrever(x, "ARENA PETROVALE", 3, 3, "#ffffff");
   }));
+  yield;
   // Tatames coloridos encostados na tela (amarelo, azul, vermelho)
   naParede(f, "A", 0.6, 14, plano(32, 13, (x) => {
     [["#f3c53a", 0], ["#3b6fd0", 10], ["#d9423a", 20]].forEach(([cor, dx]) => {
@@ -209,6 +221,7 @@ export function montarCenario(): Cenario {
       x.fillStyle = b; x.fillRect((dx as number) + 3, 0, 2, 1); x.fillRect((dx as number) + 7, 0, 2, 1);
     });
   }));
+  yield;
   // Pranchas e espaguetes no canto do fundo
   naParede(f, "A", 21.6, 16, plano(20, 16, (x) => {
     ["#e8573c", "#f3b546", "#4a8fd0", "#2bb3a3", "#7a5cc9", "#e8573c"].forEach((cor, i) => {
@@ -221,6 +234,7 @@ export function montarCenario(): Cenario {
     });
   }));
 
+  yield;
   // ---------- Piso de pedra (padrão de pedras irregulares) ----------
   const img = f.getImageData(0, 0, W, H);
   const d = img.data;
@@ -261,6 +275,7 @@ export function montarCenario(): Cenario {
   }
   f.putImageData(img, 0, 0);
 
+  yield;
   // Paredes internas da piscina (lados do fundo), por cima da água
   const A0 = iso(POOL.x0, POOL.y0);
   for (let col = A0.x; col < iso(POOL.x1, POOL.y0).x; col++) {
@@ -271,9 +286,11 @@ export function montarCenario(): Cenario {
     const y = Math.floor(A0.y + (A0.x - col) / 2);
     for (let k = 0; k < FUNDO; k++) { f.fillStyle = (col + k) % 8 === 0 ? "#5aa6d6" : k === 0 ? "#a6dbf6" : "#7cc2ea"; f.fillRect(col, y + k, 1, 1); }
   }
+  yield;
   // luzes subaquáticas (acendem à noite)
   for (const x of [8, 13, 18]) { const p = iso(x, POOL.y0); f.fillStyle = "#dff6ff"; f.fillRect(p.x, p.y + 3, 2, 1); }
 
+  yield;
   // Enrolador da capa da piscina, no lado curto
   for (let t = POOL.y0 + 0.2; t < POOL.y1 - 0.2; t += 0.05) {
     const p = iso(POOL.x0 - 0.75, t);
@@ -286,11 +303,13 @@ export function montarCenario(): Cenario {
     f.fillStyle = "#8b97a5"; f.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 8, 3, 8);
     f.fillStyle = "#c4ccd6"; f.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 8, 1, 8);
   }
+  yield;
   // Escada de inox no canto da frente
   { const p = iso(POOL.x1 - 1.4, POOL.y1);
     f.fillStyle = "#c9d3de"; f.fillRect(p.x - 4, p.y - 8, 1, 10); f.fillRect(p.x + 2, p.y - 5, 1, 10);
     f.fillStyle = "#ffffff"; f.fillRect(p.x - 4, p.y - 9, 1, 1); f.fillRect(p.x + 2, p.y - 6, 1, 1); }
 
+  yield;
   // ---------- Água ----------
   const topo = iso(POOL.x0, POOL.y0), esq = iso(POOL.x0, POOL.y1), dir = iso(POOL.x1, POOL.y0), baixo = iso(POOL.x1, POOL.y1);
   const aguaBox = { x: esq.x, y: topo.y + FUNDO, w: dir.x - esq.x, h: baixo.y - topo.y };
@@ -333,6 +352,7 @@ export function montarCenario(): Cenario {
   rf.putImageData(ri, 0, 0);
   const causticas = caus.map((im) => { const c = novaTela(aguaBox.w, aguaBox.h); ctx2d(c).putImageData(im, 0, 0); return c; });
 
+  yield;
   // Cordas das raias: pontos pré-calculados
   const pontos: number[] = [];
   let porRaia = 0;
@@ -342,6 +362,7 @@ export function montarCenario(): Cenario {
     porRaia = n;
   }
 
+  yield;
   // ---------- Objetos que entram na ordem de profundidade ----------
   const props: Prop[] = [];
   const assentos: Assento[] = [];
@@ -374,6 +395,7 @@ export function montarCenario(): Cenario {
     assentos.push({ x: cx, y: 1.12 });
     if (i % 2 === 1 && i < 7) addProp(mesinha, cx + 0.92, 2.25, 6, 8);
   }
+  yield;
   // Colunas azuis com a base de concreto
   for (const x of POSTES_X) {
     const coluna = plano(10, ALT_TRELICA + 4, (c) => {
@@ -385,6 +407,7 @@ export function montarCenario(): Cenario {
     });
     addProp(coluna, x, LINHA_POSTES, 5, ALT_TRELICA + 1);
   }
+  yield;
   // Cadeira do salva-vidas
   addProp(plano(14, 30, (c) => {
     c.fillStyle = "#e9eef3"; c.fillRect(1, 6, 2, 24); c.fillRect(11, 6, 2, 24);
@@ -394,12 +417,14 @@ export function montarCenario(): Cenario {
     c.fillStyle = "#8ccff5"; c.fillRect(2, 0, 10, 1);
     c.fillStyle = "#e8573c"; c.fillRect(4, 2, 6, 1);
   }), 22.7, 8.2, 7, 29);
+  yield;
   // Chuveirinho
   addProp(plano(8, 28, (c) => {
     c.fillStyle = "#c9d3de"; c.fillRect(3, 2, 2, 26); c.fillStyle = "#ffffff"; c.fillRect(3, 2, 1, 26);
     c.fillStyle = "#c9d3de"; c.fillRect(3, 1, 5, 2); c.fillStyle = "#8b97a5"; c.fillRect(5, 3, 3, 1);
     c.fillStyle = "#9a9a94"; c.fillRect(1, 26, 6, 2);
   }), 23.1, 12.6, 4, 27);
+  yield;
   // Plantas
   const planta = plano(14, 20, (c) => {
     c.fillStyle = "#7d5634"; c.fillRect(3, 13, 8, 7); c.fillStyle = "#a0714a"; c.fillRect(3, 13, 8, 1);
@@ -412,6 +437,7 @@ export function montarCenario(): Cenario {
   addProp(planta, 0.8, 14.2, 7, 19);
   props.sort((a, b) => a.chave - b.chave);
 
+  yield;
   // ---------- Camada da frente: telhado, treliça, bandeirinhas e refletores ----------
   const frente = novaTela(W, H);
   const fr = ctx2d(frente);
@@ -486,3 +512,26 @@ export function montarLuz(p: Periodo): { multiplicar: HTMLCanvasElement | null; 
 }
 
 void misturar;
+
+/** Monta o cenário de uma vez (testes e prints). */
+export function montarCenario(): Cenario {
+  const g = passosCenario();
+  let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+
+/** Monta o cenário em fatias curtas, devolvendo a vez ao navegador entre elas. */
+export async function montarCenarioAosPoucos(fatiaMs = 25): Promise<Cenario> {
+  const g = passosCenario();
+  let inicio = performance.now();
+  let r = g.next();
+  while (!r.done) {
+    if (performance.now() - inicio > fatiaMs) {
+      await new Promise((ok) => setTimeout(ok, 0));
+      inicio = performance.now();
+    }
+    r = g.next();
+  }
+  return r.value;
+}

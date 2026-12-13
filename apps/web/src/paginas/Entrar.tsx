@@ -1,9 +1,5 @@
 import { FormEvent, useState } from "react";
 import { api, ErroApi, Usuario } from "../api";
-import { PiscinaPixel } from "../piscina/PiscinaPixel";
-import { exemploPiscina, paraCena } from "./Piscina";
-
-const CENA_FUNDO = paraCena(exemploPiscina(), new Date());
 
 export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   const [email, setEmail] = useState("");
@@ -27,7 +23,9 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
 
   return (
     <main className="entrar">
-      <div className="fundo-piscina" aria-hidden><PiscinaPixel dados={CENA_FUNDO} rotulo="" interativo={false} /></div>
+      <div className="fundo-maquete" aria-hidden="true">
+        <img src="/arte/arena-dia-1500.webp" srcSet="/arte/arena-dia-760.webp 760w, /arte/arena-dia-1500.webp 1500w" sizes="100vw" width={1500} height={920} alt="" fetchPriority="high" />
+      </div>
       <form onSubmit={enviar}>
         <img className="logo" src="/logo-256.jpg" width="251" height="256" alt="Arena Petrovale" />
         <h1 style={{ textAlign: "center", margin: 0 }}>Central Arena</h1>

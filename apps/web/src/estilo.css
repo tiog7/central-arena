@@ -214,9 +214,12 @@ details.cartao[open] summary::after { transform: rotate(180deg); }
 .titulo-linha h1 { margin-right: auto; }
 
 /* ---------- Login ---------- */
-.entrar { position: relative; min-height: 100%; display: grid; place-items: center; padding: var(--e-4); overflow: hidden; background: var(--marca-profunda); }
-.entrar .fundo-piscina { position: absolute; inset: 0; display: grid; place-items: center; filter: blur(5px) brightness(.8) saturate(1.1); transform: scale(1.1); }
-.entrar .fundo-piscina .piscina-cena { width: max(100vw, 160vh); }
+.entrar { position: relative; min-height: 100dvh; width: 100%; max-width: none; margin: 0; display: grid; place-items: center; padding: var(--e-4); overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #e9f4ff 0%, #cfe4f6 60%, #9fc6e8 100%); }
+.entrar .fundo-maquete { position: absolute; inset: 0; display: grid; place-items: center; }
+.entrar .fundo-maquete img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); }
+.entrar .fundo-maquete::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 60% at 50% 50%, rgba(12,30,60,.10), rgba(12,30,60,.45)); }
+@media (prefers-reduced-motion: no-preference) { .entrar .fundo-maquete img { animation: maquete-deriva 40s ease-in-out infinite alternate; } }
+@keyframes maquete-deriva { from { transform: scale(1.12) translate(-1%, 0); } to { transform: scale(1.2) translate(1%, -1%); } }
 .entrar form { position: relative; background: color-mix(in srgb, var(--superficie) 92%, transparent); backdrop-filter: blur(10px); border-radius: var(--r-xl); padding: var(--e-8); width: min(400px, 100%); display: grid; gap: var(--e-4); box-shadow: var(--sombra-3); }
 .entrar img.logo { width: 112px; height: 112px; object-fit: cover; margin: 0 auto; border-radius: 50%; box-shadow: var(--sombra-2); }
 

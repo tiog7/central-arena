@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Cena, H, POOL, W, horaCurta, iso, type DadosCena, type InfoPessoa } from "./cena";
 import { Icone } from "../visual/Icone";
+import { montarCenarioAosPoucos, type Cenario } from "./cenario";
 
 const PAPEL: Record<InfoPessoa["papel"], string> = { agua: "Na água", espera: "Esperando a aula", professor: "Professor" };
 
@@ -49,9 +50,19 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
   }, []);
 
   useEffect(() => {
+    // A cena é montada depois que a página aparece (o texto ao lado já está na tela).
+    let desfazer: (() => void) | undefined;
+    let cancelado = false;
+    const ocioso = (f: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200);
+    ocioso(() => { montarCenarioAosPoucos().then((cen) => { if (!cancelado) desfazer = montar(cen); }).catch(() => { /* sem canvas: só o texto */ }); });
+    return () => { cancelado = true; desfazer?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const montar = (cen: Cenario) => {
     if (!tela.current) return;
     let c: Cena;
-    try { c = new Cena(tela.current, nomes.current); } catch { return; } // navegador sem canvas: só o texto aparece
+    try { c = new Cena(tela.current, nomes.current, cen); } catch { return; } // navegador sem canvas: só o texto aparece
     cena.current = c;
     const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
     c.debug = q.get("debug") === "1";
@@ -94,9 +105,7 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
       mq?.removeEventListener?.("change", movimento);
       cena.current = null;
     };
-    // A cena é criada uma vez; os dados entram pelo efeito abaixo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
 
   useEffect(() => { cena.current?.atualizar(dados); }, [dados]);
 
