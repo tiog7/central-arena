@@ -25,6 +25,12 @@ Guia simples para colocar a Central Arena no ar, usar no dia a dia e resolver qu
 2. Toque em "+" e assine o tópico que está em `NTFY_TOPICO` no `.env`.
 3. Pronto: se o app, o robô ou os agentes ficarem parados mais de 10 minutos, ou se o backup falhar, chega uma notificação. Quando voltar, chega outra.
 
+**App no celular e notificações (gratuito):**
+1. Abra o endereço do app no celular. No Android, use "Instalar o app" (menu Mais ou Minha conta). No iPhone, toque em Compartilhar e depois em "Adicionar à Tela de Início".
+2. Em Minha conta > App e notificações, toque em "Ligar". Cada pessoa escolhe o que quer receber (fila de aprovação, conquistas e, para o Fabiano, serviço parado).
+3. As notificações dizem só quantidades, nunca nomes de alunos. O ntfy continua como reserva para "serviço parado".
+4. Sem internet, o app abre com a última cópia dos dados (até 24 h). Aprovar e editar só funcionam com internet. Ao sair da conta, a cópia do aparelho é apagada.
+
 **Primeira leitura do Next Fit:** siga a "Calibração" no README (uma vez só).
 
 ## 2. Usar no dia a dia

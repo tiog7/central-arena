@@ -1,5 +1,5 @@
 import { Component, ReactNode, useEffect, useState } from "react";
-import { api, Usuario } from "./api";
+import { api, ErroApi, Usuario } from "./api";
 import { Entrar } from "./paginas/Entrar";
 import { Lei } from "./paginas/Lei";
 import { Base } from "./paginas/Base";
@@ -18,6 +18,8 @@ import { Acessos } from "./paginas/Acessos";
 import { Estoque } from "./paginas/Estoque";
 import { Conexao, hora, TempoRealProvider } from "./tempoReal";
 import { Icone } from "./visual/Icone";
+import { Tutorial } from "./jogo/Tutorial";
+import { limparDadosOffline, useInstalar, useOnline } from "./pwa";
 
 const PAGINAS = [
   { id: "arena", nome: "Arena", curto: "Arena", icone: "arena", C: Arena, principal: true },
@@ -93,6 +95,22 @@ function Relogio() {
   return <div className="relogio"><b>{hora(agora)}</b><span>{dia}</span></div>;
 }
 
+/** Só id, nome e papel da equipe, para o app abrir sem internet. Sai da conta = apaga. */
+const lembrarUsuario = (u: Usuario | null) => { try { if (u) localStorage.setItem("arena-usuario", JSON.stringify({ id: u.id, nome: u.nome, papel: u.papel })); else localStorage.removeItem("arena-usuario"); } catch { /* modo privado */ } };
+const usuarioLembrado = (): Usuario | null => { try { const u = JSON.parse(localStorage.getItem("arena-usuario") ?? "null"); return u && typeof u.nome === "string" ? u : null; } catch { return null; } };
+
+function FaixaOffline() {
+  const online = useOnline();
+  if (online) return null;
+  return <div className="faixa-offline" role="status"><Icone nome="aviso" tamanho={18} /> Sem internet: mostrando a última cópia dos dados. Aprovar e editar voltam quando a conexão voltar.</div>;
+}
+
+function BotaoInstalar() {
+  const { podeInstalar, instalar } = useInstalar();
+  if (!podeInstalar) return null;
+  return <button className="botao-icone" onClick={instalar}><Icone nome="baixar" /><span>Instalar o app</span></button>;
+}
+
 export function App() {
   const [usuario, setUsuario] = useState<Usuario | null | undefined>(undefined);
   const [pagina, setPagina] = useState(paginaDoHash);
@@ -102,8 +120,9 @@ export function App() {
 
   useEffect(() => {
     api<{ usuario: Usuario }>("/auth/eu")
-      .then((r) => setUsuario(r?.usuario ?? null))
-      .catch(() => setUsuario(null));
+      .then((r) => { setUsuario(r?.usuario ?? null); lembrarUsuario(r?.usuario ?? null); })
+      // sem internet: continua com quem estava conectado neste aparelho (só leitura da última cópia)
+      .catch((e) => setUsuario(e instanceof ErroApi && e.status === 0 ? usuarioLembrado() : null));
     const aoMudar = () => { setPagina(paginaDoHash()); setMais(false); };
     addEventListener("hashchange", aoMudar);
     return () => removeEventListener("hashchange", aoMudar);
@@ -112,11 +131,13 @@ export function App() {
   useEffect(() => { gravarLocal("arena-menu", recolhido ? "recolhido" : "aberto"); }, [recolhido]);
 
   if (usuario === undefined) return <div className="carregando-app"><img src="/logo.jpg" alt="" /><span>Carregando…</span></div>;
-  if (usuario === null) return <Entrar aoEntrar={setUsuario} />;
+  if (usuario === null) return <Entrar aoEntrar={(u) => { setUsuario(u); lembrarUsuario(u); }} />;
 
   const atual = PAGINAS.find((p) => p.id === pagina) ?? PAGINAS[0];
   const sair = async () => {
     await api("/auth/logout", { metodo: "POST" }).catch(() => {});
+    await limparDadosOffline();
+    lembrarUsuario(null);
     setUsuario(null);
   };
 
@@ -156,6 +177,7 @@ export function App() {
           </div>
         </header>
 
+        <FaixaOffline />
         <main id="conteudo" key={atual.id}>
           <Protecao key={atual.id}><atual.C usuario={usuario} /></Protecao>
         </main>
@@ -178,12 +200,14 @@ export function App() {
                 <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""}><Icone nome={p.icone} /><span>{p.nome}</span></a>
               ))}
               <hr />
+              <BotaoInstalar />
               <BotaoTema tema={tema} proximo={proximo} rotulo />
               <button className="botao-icone" onClick={sair}><Icone nome="sair" /><span>Sair ({usuario.nome})</span></button>
             </div>
           </div>
         )}
       </div>
+      <Tutorial />
       </JogoProvider>
     </TempoRealProvider>
   );

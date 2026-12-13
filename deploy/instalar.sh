@@ -23,6 +23,13 @@ if [ ! -f .env ]; then
   sed -i "s/^SENHA_BANCO=.*/SENHA_BANCO=$(openssl rand -hex 16)/" .env
   sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
   sed -i "s/^NTFY_TOPICO=.*/NTFY_TOPICO=arena-$(openssl rand -hex 6)/" .env
+  # chaves das notificações do app (Web Push), geradas com openssl, sem baixar nada
+  openssl ecparam -genkey -name prime256v1 -noout -out /tmp/vapid.pem 2>/dev/null
+  VAPID_PRIV=$(openssl ec -in /tmp/vapid.pem -outform DER 2>/dev/null | tail -c +8 | head -c 32 | base64 | tr '+/' '-_' | tr -d '=\n')
+  VAPID_PUB=$(openssl ec -in /tmp/vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | base64 | tr '+/' '-_' | tr -d '=\n')
+  rm -f /tmp/vapid.pem
+  sed -i "s/^VAPID_PUBLICA=.*/VAPID_PUBLICA=$VAPID_PUB/" .env
+  sed -i "s/^VAPID_PRIVADA=.*/VAPID_PRIVADA=$VAPID_PRIV/" .env
   echo
   echo ">>> Abra o arquivo $PASTA/.env (nano .env) e preencha DOMINIO, ORIGEM_WEB,"
   echo ">>> os e-mails e senhas iniciais, o login do Next Fit e a ANTHROPIC_API_KEY."

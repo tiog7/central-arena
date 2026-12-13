@@ -401,3 +401,15 @@ model Temporada {
   cartas   Json
   criadoEm DateTime @default(now())
 }
+
+/// Aparelhos inscritos no Web Push (avisos só com contagens, nunca nomes).
+model InscricaoPush {
+  id        String   @id @default(cuid())
+  usuarioId String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
+}

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { App } from "./App";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); });
 
 describe("App", () => {
   it("não quebra quando o servidor devolve dados inesperados", async () => {
@@ -22,6 +22,14 @@ describe("App", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ erro: "Faça login" }), { status: 401 }));
     render(<App />);
     expect(await screen.findByRole("button", { name: "Entrar" })).toBeTruthy();
+  });
+
+  it("sem internet, abre com a pessoa que já estava conectada neste aparelho", async () => {
+    localStorage.setItem("arena-usuario", JSON.stringify({ id: "1", nome: "Jaqueline", papel: "recepcao" }));
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<App />);
+    expect(await screen.findByText("Jaqueline")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Entrar" })).toBeNull();
   });
 
   it("não quebra quando o servidor está fora do ar", async () => {
