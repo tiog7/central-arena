@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, type BrowserContext, type Page } from "playwright";
-import { NEXTFIT_APP, SELETORES, type Rota } from "./config";
+import { INTERVALOS, NEXTFIT_APP, SELETORES, dataBr, type Fonte, type Rota } from "./config";
 import { forma } from "./normalizar";
 
 /** A sessão acabou e o Next Fit pede login com verificação: precisa de uma pessoa (entrar-nextfit.cmd). */
@@ -11,6 +11,18 @@ export class LoginManual extends Error {
   }
 }
 
+/** O Next Fit pediu calma (HTTP 429): o agente passa a ler mais devagar. */
+export class LimiteNextFit extends Error {
+  constructor() { super("O Next Fit pediu para ir mais devagar (HTTP 429)."); this.name = "LimiteNextFit"; }
+}
+
+/** Uma consulta GET que a própria tela do Next Fit fez, guardada para ser repetida sem abrir a tela de novo. */
+interface Pedido { url: string; headers: Record<string, string> }
+interface Modelo { pedidos: Pedido[]; em: number; dia: string }
+
+/** Cabeçalhos que o navegador põe sozinho (ou que não podem ser repetidos num fetch). */
+const CABECALHO_DO_NAVEGADOR = /^(cookie|host|content-length|connection|origin|referer|user-agent|accept-encoding|sec-.*|:.*)$/i;
+
 /**
  * Abre o Next Fit num navegador sem janela, com a sessão salva em disco,
  * e captura o JSON que as próprias telas carregam. Só leitura:
@@ -18,6 +30,9 @@ export class LoginManual extends Error {
  */
 export class Coletor {
   private ctx?: BrowserContext;
+  /** Aba logada que fica aberta para repetir as consultas (uma só, para ser leve com o Next Fit). */
+  private aba?: Page;
+  private modelos = new Map<Fonte, Modelo>();
 
   constructor(private opts: { pastaSessao: string; usuario?: string; senha?: string; calibrar?: boolean; pastaAmostras?: string; log?: (m: string) => void; preparar?: (ctx: BrowserContext) => Promise<void> }) {}
 
@@ -54,6 +69,59 @@ export class Coletor {
   async fechar() {
     await this.ctx?.close().catch(() => {});
     this.ctx = undefined;
+    this.aba = undefined;
+  }
+
+  /** Tem uma consulta guardada e ainda válida para esta fonte? */
+  temModelo(fonte: Fonte, agora = new Date()) {
+    const m = this.modelos.get(fonte);
+    return !!m && agora.getTime() - m.em < INTERVALOS.telaCadaMin * 60_000 && m.dia === dataBr(agora);
+  }
+
+  /** Bloqueia, na página, tudo que não for consulta (GET, e o OPTIONS que o navegador manda antes dela) ao Next Fit. */
+  private async soLeitura(page: Page) {
+    await page.route(/nextfit\.com\.br\/api\//i, (route) =>
+      /^(GET|HEAD|OPTIONS)$/.test(route.request().method()) ? route.fallback() : route.abort("blockedbyclient"), // OPTIONS = consulta prévia do navegador (CORS), não muda nada
+    );
+  }
+
+  private async abaDeConsulta(): Promise<Page> {
+    if (this.aba && !this.aba.isClosed()) return this.aba;
+    await this.abrir();
+    const aba = await this.ctx!.newPage();
+    await this.soLeitura(aba); // aqui nem o login é feito: esta aba só consulta
+    await aba.goto(`${NEXTFIT_APP}/inicio`, { waitUntil: "domcontentloaded" });
+    await aba.waitForURL(/\/login/i, { timeout: 3_000 }).catch(() => {});
+    if (/\/login/i.test(new URL(aba.url()).pathname)) { await aba.close().catch(() => {}); throw new LoginManual(); }
+    this.aba = aba;
+    return aba;
+  }
+
+  /**
+   * Repete, de dentro da aba logada, as mesmas consultas GET que a tela fez na última leitura.
+   * É muito mais leve que abrir a tela. Devolve null quando precisa ler a tela de novo (sem modelo, modelo velho,
+   * outro dia, sessão recusada ou resposta estranha). Nunca faz outro método além de GET.
+   */
+  async consultar(rota: Rota): Promise<unknown[] | null> {
+    if (!this.temModelo(rota.fonte)) return null;
+    const m = this.modelos.get(rota.fonte)!;
+    const aba = await this.abaDeConsulta();
+    const res = await aba.evaluate(async (pedidos) => {
+      const out: { status: number; corpo: unknown }[] = [];
+      for (const p of pedidos) {
+        // Igual ao pedido da tela: o cabeçalho de sessão vai junto; se a rede falhar, status 0 (volta a ler a tela).
+        const r = await fetch(p.url, { method: "GET", headers: p.headers }).catch(() => null);
+        out.push({ status: r ? r.status : 0, corpo: r && r.ok ? await r.json().catch(() => null) : null });
+        if (!r || !r.ok) break;
+      }
+      return out;
+    }, m.pedidos);
+    if (res.some((r) => r.status === 429)) throw new LimiteNextFit();
+    if (res.length !== m.pedidos.length || res.some((r) => r.status === 0 || r.status >= 400 || r.corpo === null)) {
+      this.modelos.delete(rota.fonte); // a tela é lida de novo (e confere o login)
+      return null;
+    }
+    return res.map((r) => r.corpo);
   }
 
   private async garantirLogin(page: Page) {
@@ -85,21 +153,36 @@ export class Coletor {
     await this.abrir();
     const page = await this.ctx!.newPage();
     const apis: string[] = [];
-    page.on("request", (req) => { const u = req.url(); if (/api\.nextfit\.com\.br/i.test(u)) apis.push(`${req.method()} ${u.split("?")[0]}`); });
+    // Calibração: o "filter" da consulta diz o período pedido (sem dados de alunos); fica só no PC.
+    if (this.opts.calibrar) page.on("request", (req) => { const u = new URL(req.url()); if (rota.resposta.test(req.url()) && u.searchParams.get("filter")) void writeFile(`${this.opts.pastaAmostras ?? "./amostras"}/${rota.fonte}-filtro.txt`, u.searchParams.get("filter")! + "\n", { flag: "a" }).catch(() => {}); });
+    page.on("request", (req) => { const u = req.url(); if (/api\.nextfit\.com\.br/i.test(u)) { const q = new URL(u).searchParams; apis.push(`${req.method()} ${u.split("?")[0]}${[...q.keys()].length ? " ?" + [...new Set(q.keys())].join("&") : ""}`); } });
     try {
       await this.garantirLogin(page);
 
       // Daqui em diante, só consultas: nada que possa alterar dados no Next Fit sai do navegador.
-      await page.route(/nextfit\.com\.br\/api\//i, (route) =>
-        route.request().method() === "GET" ? route.fallback() : route.abort("blockedbyclient"),
-      );
+      await this.soLeitura(page);
+      if (rota.ajustarUrl) {
+        await page.route(rota.resposta, (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const u = new URL(route.request().url());
+          rota.ajustarUrl!(u, new Date());
+          return route.fallback({ url: u.toString() });
+        });
+      }
 
       const respostas: unknown[] = [];
+      const pedidos: Pedido[] = [];
       const pendentes: Promise<void>[] = [];
       const casa = (resp: import("playwright").Response) => rota.resposta.test(resp.url()) && resp.request().method() === "GET";
       page.on("response", (resp) => {
         if (!casa(resp) || !resp.ok()) return;
-        pendentes.push(resp.json().then((j) => { respostas.push(j); }, () => { /* não era JSON */ }));
+        pendentes.push(resp.json().then(async (j) => {
+          respostas.push(j);
+          const todos = await resp.request().allHeaders().catch(() => ({} as Record<string, string>));
+          const u = new URL(resp.url());
+          rota.ajustarUrl?.(u, new Date());
+          pedidos.push({ url: u.toString(), headers: Object.fromEntries(Object.entries(todos).filter(([k]) => !CABECALHO_DO_NAVEGADOR.test(k))) });
+        }, () => { /* não era JSON */ }));
       });
 
       await page.goto(`${NEXTFIT_APP}${rota.pagina}`, { waitUntil: "domcontentloaded" });
@@ -110,13 +193,15 @@ export class Coletor {
         // A tela abre com o período padrão; descarta essa leitura e aplica o período certo.
         await Promise.all(pendentes);
         respostas.length = 0;
+        pedidos.length = 0;
         for (const f of filtros) {
           const campo = page.getByLabel(f.rotulo, { exact: true }).first();
           if (!(await campo.isVisible().catch(() => false))) throw new Error(`${rota.fonte}: campo de filtro "${f.rotulo}" não encontrado. O Next Fit pode ter mudado.`);
           await campo.fill(f.valor);
         }
         const chegou = page.waitForResponse(casa, { timeout: 30_000 }).catch(() => null);
-        await page.getByRole("button", { name: SELETORES.aplicar }).first().click();
+        // No Next Fit, uma camada de "arrastar" fica por cima do botão: o clique só muda a tela do robô.
+        await page.getByRole("button", { name: SELETORES.aplicar }).first().click({ force: true });
         if (!(await chegou)) throw new Error(`${rota.fonte}: o filtro foi aplicado, mas a lista não recarregou.`);
         await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
       }
@@ -125,13 +210,15 @@ export class Coletor {
         const proxima = page.getByRole("button", { name: SELETORES.proximaPagina }).first();
         if (!(await proxima.isVisible().catch(() => false)) || !(await proxima.isEnabled().catch(() => false))) break;
         const chegou = page.waitForResponse(casa, { timeout: 20_000 }).catch(() => null);
-        await proxima.click();
+        // Uma camada da tela pode ficar por cima do paginador: clique forçado, e sem esperar para sempre.
+        if (!(await proxima.click({ force: true, timeout: 10_000 }).then(() => true, () => false))) break;
         if (!(await chegou)) break;
         await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
       }
       await Promise.all(pendentes);
 
       if (respostas.length === 0) throw new Error(`${rota.fonte}: a tela ${rota.pagina} não carregou os dados esperados. O Next Fit pode ter mudado.`);
+      if (pedidos.length) this.modelos.set(rota.fonte, { pedidos, em: Date.now(), dia: dataBr(new Date()) });
 
       if (this.opts.calibrar) {
         const pasta = this.opts.pastaAmostras ?? "./amostras";

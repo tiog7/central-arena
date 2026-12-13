@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
-import { dataBr } from "../src/config";
+import { ajustarPeriodo, dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
 describe("leitura tolerante", () => {
@@ -102,5 +102,29 @@ describe("estoque", () => {
     const r = normalizarEstoque({ Items: [{ Id: "p1", Descricao: "Touca de silicone", QuantidadeEstoque: 8, Preco: 30 }, { Id: "p2", Descricao: "Óculos" }] });
     expect(r.itens).toEqual([{ nextfitId: "p1", descricao: "Touca de silicone", quantidade: 8, precoCentavos: 3000 }]);
     expect(r.descartados).toBe(1);
+  });
+});
+
+describe("formato real da Agenda (calibrado em 13/12/2026, valores inventados)", () => {
+  it("lê DataInicial/DataFinal, QtdeAlunos e LimiteAlunos", () => {
+    const r = normalizarAulas({ Content: [{ Id: 101, DataInicial: "2026-12-14T07:00:00", DataFinal: "2026-12-14T07:50:00", Descricao: "Natação adulto", DescricaoModalidade: "Natação", TemLimiteAlunos: true, LimiteAlunos: 12, QtdeAlunos: 9, NomeInstrutor: null, Participantes: [] }], Success: true, Message: "" });
+    expect(r.descartados).toBe(0);
+    expect(r.itens).toEqual([{ nextfitId: "101", nome: "Natação adulto", inicio: new Date("2026-12-14T10:00:00Z"), fim: new Date("2026-12-14T10:50:00Z"), ocupadas: 9, vagas: 12, professor: null }]);
+  });
+});
+
+describe("período das mensalidades na consulta do Next Fit", () => {
+  it("troca só as datas de DataVencimento no filter e mantém o resto", () => {
+    const filtro = [{ property: "Status", value: [1, 2, 5], operator: "in" }, { property: "DataVencimento", operator: "greaterOrEqual", value: "2026-12-01T03:00:00.000Z" }, { property: "DataVencimento", operator: "lessOrEqual", value: "2027-01-01T02:59:59.999Z" }];
+    const u = new URL(`https://api.nextfit.com.br/api/Receber/Listar?page=1&filter=${encodeURIComponent(JSON.stringify(filtro))}`);
+    ajustarPeriodo(u, new Date("2026-11-01T03:00:00.000Z"), new Date("2027-02-01T00:00:00.000Z"));
+    const novo = JSON.parse(u.searchParams.get("filter")!);
+    expect(novo[0]).toEqual(filtro[0]);
+    expect(novo[1].value).toBe("2026-11-01T03:00:00.000Z");
+    expect(novo[2].value).toBe("2027-02-01T00:00:00.000Z");
+    expect(u.searchParams.get("page")).toBe("1");
+    const semFiltro = new URL("https://api.nextfit.com.br/api/Receber/Listar?page=1");
+    ajustarPeriodo(semFiltro, new Date(), new Date());
+    expect(semFiltro.toString()).toBe("https://api.nextfit.com.br/api/Receber/Listar?page=1");
   });
 });

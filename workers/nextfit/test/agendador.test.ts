@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arenaAberta, comTentativas, fontesVencidas, horaLocal, proximaLeituraMin } from "../src/agendador";
+import { arenaAberta, comTentativas, esperaAposFalhasMin, fontesVencidas, horaLocal, intervaloMs, msAteProxima, proximaLeituraMin } from "../src/agendador";
 
 describe("agendador", () => {
   it("usa o horário de Brasília", () => {
@@ -30,5 +30,22 @@ describe("agendador", () => {
     expect(fontesVencidas(rotas, { acessos: ha5min, mensalidades: ha5min }, aberto)).toEqual(["acessos"]);
     const fechado = new Date("2026-12-13T04:00:00Z");
     expect(fontesVencidas(rotas, { acessos: new Date(fechado.getTime() - 10 * 60_000), mensalidades: new Date(fechado.getTime() - 10 * 60_000) }, fechado)).toEqual([]);
+  });
+});
+
+describe("agente em tempo real", () => {
+  it("espera 1, 2, 4 e 8 min depois de erros seguidos", () => {
+    expect([1, 2, 3, 4, 5, 9].map(esperaAposFalhasMin)).toEqual([1, 2, 4, 8, 8, 8]);
+  });
+
+  it("acessos a cada 30 s com a Arena aberta; fechada, tudo a cada 30 min; lentidão impõe um piso", () => {
+    const rotas = [{ fonte: "acessos", intervaloMin: 0.5 }, { fonte: "aulas", intervaloMin: 1 }];
+    const aberto = new Date("2026-12-14T12:00:00Z"); // 9h
+    const ha31s = new Date(aberto.getTime() - 31_000);
+    expect(fontesVencidas(rotas, { acessos: ha31s, aulas: ha31s }, aberto)).toEqual(["acessos"]);
+    expect(fontesVencidas(rotas, { acessos: ha31s, aulas: ha31s }, aberto, 1)).toEqual([]); // depois de um 429
+    expect(intervaloMs(rotas[0], new Date("2026-12-14T04:00:00Z"))).toBe(30 * 60_000);
+    expect(msAteProxima(rotas, { acessos: new Date(aberto.getTime() - 10_000), aulas: aberto }, aberto)).toBe(20_000);
+    expect(msAteProxima(rotas, {}, aberto)).toBe(0);
   });
 });

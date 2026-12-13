@@ -6,16 +6,28 @@
 import type { Tom } from "../visual/componentes";
 import { dataBr, hora } from "../tempoReal";
 
-export type Agente = { id: string; nome: string; quandoEntra: string; faz: string; naoFaz: string; exigeAprovacao: boolean; ativo: boolean };
+export type Agente = { id: string; nome: string; quandoEntra: string; faz: string; naoFaz: string; exigeAprovacao: boolean; ativo: boolean; soLeitura?: boolean };
 export type Execucao = { chave: string; ultimaEm: string; ok: boolean; erro: string | null };
-export type AtividadeAgente = { ultimaAcao: { acao: string; motivo: string | null; criadoEm: string } | null; pendentes: number; avisos: number; execucoes: Execucao[] };
+/** Só do Agente Next Fit: estado da leitura, última leitura de cada fonte e leituras certas de hoje (só contagens). */
+export type EstadoNextFit = "lendo" | "de_olho" | "esperando_login" | "erro" | "parado";
+export type LeituraFonte = { fonte: string; ultimaEm: string; ok: boolean; itens: number };
+export type AtividadeNextFit = { estado: EstadoNextFit; certasHoje: number; fontes: LeituraFonte[] };
+export type AtividadeAgente = { ultimaAcao: { acao: string; motivo: string | null; criadoEm: string } | null; pendentes: number; avisos: number; execucoes: Execucao[]; nextfit?: AtividadeNextFit };
 export type Atividade = Record<string, AtividadeAgente>;
 
 export const ehListaAgentes = (x: unknown): x is Agente[] => Array.isArray(x);
 export const ehAtividade = (x: unknown): x is Atividade => !!x && typeof x === "object" && !Array.isArray(x);
 
 /** Agentes que já trabalham. O Atendimento entra com a integração do WhatsApp e do Instagram. */
-export const TRABALHANDO = new Set(["gerente", "financeiro", "operacoes", "pesquisa", "producao", "publicacao"]);
+export const TRABALHANDO = new Set(["gerente", "financeiro", "operacoes", "pesquisa", "producao", "publicacao", "nextfit"]);
+
+export const ROTULO_NEXTFIT: Record<EstadoNextFit, { texto: string; tom: Tom }> = {
+  lendo: { texto: "Lendo o Next Fit", tom: "ok" },
+  de_olho: { texto: "De olho no Next Fit", tom: "ok" },
+  esperando_login: { texto: "Esperando login no Next Fit", tom: "aviso" },
+  erro: { texto: "Com erro na última leitura", tom: "alerta" },
+  parado: { texto: "Parado", tom: "alerta" },
+};
 
 export type EstadoVivo = "trabalhando" | "esperando" | "de_olho" | "dormindo" | "pausado" | "erro" | "futuro";
 
@@ -35,6 +47,7 @@ const ultimaRodada = (at?: AtividadeAgente) => at?.execucoes.reduce<string | nul
 /** Situação para a tela Agentes (modo painel), com o mesmo critério de antes. */
 export function situacao(a: Agente, at: AtividadeAgente | undefined, agora = Date.now()): { tom: Tom; texto: string } {
   if (!TRABALHANDO.has(a.id)) return { tom: "info", texto: "Chega numa próxima fase" };
+  if (a.id === "nextfit") return at?.nextfit ? ROTULO_NEXTFIT[at.nextfit.estado] : { tom: "aviso", texto: "Ainda não leu" };
   if (!a.ativo) return { tom: "aviso", texto: "Pausado" };
   if (at?.execucoes.some((e) => !e.ok)) return { tom: "alerta", texto: "Com erro na última rodada" };
   const ultima = ultimaRodada(at);
@@ -46,6 +59,13 @@ export function situacao(a: Agente, at: AtividadeAgente | undefined, agora = Dat
 /** Estado do personagem: o que ele está fazendo agora, para o sprite e a fala. */
 export function estadoVivo(a: Pick<Agente, "id" | "ativo">, at: AtividadeAgente | undefined, agora: Date, horaSP: number): EstadoVivo {
   if (!TRABALHANDO.has(a.id)) return "futuro";
+  if (a.id === "nextfit") {
+    const e = at?.nextfit?.estado;
+    if (!e || e === "parado" || e === "erro") return "erro";
+    if (e === "esperando_login") return "esperando";
+    if (e === "lendo") return "trabalhando";
+    return horaSP < 6 || horaSP >= 22 ? "dormindo" : "de_olho";
+  }
   if (!a.ativo) return "pausado";
   if (at?.execucoes.some((e) => !e.ok)) return "erro";
   if ((at?.pendentes ?? 0) > 0) return "esperando";
@@ -63,6 +83,15 @@ const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : vari
 export function fala(id: string, estado: EstadoVivo, at?: AtividadeAgente): string {
   const p = at?.pendentes ?? 0, av = at?.avisos ?? 0;
   if (estado === "futuro") return "Chego junto com o WhatsApp e o Instagram.";
+  if (id === "nextfit") {
+    const nf = at?.nextfit;
+    const emDia = nf?.fontes.filter((f) => f.ok).length ?? 0;
+    if (!nf || nf.estado === "parado") return "Estou parado. O status.cmd no PC mostra o motivo.";
+    if (nf.estado === "esperando_login") return "O Next Fit pediu login. Alguém roda o entrar-nextfit.cmd no PC?";
+    if (nf.estado === "erro") return `${n(emDia, "leitura em dia", "leituras em dia")} de 4. Tropecei numa; o erro está na tela Agentes.`;
+    if (estado === "dormindo") return `Arena fechada: leio a cada 30 min. ${n(nf.certasHoje, "leitura certa", "leituras certas")} hoje.`;
+    return estado === "trabalhando" ? `Trazendo o Next Fit: ${emDia} de 4 leituras em dia.` : `De olho no Next Fit. ${n(nf.certasHoje, "leitura certa", "leituras certas")} hoje.`;
+  }
   if (estado === "pausado") return "Estou pausado. Quem pode me ligar de novo é o Fabiano.";
   if (estado === "erro") return "Tropecei na última rodada. O erro está na tela Agentes.";
   if (estado === "dormindo") return id === "pesquisa" ? "Descansando. A próxima pesquisa sai na segunda." : "Zzz… descansando até a próxima rodada.";

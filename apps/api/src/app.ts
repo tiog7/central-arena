@@ -163,6 +163,8 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     const perms = await prisma.permissaoAgente.findMany();
     return AGENTES.map((a) => {
       const p = perms.find((x) => x.agenteId === a.id);
+      // O Agente Next Fit só lê: não tem o que aprovar e não pode ser liberado nem pausado pela tela.
+      if (a.id === "nextfit") return { ...a, exigeAprovacao: true, ativo: true, soLeitura: true };
       return { ...a, exigeAprovacao: p?.exigeAprovacao ?? true, ativo: p?.ativo ?? true };
     });
   });
@@ -170,6 +172,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   app.patch("/agentes/:id", { preHandler: [autenticar, soDono] }, async (req, reply) => {
     const { id } = z.object({ id: z.string() }).parse(req.params);
     if (!AGENTES.some((a) => a.id === id)) return reply.code(404).send({ erro: "Agente não encontrado" });
+    if (id === "nextfit") return reply.code(400).send({ erro: "O Agente Next Fit só lê o Next Fit: não pode ser liberado para agir sozinho nem pausado por aqui." });
     const dados = z.object({ exigeAprovacao: z.boolean().optional(), ativo: z.boolean().optional() }).parse(req.body);
     const p = await prisma.permissaoAgente.upsert({ where: { agenteId: id }, update: dados, create: { agenteId: id, ...dados } });
     await registrar(req, `alterou permissões do agente ${id}`, undefined, dados);

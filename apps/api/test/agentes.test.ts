@@ -101,4 +101,23 @@ describe("atividade dos agentes", () => {
     expect(r.operacoes.avisos).toBe(1);
     expect(r.gerente.execucoes[0].chave).toBe("gerente:recados");
   });
+
+  it("Agente Next Fit: estado, última leitura de cada fonte e leituras certas de hoje", async () => {
+    await prisma.leitura.deleteMany();
+    const agora = new Date();
+    await prisma.execucao.create({ data: { chave: "batimento:robo", ultimaEm: agora, ok: true } });
+    await prisma.leitura.create({ data: { fonte: "acessos", inicio: new Date(+agora - 20_000), fim: new Date(+agora - 15_000), ok: true, itens: 12 } });
+    await prisma.leitura.create({ data: { fonte: "aulas", inicio: new Date(+agora - 50_000), fim: new Date(+agora - 45_000), ok: true, itens: 64 } });
+    let r = (await pedir("GET", "/agentes/atividade")).json();
+    expect(r.nextfit.nextfit).toMatchObject({ estado: "lendo", certasHoje: 2 });
+    expect(r.nextfit.nextfit.fontes.map((f: { fonte: string; itens: number }) => [f.fonte, f.itens])).toEqual([["aulas", 64], ["acessos", 12]]);
+    await prisma.leitura.create({ data: { fonte: "mensalidades", inicio: new Date(+agora - 5_000), fim: agora, ok: false, itens: 0, erro: "Next Fit pediu login com verificação: o Fabiano precisa entrar uma vez à mão." } });
+    r = (await pedir("GET", "/agentes/atividade")).json();
+    expect(r.nextfit.nextfit.estado).toBe("esperando_login");
+    await prisma.execucao.update({ where: { chave: "batimento:robo" }, data: { ultimaEm: new Date(+agora - 10 * 60_000) } });
+    r = (await pedir("GET", "/agentes/atividade")).json();
+    expect(r.nextfit.nextfit.estado).toBe("parado");
+    expect(JSON.stringify(r.nextfit)).not.toMatch(/Carla|Maria/); // só contagens
+    await prisma.leitura.deleteMany();
+  });
 });

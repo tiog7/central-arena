@@ -5,7 +5,7 @@ import { Cabecalho, Esqueleto, Etiqueta, Tom, Vazio } from "../visual/componente
 import { FilaAprovacoes } from "./FilaAprovacoes";
 import { useJogo } from "../jogo/jogo";
 import { Retrato, VISUAL, ehAgente } from "../jogo/personagens";
-import { ehAtividade, ehListaAgentes, estadoVivo, fala, ROTULO_ESTADO, situacao, TRABALHANDO, type Agente, type Atividade } from "../jogo/estadoAgente";
+import { ehAtividade, ehListaAgentes, estadoVivo, fala, ROTULO_ESTADO, situacao, TRABALHANDO, type Agente, type Atividade, type AtividadeNextFit } from "../jogo/estadoAgente";
 
 type Aviso = { id: string; agenteId: string; nivel: "info" | "aviso" | "alerta"; titulo: string; texto: string; criadoEm: string };
 
@@ -37,6 +37,30 @@ function Avisos() {
         ))}
       </ul>
     </>
+  );
+}
+
+const NOME_FONTE: Record<string, string> = { aulas: "Agenda", acessos: "Acessos", mensalidades: "Mensalidades", estoque: "Estoque" };
+
+/** Última leitura de cada fonte do Next Fit (só horários e contagens). */
+function LeiturasNextFit({ nf }: { nf: AtividadeNextFit }) {
+  return (
+    <div style={{ margin: "6px 0" }}>
+      <table className="tabela-compacta">
+        <caption className="sr-only">Últimas leituras do Next Fit</caption>
+        <thead><tr><th scope="col">Fonte</th><th scope="col">Última leitura</th><th scope="col">Registros</th></tr></thead>
+        <tbody>
+          {nf.fontes.map((f) => (
+            <tr key={f.fonte}>
+              <th scope="row">{NOME_FONTE[f.fonte] ?? f.fonte}</th>
+              <td>{f.ok ? quando(f.ultimaEm) : <Etiqueta tom="alerta">com erro</Etiqueta>}</td>
+              <td>{f.ok ? f.itens : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="suave" style={{ margin: "4px 0" }}>{nf.certasHoje} {nf.certasHoje === 1 ? "leitura certa" : "leituras certas"} hoje.</p>
+    </div>
   );
 }
 
@@ -97,7 +121,7 @@ export function Agentes({ usuario }: { usuario: Usuario }) {
                 </div>
               )}
               <div className="linha" style={{ margin: "8px 0" }}>
-                <span className={a.exigeAprovacao ? "chip" : "chip off"}>{a.exigeAprovacao ? "Pede aprovação" : "Age sozinho"}</span>
+                {a.soLeitura ? <span className="chip">Só lê o Next Fit</span> : <span className={a.exigeAprovacao ? "chip" : "chip off"}>{a.exigeAprovacao ? "Pede aprovação" : "Age sozinho"}</span>}
                 {!!at?.pendentes && <span className="chip aviso">{at.pendentes} para aprovar</span>}
                 {!!at?.avisos && <span className="chip alerta">{at.avisos} {at.avisos === 1 ? "aviso" : "avisos"}</span>}
               </div>
@@ -105,10 +129,11 @@ export function Agentes({ usuario }: { usuario: Usuario }) {
                 <p className="ultima-acao"><strong>Última ação:</strong> {at.ultimaAcao.acao} <span className="suave">({quando(at.ultimaAcao.criadoEm)})</span></p>
               ) : TRABALHANDO.has(a.id) ? <p className="suave">Nenhuma ação registrada ainda.</p> : null}
               {at?.execucoes.filter((e) => !e.ok).map((e) => <p key={e.chave} className="erro pequeno-texto">{e.erro}</p>)}
+              {at?.nextfit && <LeiturasNextFit nf={at.nextfit} />}
               <p style={{ margin: "4px 0" }}><strong>Entra:</strong> {a.quandoEntra}</p>
               <p style={{ margin: "4px 0" }}>{a.faz}</p>
               <p className="suave" style={{ margin: "4px 0" }}>{a.naoFaz}</p>
-              {dono && (
+              {dono && !a.soLeitura && (
                 <div className="linha" style={{ marginTop: 10 }}>
                   <button className="sec" onClick={() => alternar(a, "exigeAprovacao")}>{a.exigeAprovacao ? "Liberar para agir sozinho" : "Exigir aprovação"}</button>
                   <button className="sec" onClick={() => alternar(a, "ativo")}>{a.ativo ? "Pausar" : "Ativar"}</button>

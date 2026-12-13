@@ -26,7 +26,7 @@ describe("Lei da Arena", () => {
   });
 
   it("tem os 7 agentes", () => {
-    expect(AGENTES).toHaveLength(7);
+    expect(AGENTES).toHaveLength(8);
   });
 });
 

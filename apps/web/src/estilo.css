@@ -613,3 +613,8 @@ a.botao:not(.sec):hover { background: var(--marca-profunda); }
 .pular { position: fixed; left: var(--e-3); top: var(--e-3); z-index: 100; transform: translateY(-200%); }
 .pular:focus { transform: none; }
 main:focus { outline: none; }
+
+/* Agente Next Fit: últimas leituras (só horários e contagens) */
+.tabela-compacta { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tabela-compacta th, .tabela-compacta td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--borda, rgba(127, 127, 127, 0.25)); }
+.tabela-compacta thead th { font-weight: 600; }

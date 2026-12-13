@@ -67,3 +67,30 @@ describe("tela Agentes", () => {
     expect(screen.queryByText(/Deixei 2 lembretes/)).toBeNull();
   });
 });
+
+describe("Agente Next Fit", () => {
+  const nf = (estado: "lendo" | "de_olho" | "esperando_login" | "erro" | "parado") => ({
+    ultimaAcao: null, pendentes: 0, avisos: 0, execucoes: [],
+    nextfit: { estado, certasHoje: 37, fontes: [
+      { fonte: "aulas", ultimaEm: "2026-12-14T12:00:00Z", ok: true, itens: 64 },
+      { fonte: "acessos", ultimaEm: "2026-12-14T12:00:00Z", ok: true, itens: 12 },
+      { fonte: "mensalidades", ultimaEm: "2026-12-14T11:50:00Z", ok: estado !== "erro", itens: 900 },
+      { fonte: "estoque", ultimaEm: "2026-12-14T11:50:00Z", ok: true, itens: 5 },
+    ] },
+  });
+  const agora = new Date("2026-12-14T12:00:30Z");
+  it("mostra o estado da leitura", () => {
+    expect(estadoVivo({ id: "nextfit", ativo: true }, nf("lendo"), agora, 9)).toBe("trabalhando");
+    expect(estadoVivo({ id: "nextfit", ativo: true }, nf("de_olho"), agora, 9)).toBe("de_olho");
+    expect(estadoVivo({ id: "nextfit", ativo: true }, nf("de_olho"), agora, 23)).toBe("dormindo");
+    expect(estadoVivo({ id: "nextfit", ativo: true }, nf("esperando_login"), agora, 9)).toBe("esperando");
+    expect(estadoVivo({ id: "nextfit", ativo: true }, nf("parado"), agora, 9)).toBe("erro");
+    expect(estadoVivo({ id: "nextfit", ativo: true }, undefined, agora, 9)).toBe("erro");
+  });
+  it("fala só com contagens, nunca com nomes", () => {
+    expect(fala("nextfit", "trabalhando", nf("lendo"))).toBe("Trazendo o Next Fit: 4 de 4 leituras em dia.");
+    expect(fala("nextfit", "de_olho", nf("de_olho"))).toBe("De olho no Next Fit. 37 leituras certas hoje.");
+    expect(fala("nextfit", "erro", nf("erro"))).toMatch(/^3 leituras em dia de 4/);
+    expect(fala("nextfit", "esperando", nf("esperando_login"))).toMatch(/entrar-nextfit\.cmd/);
+  });
+});

@@ -3,7 +3,7 @@
  * Cada agente tem cor, cabelo e objeto próprios. A etapa 3 do jogo usa a mesma paleta nos sprites do mapa.
  */
 
-export type AgenteId = "gerente" | "financeiro" | "operacoes" | "pesquisa" | "producao" | "publicacao" | "atendimento";
+export type AgenteId = "gerente" | "financeiro" | "operacoes" | "pesquisa" | "producao" | "publicacao" | "atendimento" | "nextfit";
 
 export const VISUAL: Record<AgenteId, { nome: string; cor: string; escura: string; cabelo: string; pele: string; objeto: string; sala: string }> = {
   gerente: { nome: "Gerente", cor: "#4A8FD0", escura: "#2c5f94", cabelo: "#3b2a20", pele: "#e8b48a", objeto: "prancheta", sala: "Sala da equipe" },
@@ -13,6 +13,7 @@ export const VISUAL: Record<AgenteId, { nome: string; cor: string; escura: strin
   producao: { nome: "Produção", cor: "#d1546f", escura: "#93324a", cabelo: "#2a1d1a", pele: "#a86b48", objeto: "claquete", sala: "Estúdio" },
   publicacao: { nome: "Publicação", cor: "#3ab0c9", escura: "#1f7487", cabelo: "#7a3b22", pele: "#e3a87c", objeto: "calendario", sala: "Estúdio" },
   atendimento: { nome: "Atendimento", cor: "#8CCFF5", escura: "#4a8fbd", cabelo: "#4a3626", pele: "#f0c8a4", objeto: "fone", sala: "Recepção" },
+  nextfit: { nome: "Agente Next Fit", cor: "#7b3fb8", escura: "#4f2479", cabelo: "#2a1d1a", pele: "#d9a47a", objeto: "lupa", sala: "Recepção" },
 };
 
 export const ehAgente = (id: string): id is AgenteId => id in VISUAL;
@@ -26,6 +27,8 @@ const CABECAS: Record<AgenteId, string[]> = {
   producao: ["..kkkkkkkk..", ".khhhhhhhhk.", ".khhhhhhhhk.", ".kssssssssk.", ".kssesseskk.", ".kssssssk...", "..kssssk...."],
   publicacao: ["...kkkkkk...", "..khhhhhhk..", ".khhhhhhhhk.", "khhssssssk..", "khsseessesk.", ".kssssssk...", "..kssssk...."],
   atendimento: ["..okkkkkko..", ".okhhhhhhko.", ".khhhhhhhhk.", "okssssssssko", "oksseesssko.", ".kssssssk...", "..kssssk...."],
+  // boné na cor do Next Fit e óculos de leitura: ele só lê
+  nextfit: ["...kkkkkk...", "..kddddddk..", ".kddddddddkk", ".kssssssssk.", ".kkwkskwkkk.", ".kssssssk...", "..kssssk...."],
 };
 const CORPO = ["..kccccccck.", ".kccccccccck", "kccdcccccdck", "kccdcccccdck", "kccdcccccdck"];
 const OBJETOS: Record<string, string[]> = {
@@ -36,6 +39,7 @@ const OBJETOS: Record<string, string[]> = {
   claquete: ["kwkw", "kkkk", "kwwk", "kkkk"],
   calendario: ["kokk", "kwwk", "kwwk", "kkkk"],
   fone: [".kk.", "k..k", "o..o", "o..o"],
+  lupa: [".kk.", "kwwk", ".kk.", "...k"],
 };
 
 export function Retrato({ agente, tamanho = 44, dormindo = false, titulo }: { agente: string; tamanho?: number; dormindo?: boolean; titulo?: string }) {

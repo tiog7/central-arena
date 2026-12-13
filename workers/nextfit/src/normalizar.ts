@@ -89,10 +89,10 @@ export function normalizarAulas(json: unknown): Resultado<AulaLida> {
   for (const o of extrairLista(json)) {
     const nextfitId = id(o);
     const nome = texto(pegar(o, ["Descricao", "Nome", "NomeAtividade", "Atividade.Descricao", "Atividade.Nome", "Modalidade.Descricao", "Titulo"]));
-    const inicio = data(pegar(o, ["DataHoraInicio", "DataInicio", "Inicio", "Start", "DataHoraInicial"]));
-    const fim = data(pegar(o, ["DataHoraFim", "DataFim", "Fim", "End", "DataHoraFinal"]));
-    const ocupadas = numero(pegar(o, ["QtdeParticipantes", "QuantidadeParticipantes", "QtdeOcupada", "Ocupadas", "QtdeAgendados", "TotalParticipantes"]));
-    const vagas = numero(pegar(o, ["Capacidade", "QtdeVagas", "Vagas", "Limite", "QtdeMaxima", "LimiteParticipantes"]));
+    const inicio = data(pegar(o, ["DataHoraInicio", "DataInicial", "DataInicio", "Inicio", "Start", "DataHoraInicial"]));
+    const fim = data(pegar(o, ["DataHoraFim", "DataFinal", "DataFim", "Fim", "End", "DataHoraFinal"]));
+    const ocupadas = numero(pegar(o, ["QtdeAlunos", "QtdeParticipantes", "QuantidadeParticipantes", "QtdeOcupada", "Ocupadas", "QtdeAgendados", "TotalParticipantes"]));
+    const vagas = numero(pegar(o, ["LimiteAlunos", "Capacidade", "QtdeVagas", "Vagas", "Limite", "QtdeMaxima", "LimiteParticipantes"]));
     if (!nextfitId || !nome || !inicio || !fim || ocupadas === null || vagas === null) { descartados++; continue; }
     const professor = texto(pegar(o, ["Professor.Nome", "NomeProfessor", "Instrutor.Nome", "NomeInstrutor", "Professor"]));
     itens.push({ nextfitId, nome, inicio, fim, ocupadas, vagas, professor });
@@ -144,7 +144,7 @@ export function normalizarEstoque(json: unknown): Resultado<ProdutoLido> {
   for (const o of extrairLista(json)) {
     const nextfitId = id(o);
     const descricao = texto(pegar(o, ["Descricao", "Nome"]));
-    const quantidade = numero(pegar(o, ["QuantidadeEstoque", "QtdeEstoque", "Estoque", "SaldoEstoque", "Quantidade", "Qtde"]));
+    const quantidade = numero(pegar(o, ["ItemParametro.QtdeEmEstoque", "QtdeEmEstoque", "QuantidadeEstoque", "QtdeEstoque", "Estoque", "SaldoEstoque", "Quantidade", "Qtde"]));
     if (!nextfitId || !descricao || quantidade === null) { descartados++; continue; }
     itens.push({ nextfitId, descricao, quantidade: Math.round(quantidade), precoCentavos: centavos(pegar(o, ["Preco", "PrecoVenda", "Valor", "ValorVenda"])) });
   }

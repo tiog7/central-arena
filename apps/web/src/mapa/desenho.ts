@@ -149,6 +149,7 @@ export const POSTOS: Record<AgenteId, { sala: Sala["id"]; x: number; y: number }
   pesquisa: { sala: "estudio", x: 0.9, y: 3.4 },
   producao: { sala: "estudio", x: 4.7, y: 2.9 },
   atendimento: { sala: "recepcao", x: 11.6, y: 9.4 },
+  nextfit: { sala: "recepcao", x: 8.2, y: 9.6 },
 };
 
 /** Personagem de um agente, com a marca do estado em cima: "!" esperando, "Z" descansando, "?" com erro. */

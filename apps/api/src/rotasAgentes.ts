@@ -133,6 +133,35 @@ export function rotasAgentes(app: FastifyInstance, ctx: { autenticar: Guarda; so
   });
 
   // ---------- Resumo dos agentes (tela Agentes) ----------
+  /**
+   * Agente Next Fit: estado, última leitura de cada fonte e leituras certas de hoje. Só contagens, nunca nomes.
+   * O batimento ("batimento:robo") diz se ele está ligado; as leituras vêm da tabela Leitura.
+   */
+  async function atividadeNextFit() {
+    const agora = ctx.agora();
+    const local = new Date(agora.getTime() - 3 * 3600_000);
+    const meiaNoite = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + 3 * 3600_000);
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque"] as const;
+    const [ultimas, certasHoje, batimento] = await Promise.all([
+      Promise.all(fontes.map((f) => prisma.leitura.findFirst({ where: { fonte: f, fim: { not: null } }, orderBy: { inicio: "desc" } }))),
+      prisma.leitura.count({ where: { ok: true, inicio: { gte: meiaNoite } } }),
+      prisma.execucao.findUnique({ where: { chave: "batimento:robo" } }),
+    ]);
+    const lidas = ultimas.flatMap((l, i) => (l ? [{ fonte: fontes[i], ultimaEm: l.fim ?? l.inicio, ok: l.ok, itens: l.itens, erro: l.erro }] : []));
+    const ligado = !!batimento && agora.getTime() - batimento.ultimaEm.getTime() < 3 * 60_000;
+    const esperandoLogin = lidas.some((l) => !l.ok && /login/i.test(l.erro ?? ""));
+    const comErro = lidas.some((l) => !l.ok);
+    const recente = lidas.some((l) => l.ok && agora.getTime() - l.ultimaEm.getTime() < 60_000);
+    const estado = !ligado ? "parado" : esperandoLogin ? "esperando_login" : comErro ? "erro" : recente ? "lendo" : "de_olho";
+    return {
+      // A tela Agentes usa as execuções para o estado geral; o batimento conta como a última rodada.
+      execucoes: [
+        ...lidas.map((l) => ({ chave: `nextfit:${l.fonte}`, ultimaEm: ligado && l.ok ? batimento!.ultimaEm : l.ultimaEm, ok: l.ok, erro: l.erro })),
+      ],
+      nextfit: { estado, certasHoje, fontes: lidas.map(({ fonte, ultimaEm, ok, itens }) => ({ fonte, ultimaEm, ok, itens })) },
+    };
+  }
+
   app.get("/agentes/atividade", { preHandler: autenticar }, async () => {
     const [ultimas, pendentes, avisos, execucoes] = await Promise.all([
       prisma.diario.findMany({ where: { NOT: { ator: "usuario" } }, orderBy: { criadoEm: "desc" }, take: 60 }),
@@ -146,6 +175,7 @@ export function rotasAgentes(app: FastifyInstance, ctx: { autenticar: Guarda; so
     for (const p of pendentes) de(p.agenteId).pendentes = p._count;
     for (const a of avisos) de(a.agenteId).avisos = a._count;
     for (const e of execucoes) de(e.chave.split(":")[0]).execucoes.push(e);
+    porAgente.nextfit = { ...de("nextfit"), ...(await atividadeNextFit()) };
     return porAgente;
   });
 }
