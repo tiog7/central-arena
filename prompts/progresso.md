@@ -23,6 +23,14 @@ Prompt: `prompts/arena-realista.md` e `prompts/etapa-d-arena-realista.md`.
 ### Pausa pedida pelo Fabiano (20h18) enquanto ele gera no Meshy
 Não mexer na aba do Meshy. Voltar só quando ele disser que pode seguir.
 
+### Pedido único ao Meshy (enviado ao Fabiano às 19h43, ~273 de 300 créditos)
+1 salão da piscina como o local real (painel de LED com círculo em branco), 2 moça da equipe (pose A), 3 adulto nadador, 4 mulher da hidro com halteres, 5 criança com prancha verde, 6 bebê com colete e boia (alunos em pose A, para eu fazer o esqueleto), 7 recepção. Se faltar crédito: sai a recepção, depois a moça.
+Ao chegar: salão no mapa e na Piscina ao vivo (misturar com o do Blender, logo verdadeiro no painel); moça + professor dividem os 8 agentes; alunos com esqueleto e loops; recepção na sala do mapa. Vigia dos Downloads ligado (só olha, não mexe).
+
+### Também feito antes da pausa
+- Painel pequeno com o logo atrás do balcão da recepção em `arte/maquete.py` (falta renderizar: `$env:SO="maquete"; node arte/gerar.mjs`).
+- Auditoria e Lighthouse da vitrine rodando quando pausei; conferir o resultado ao voltar (saída em `C:\CentralArena\prints\visual\lighthouse`).
+
 ### Pendências (nada esquecido)
 1. Importar do Downloads para `C:\CentralArena\meshy\` (uma pasta por peça, nunca no GitHub):
    - maquete do local, se vier boa: misturar com a do Blender;
