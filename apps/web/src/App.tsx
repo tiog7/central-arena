@@ -15,6 +15,7 @@ const Conta = lazy(() => import("./paginas/Conta").then((m) => ({ default: m.Con
 const Piscina = lazy(() => import("./paginas/Piscina").then((m) => ({ default: m.Piscina })));
 const Mensalidades = lazy(() => import("./paginas/Mensalidades").then((m) => ({ default: m.Mensalidades })));
 const Acessos = lazy(() => import("./paginas/Acessos").then((m) => ({ default: m.Acessos })));
+const Painel = lazy(() => import("./paginas/Painel").then((m) => ({ default: m.Painel })));
 const Estoque = lazy(() => import("./paginas/Estoque").then((m) => ({ default: m.Estoque })));
 import { Conexao, hora, TempoRealProvider } from "./tempoReal";
 import { Icone } from "./visual/Icone";
@@ -23,9 +24,10 @@ import { limparDadosOffline, useInstalar, useOnline } from "./pwa";
 
 const PAGINAS = [
   { id: "arena", nome: "Arena", curto: "Arena", icone: "arena", C: Arena, principal: true },
+  { id: "painel", nome: "Como a Arena está", curto: "Painel", icone: "painel", C: Painel, principal: true },
   { id: "missoes", nome: "Missões do dia", curto: "Missões", icone: "missoes", C: Missoes, principal: true },
   { id: "piscina", nome: "Piscina ao vivo", curto: "Piscina", icone: "piscina", C: Piscina, principal: true },
-  { id: "mensalidades", nome: "Mensalidades", curto: "Mensal.", icone: "mensalidades", C: Mensalidades, principal: true },
+  { id: "mensalidades", nome: "Mensalidades", curto: "Mensal.", icone: "mensalidades", C: Mensalidades, principal: false },
   { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: false },
   { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: false },
   { id: "recados", nome: "Recados e tarefas", curto: "Recados", icone: "recados", C: Recados, principal: false },

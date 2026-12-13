@@ -42,7 +42,9 @@ async function main() {
 
   const hash = await bcrypt.hash("vitrine-arena", 10);
   const dono = await prisma.usuario.create({ data: { nome: "Fabiano", email: "dono@vitrine.local", papel: "dono", senhaHash: hash } });
-  await prisma.usuario.create({ data: { nome: "Jaqueline", email: "recepcao@vitrine.local", papel: "recepcao", senhaHash: hash } });
+  const recepcao = await prisma.usuario.create({ data: { nome: "Jaqueline", email: "recepcao@vitrine.local", papel: "recepcao", senhaHash: hash } });
+  // O tutorial já foi visto (para os prints mostrarem as telas). Para revê-lo: Minha conta > Rever o tutorial.
+  for (const u of [dono, recepcao]) await prisma.preferenciasUsuario.create({ data: { usuarioId: u.id, tutorialVisto: true } });
   await prisma.leiVersao.create({ data: { versao: 1, regras: LEI_INICIAL as unknown as object, motivo: "Versão inicial", autorId: dono.id } });
   for (const a of AGENTES) await prisma.permissaoAgente.create({ data: { agenteId: a.id } });
 

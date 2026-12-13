@@ -1,5 +1,6 @@
 import { rotasPush } from "./push";
 import { rotasSlack, type EnvioSlack } from "./slack";
+import { rotaPainel } from "./painel";
 import Fastify, { FastifyReply, FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
@@ -185,6 +186,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   rotasJogo(app, { autenticar, registrar, agora, intervaloSyncMs: opts.syncJogoMs });
   rotasPush(app, { autenticar, chave: opts.chavePush });
   rotasSlack(app, { autenticar, soDono, registrar, agora, enviar: opts.enviarSlack });
+  rotaPainel(app, { autenticar, agora });
   await rotasConteudo(app, { autenticar, soDono, registrar, agora, pasta: opts.pastaVideos });
 
   // ---------- Base da Arena (CRUD genérico) ----------

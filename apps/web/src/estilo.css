@@ -617,3 +617,36 @@ main:focus { outline: none; }
 
 /* Rascunho da mensagem do Slack, para o Fabiano ler antes de aprovar */
 .rascunho-slack { white-space: pre-wrap; font-family: inherit; font-size: var(--t-sm, .9rem); background: var(--superficie-2, rgba(127,127,127,.08)); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; margin: 6px 0 10px; }
+
+/* ---------- Como a Arena está (painel) ---------- */
+.grade-painel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--e-4); align-items: start; }
+.figura-painel { margin: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.frase-grafico { color: var(--texto-2); font-size: var(--t-sm); margin: 0 0 var(--e-2); }
+.grafico-svg { display: block; overflow: visible; }
+.grafico-svg .grade-linha { stroke: var(--borda); stroke-width: 1; }
+.grafico-svg .eixo-texto { fill: var(--texto-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.grafico-svg .eixo-texto.hoje { fill: var(--texto); font-weight: 700; }
+.grafico-svg .valor-texto { fill: var(--texto); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grafico-svg .trilho { fill: var(--superficie-2); }
+.grafico-svg .barra { fill: light-dark(#4a8fd0, #5aa2e6); }
+.grafico-svg .barra-forte { fill: light-dark(#2f6fae, #8ccff5); }
+.grafico-svg .barra-passada { fill: light-dark(#b4c0cd, #4b5d72); }
+.grafico-svg .marca-hover:hover rect:not(.trilho) { filter: brightness(1.12); }
+.legenda-grafico { display: flex; gap: var(--e-4); font-size: var(--t-xs); color: var(--texto-2); margin-bottom: var(--e-1); }
+.legenda-grafico i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legenda-grafico .cor-esta { background: light-dark(#4a8fd0, #5aa2e6); }
+.legenda-grafico .cor-passada { background: light-dark(#b4c0cd, #4b5d72); }
+.barra-segmentada { display: flex; gap: 2px; height: 18px; border-radius: 6px; overflow: hidden; margin: var(--e-1) 0 var(--e-3); }
+.barra-segmentada span { min-width: 4px; }
+.seg-ok { background: var(--cor-ok); } .seg-aviso { background: var(--cor-aviso); } .seg-alerta { background: var(--cor-alerta); }
+.partes-mensalidades { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.partes-mensalidades li { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); }
+.partes-mensalidades .ponto { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.partes-mensalidades .valor-dono { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lista-agentes-acoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-agentes-acoes li { display: grid; grid-template-columns: minmax(96px, 9rem) 1fr 2.5rem; align-items: center; gap: 10px; font-size: var(--t-sm); }
+.lista-agentes-acoes b { text-align: right; font-variant-numeric: tabular-nums; }
+.trilho-html { height: 12px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.trilho-html > span { display: block; height: 100%; border-radius: 4px; }
+@media (prefers-reduced-motion: no-preference) { .trilho-html > span { animation: crescer var(--m-medio) var(--m-curva) both; transform-origin: left; } }
+@keyframes crescer { from { transform: scaleX(0); } }

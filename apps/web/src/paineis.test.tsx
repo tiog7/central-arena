@@ -147,3 +147,31 @@ describe("mapa de calor", () => {
     expect(screen.getByText("10,8")).toBeTruthy();
   });
 });
+
+describe("Como a Arena está", () => {
+  const painel = {
+    atualizadoEm: null,
+    ocupacao: [{ horario: "07:30", ocupacao: 88, aulas: 5, ocupadas: 70, vagas: 80 }, { horario: "09:30", ocupacao: 50, aulas: 5, ocupadas: 15, vagas: 30 }],
+    entradas: { dias: ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((dia, i) => ({ dia, data: `2026-12-${14 + i}`, estaSemana: i < 3 ? 40 + i : null, semanaPassada: 38, hoje: i === 2 })), estaSemana: 123, semanaPassadaMesmoPeriodo: 114 },
+    mensalidades: { recebidas: { quantidade: 10 }, aVencer: { quantidade: 5 }, atrasadas: { quantidade: 1 } },
+    estoque: { itens: 6, abaixo: 1, zerados: 1 },
+    tarefas: { abertas: 3, atrasadas: 1, feitasNaSemana: 1 },
+    agentes: [{ agente: "gerente", acoes: 4 }, { agente: "nextfit", acoes: 2 }],
+  };
+
+  it("cada gráfico tem uma frase e uma versão em tabela; recepção não vê valores", async () => {
+    location.hash = "painel";
+    sessao((url) => (url.includes("/painel") ? painel : {}));
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Como a Arena está" })).toBeTruthy();
+    expect(await screen.findByText(/Mais cheio: 07:30 \(88%\)\. Mais vazio: 09:30 \(50%\)/)).toBeTruthy();
+    expect(screen.getByText(/123 entradas nesta semana, 8% a mais/)).toBeTruthy();
+    expect(screen.getByText(/10 de 16 já recebidas/)).toBeTruthy();
+    expect(screen.getByText(/2 itens precisam de reposição/)).toBeTruthy();
+    expect(screen.queryByText(/R\$/)).toBeNull();
+    const botoes = screen.getAllByRole("button", { name: "Ver tabela" });
+    expect(botoes).toHaveLength(4);
+    botoes[0]!.click();
+    expect(await screen.findByRole("columnheader", { name: "Ocupação" })).toBeTruthy();
+  });
+});

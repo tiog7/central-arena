@@ -19,7 +19,7 @@ beforeEach(async () => {
   vi.unstubAllEnvs();
   await prisma.configuracao.deleteMany({ where: { chave: { startsWith: "slack:" } } });
   await prisma.diario.deleteMany(); await prisma.aprovacao.deleteMany(); await prisma.aviso.deleteMany(); await prisma.leitura.deleteMany();
-  await prisma.usuario.deleteMany();
+  await prisma.leiVersao.deleteMany(); await prisma.preferenciasUsuario.deleteMany(); await prisma.inscricaoPush.deleteMany(); await prisma.usuario.deleteMany();
   for (const [email, papel] of [["f@teste.com", "dono"], ["j@teste.com", "recepcao"]] as const) {
     await prisma.usuario.create({ data: { nome: papel === "dono" ? "Fabiano" : "Jaqueline", email, papel, senhaHash: await bcrypt.hash("senha-teste", 4) } });
     const r = await app.inject({ method: "POST", url: "/auth/login", payload: { email, senha: "senha-teste" } });
