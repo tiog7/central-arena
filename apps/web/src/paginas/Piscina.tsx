@@ -15,13 +15,18 @@ const ehPiscina = (x: unknown): x is PiscinaVivo =>
   !!x && typeof x === "object" && Array.isArray((x as PiscinaVivo).emAndamento) && Array.isArray((x as PiscinaVivo).esperando);
 
 /** Um exemplo para ver a piscina funcionando antes da primeira leitura (sempre marcado como exemplo). */
-export function exemploPiscina(agora = new Date()): PiscinaVivo {
+export function exemploPiscina(agora = new Date(), modalidade: "natacao" | "hidro" = "natacao"): PiscinaVivo {
   const m = (min: number) => new Date(agora.getTime() + min * 60_000).toISOString();
-  const alunos = ["Carla Mendes", "Bruno Lima", "Ana Paula", "Rafael Souza", "Juliana Rocha", "Pedro Alves", "Marina Costa", "Lucas Martins"]
-    .map((nome, i) => ({ nome, chegada: m(-40 + i * 3) }));
+  const hidro = modalidade === "hidro";
+  const nomes = hidro
+    ? ["Regina Prado", "Célia Nunes", "Antônio Reis", "Sônia Matos", "Lúcia Freitas", "Carlos Dias", "Teresa Lopes", "Neide Campos", "Roberto Faria", "Fátima Silva", "Ivone Duarte", "Márcia Pires"]
+    : ["Carla Mendes", "Bruno Lima", "Ana Paula", "Rafael Souza", "Juliana Rocha", "Pedro Alves", "Marina Costa", "Lucas Martins"];
+  const alunos = nomes.map((nome, i) => ({ nome, chegada: m(-40 + i * 2) }));
   return {
     agora: agora.toISOString(),
-    emAndamento: [{ id: "ex1", nome: "Natação adulto", inicio: m(-25), fim: m(25), ocupadas: 8, vagas: 10, professor: "Thiago", alunos }],
+    emAndamento: [hidro
+      ? { id: "ex1", nome: "Hidroginástica", inicio: m(-20), fim: m(30), ocupadas: alunos.length, vagas: 20, professor: "Camila", alunos }
+      : { id: "ex1", nome: "Natação adulto", inicio: m(-25), fim: m(25), ocupadas: 8, vagas: 10, professor: "Thiago", alunos }],
     proxima: { id: "ex2", nome: "Hidroginástica", inicio: m(35), fim: m(85), ocupadas: 14, vagas: 20, professor: "Camila", alunos: [] },
     esperando: [["Dona Marta", -14], ["Seu João", -9], ["Vera Lúcia", -4]].map(([nome, min]) => ({ nome: String(nome), chegada: m(Number(min)), aula: "Hidroginástica", inicioAula: m(35) })),
     negadosRecentes: [],
@@ -30,8 +35,8 @@ export function exemploPiscina(agora = new Date()): PiscinaVivo {
 
 export function paraCena(p: PiscinaVivo, agora: Date): DadosCena {
   return {
-    naAgua: p.emAndamento.flatMap((a) => a.alunos.map((al) => ({ ...al, modo: /hidro/i.test(a.nome) ? "hidro" as const : "nado" as const }))),
-    esperando: p.esperando,
+    naAgua: p.emAndamento.flatMap((a) => a.alunos.map((al) => ({ ...al, turma: a.nome, modo: /hidro/i.test(a.nome) ? "hidro" as const : "nado" as const }))),
+    esperando: p.esperando.map((e) => ({ nome: e.nome, chegada: e.chegada, turma: e.aula })),
     professor: p.emAndamento.find((a) => a.professor)?.professor ?? null,
     hora: horaNumero(agora),
   };
@@ -40,7 +45,12 @@ export function paraCena(p: PiscinaVivo, agora: Date): DadosCena {
 export function Piscina() {
   const vivo = useDados<PiscinaVivo>("/ao-vivo/piscina", ["aulas", "acessos"], { recarregarMs: 60_000, validar: ehPiscina });
   const status = useDados<Status[]>("/nextfit/status", ["aulas", "acessos", "mensalidades", "estoque"], { recarregarMs: 60_000, validar: (x): x is Status[] => Array.isArray(x) });
-  const [exemplo, setExemplo] = useState<PiscinaVivo | null>(null);
+  // ?debug=1&exemplo=natacao|hidro abre direto num exemplo (para prints e testes visuais)
+  const [exemplo, setExemplo] = useState<PiscinaVivo | null>(() => {
+    const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
+    const ex = q.get("exemplo");
+    return q.has("debug") && (ex === "natacao" || ex === "hidro") ? exemploPiscina(new Date(), ex) : null;
+  });
 
   const p = exemplo ?? vivo.dados;
   const cena = useMemo(() => (p ? paraCena(p, new Date(p.agora)) : { naAgua: [], esperando: [], professor: null, hora: horaNumero(new Date()) }), [p]);

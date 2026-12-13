@@ -27,7 +27,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
 
   return (
     <div className="entrar">
-      <div className="fundo-piscina" aria-hidden><PiscinaPixel dados={CENA_FUNDO} rotulo="" /></div>
+      <div className="fundo-piscina" aria-hidden><PiscinaPixel dados={CENA_FUNDO} rotulo="" interativo={false} /></div>
       <form onSubmit={enviar}>
         <img className="logo" src="/logo.jpg" alt="Arena Petrovale" />
         <h1 style={{ textAlign: "center", margin: 0 }}>Central Arena</h1>

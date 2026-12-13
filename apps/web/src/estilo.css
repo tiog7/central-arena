@@ -224,9 +224,19 @@ details.cartao[open] summary::after { transform: rotate(180deg); }
 /* ---------- Piscina ---------- */
 .piscina-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: var(--e-5); align-items: start; }
 .piscina-palco { position: relative; border-radius: var(--r-xl); overflow: hidden; background: #c9dcec; box-shadow: var(--sombra-2), inset 0 0 0 1px var(--borda); }
-.piscina-cena { position: relative; width: 100%; }
-.piscina-cena canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
-.piscina-cena canvas.nomes { image-rendering: auto; pointer-events: none; }
+.piscina-cena { position: relative; width: 100%; aspect-ratio: 344 / 232; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.piscina-cena.ampliada { touch-action: none; cursor: grab; }
+.piscina-cena.ampliada:active { cursor: grabbing; }
+.piscina-cena canvas.mundo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; transform-origin: 0 0; will-change: transform; }
+.piscina-cena canvas.nomes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cartao-pessoa { position: absolute; transform: translate(-50%, calc(-100% - 10px)); background: var(--superficie); color: var(--texto); border-radius: var(--r-lg); padding: var(--e-2) var(--e-3); box-shadow: var(--sombra-3); display: grid; gap: 1px; font-size: var(--t-sm); white-space: nowrap; pointer-events: none; z-index: 3; animation: aparecer var(--m-rapido) var(--m-curva); border: 1px solid var(--borda); }
+.cartao-pessoa strong { font-size: var(--t-md); }
+.cartao-pessoa span { color: var(--texto-2); }
+.piscina-cena .zoom { position: absolute; right: var(--e-3); top: var(--e-3); display: flex; align-items: center; gap: 2px; background: color-mix(in srgb, var(--superficie) 90%, transparent); backdrop-filter: blur(8px); border-radius: var(--r-pilula); padding: 3px; box-shadow: var(--sombra-2); z-index: 2; }
+.piscina-cena .zoom span { min-width: 26px; text-align: center; font-weight: 700; font-size: var(--t-sm); font-variant-numeric: tabular-nums; color: var(--texto); }
+.piscina-cena .zoom .botao-icone { width: 34px; height: 34px; min-height: 34px; border-radius: 50%; }
+.piscina-cena .zoom .botao-icone:disabled { opacity: .35; cursor: default; }
+@media (max-width: 760px) { .piscina-palco .piscina-cena.interativa { aspect-ratio: 4 / 3.4; } }
 .piscina-vazia { position: absolute; left: 50%; bottom: var(--e-4); transform: translateX(-50%); background: color-mix(in srgb, var(--superficie) 94%, transparent); backdrop-filter: blur(8px); border-radius: var(--r-lg); padding: var(--e-3) var(--e-5); text-align: center; box-shadow: var(--sombra-3); width: min(92%, 440px); }
 .piscina-vazia p { margin: 0 0 var(--e-2); }
 .piscina-palco .voltar { position: absolute; right: var(--e-3); bottom: var(--e-3); }

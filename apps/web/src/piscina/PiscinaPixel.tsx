@@ -1,42 +1,89 @@
-import { useEffect, useRef } from "react";
-import { Cena, DadosCena, H, W } from "./cena";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Cena, H, POOL, W, horaCurta, iso, type DadosCena, type InfoPessoa } from "./cena";
+import { Icone } from "../visual/Icone";
 
-/** Mostra a cena da piscina. O desenho é decorativo; os mesmos dados aparecem em texto ao lado (acessível). */
-export function PiscinaPixel({ dados, rotulo }: { dados: DadosCena; rotulo: string }) {
+const PAPEL: Record<InfoPessoa["papel"], string> = { agua: "Na água", espera: "Esperando a aula", professor: "Professor" };
+
+/**
+ * Mostra a cena da piscina. O desenho é decorativo; os mesmos dados aparecem em texto ao lado (acessível).
+ * Zoom inteiro (1x, 2x, 3x), arrastar para mover e cartão com os detalhes de quem está sob o mouse ou o dedo.
+ */
+export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: DadosCena; rotulo: string; interativo?: boolean }) {
+  const caixa = useRef<HTMLDivElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
   const nomes = useRef<HTMLCanvasElement>(null);
   const cena = useRef<Cena | null>(null);
+  const cam = useRef({ zoom: 1, x: 0, y: 0, escala: 1, centrado: false });
+  const [zoom, setZoom] = useState(1);
+  const [cartao, setCartao] = useState<(InfoPessoa & { px: number; py: number }) | null>(null);
+
+  /** Recalcula a câmera: cobre a caixa, centra na piscina na primeira vez e limita o arraste. */
+  const aplicar = useCallback((centrar = false) => {
+    const c = cena.current, cx = caixa.current, t = tela.current;
+    if (!c || !cx || !t) return;
+    const cw = cx.clientWidth, ch = cx.clientHeight;
+    if (!cw || !ch) return;
+    const k = cam.current;
+    const escala = Math.max(cw / W, ch / H) * k.zoom;
+    if (centrar || !k.centrado) {
+      const meio = iso((POOL.x0 + POOL.x1) / 2, (POOL.y0 + POOL.y1) / 2);
+      k.x = meio.x * escala - cw / 2;
+      k.y = meio.y * escala - ch / 2;
+      k.centrado = true;
+    } else if (k.escala !== escala) {
+      // mantém o centro da vista ao mudar o zoom
+      const fx = (k.x + cw / 2) / k.escala, fy = (k.y + ch / 2) / k.escala;
+      k.x = fx * escala - cw / 2;
+      k.y = fy * escala - ch / 2;
+    }
+    k.x = Math.max(0, Math.min(W * escala - cw, k.x));
+    k.y = Math.max(0, Math.min(H * escala - ch, k.y));
+    k.escala = escala;
+    t.style.width = `${W * escala}px`;
+    t.style.height = `${H * escala}px`;
+    t.style.transform = `translate(${-k.x}px, ${-k.y}px)`;
+    c.nomesNaAgua = k.zoom >= 2;
+    c.camera.escala = escala;
+    c.camera.x = k.x;
+    c.camera.y = k.y;
+  }, []);
 
   useEffect(() => {
     if (!tela.current) return;
     let c: Cena;
     try { c = new Cena(tela.current, nomes.current); } catch { return; } // navegador sem canvas: só o texto aparece
     cena.current = c;
+    const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
+    c.debug = q.get("debug") === "1";
+    if (q.has("debug") && q.get("hora")) c.horaFixa = Number(q.get("hora"));
     c.atualizar(dados);
-    c.quadro();
 
-    // Camada dos nomes na resolução real da tela.
     const ajustar = () => {
       const n = nomes.current;
-      if (!n) return;
-      const r = n.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      n.width = Math.round(r.width * dpr);
-      n.height = Math.round(r.height * dpr);
-      c.quadro();
+      if (n) {
+        const r = n.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        n.width = Math.max(1, Math.round(r.width * dpr));
+        n.height = Math.max(1, Math.round(r.height * dpr));
+      }
+      aplicar();
+      c.quadro(0);
     };
     ajustar();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(ajustar) : null;
-    if (ro && nomes.current) ro.observe(nomes.current);
+    if (ro && caixa.current) ro.observe(caixa.current);
 
     // Só anima quando está visível na tela.
     let visivel = true;
+    const sincronizar = () => (visivel && !document.hidden ? c.iniciar() : c.parar());
     const io = typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(([e]) => { visivel = e.isIntersecting; sincronizar(); })
       : null;
-    if (io && tela.current) io.observe(tela.current);
-    const sincronizar = () => (visivel && !document.hidden ? c.iniciar() : c.parar());
+    if (io && caixa.current) io.observe(caixa.current);
     document.addEventListener("visibilitychange", sincronizar);
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const movimento = () => { c.reduzir = !!mq?.matches; };
+    mq?.addEventListener?.("change", movimento);
     sincronizar();
 
     return () => {
@@ -44,6 +91,7 @@ export function PiscinaPixel({ dados, rotulo }: { dados: DadosCena; rotulo: stri
       ro?.disconnect();
       io?.disconnect();
       document.removeEventListener("visibilitychange", sincronizar);
+      mq?.removeEventListener?.("change", movimento);
       cena.current = null;
     };
     // A cena é criada uma vez; os dados entram pelo efeito abaixo.
@@ -52,10 +100,76 @@ export function PiscinaPixel({ dados, rotulo }: { dados: DadosCena; rotulo: stri
 
   useEffect(() => { cena.current?.atualizar(dados); }, [dados]);
 
+  const mudarZoom = (z: number) => {
+    const novo = Math.max(1, Math.min(3, z));
+    cam.current.zoom = novo;
+    setZoom(novo);
+    setCartao(null);
+    aplicar();
+    cena.current?.quadro(0);
+  };
+
+  // Arrastar e tocar
+  const arraste = useRef<{ id: number; x: number; y: number; cx: number; cy: number; moveu: boolean } | null>(null);
+  const pessoaEm = (clientX: number, clientY: number) => {
+    const c = cena.current, cx = caixa.current;
+    if (!c || !cx) return null;
+    const r = cx.getBoundingClientRect();
+    const k = cam.current;
+    const info = c.pegar((clientX - r.left + k.x) / k.escala, (clientY - r.top + k.y) / k.escala);
+    return info ? { ...info, px: info.x * k.escala - k.x, py: info.y * k.escala - k.y } : null;
+  };
+  const aoDescer = (e: React.PointerEvent) => {
+    arraste.current = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.current.x, cy: cam.current.y, moveu: false };
+  };
+  const aoMover = (e: React.PointerEvent) => {
+    const a = arraste.current;
+    if (a && a.id === e.pointerId) {
+      const dx = e.clientX - a.x, dy = e.clientY - a.y;
+      if (!a.moveu && Math.hypot(dx, dy) > 5) { a.moveu = true; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setCartao(null); }
+      if (a.moveu) { cam.current.x = a.cx - dx; cam.current.y = a.cy - dy; aplicar(); }
+      return;
+    }
+    if (e.pointerType === "mouse") {
+      const p = pessoaEm(e.clientX, e.clientY);
+      setCartao((atual) => (p?.nome === atual?.nome && p?.px === atual?.px ? atual : p));
+    }
+  };
+  const aoSubir = (e: React.PointerEvent) => {
+    const a = arraste.current;
+    arraste.current = null;
+    if (a && !a.moveu && e.pointerType !== "mouse") {
+      const p = pessoaEm(e.clientX, e.clientY);
+      setCartao((atual) => (p && atual?.nome === p.nome ? null : p));
+    }
+  };
+
   return (
-    <div className="piscina-cena" style={{ aspectRatio: `${W} / ${H}` }}>
-      <canvas ref={tela} role="img" aria-label={rotulo} />
+    <div
+      ref={caixa}
+      className={`piscina-cena${interativo ? " interativa" : ""}${zoom > 1 ? " ampliada" : ""}`}
+      onPointerDown={interativo ? aoDescer : undefined}
+      onPointerMove={interativo ? aoMover : undefined}
+      onPointerUp={interativo ? aoSubir : undefined}
+      onPointerCancel={() => { arraste.current = null; }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setCartao(null); }}
+    >
+      <canvas ref={tela} className="mundo" role="img" aria-label={rotulo} />
       <canvas ref={nomes} aria-hidden className="nomes" />
+      {cartao && (
+        <div className="cartao-pessoa" style={{ left: cartao.px, top: cartao.py }} role="status">
+          <strong>{cartao.nome}</strong>
+          <span>{PAPEL[cartao.papel]}{cartao.turma ? ` · ${cartao.turma}` : ""}</span>
+          {cartao.chegada && <span>Chegou às {horaCurta(cartao.chegada)}</span>}
+        </div>
+      )}
+      {interativo && (
+        <div className="zoom" role="group" aria-label="Zoom da piscina">
+          <button type="button" className="botao-icone" onClick={() => mudarZoom(zoom - 1)} disabled={zoom <= 1} aria-label="Diminuir zoom"><Icone nome="zoomMenos" /></button>
+          <span aria-live="polite">{zoom}x</span>
+          <button type="button" className="botao-icone" onClick={() => mudarZoom(zoom + 1)} disabled={zoom >= 3} aria-label="Aumentar zoom"><Icone nome="zoomMais" /></button>
+        </div>
+      )}
     </div>
   );
 }
