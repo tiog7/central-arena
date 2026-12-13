@@ -11,7 +11,27 @@ Sistema de agentes de IA e painel da **Arena Petrovale** (natação e hidroginá
 - **Diário do time**: toda ação fica registrada com data, hora e quem fez.
 - App instalável no PC e no celular (PWA), com tema claro e escuro.
 
-Próximas fases: 2 leitura do Next Fit · 3 piscina ao vivo e painéis · 4 agentes de gestão · 5 WhatsApp e Instagram · 6 fábrica de conteúdo · 7 implantação.
+## Fase 2: leitura do Next Fit
+
+O robô (`workers/nextfit`) abre o Next Fit num navegador sem janela, com o login da Arena, e lê o que as próprias telas carregam:
+
+| Tela | O que lê |
+| --- | --- |
+| Agenda (`/agenda`) | Aulas da semana com ocupação "X de Y" |
+| Contas a receber (`/financeiro/receber`) | Mensalidades do mês: recebidas, a vencer e atrasadas |
+| Estoque (`/produtos`) | Produtos e quantidade em estoque |
+
+Garantias:
+- **Só leitura.** Depois do login, todo pedido ao Next Fit que não seja consulta é bloqueado no próprio navegador.
+- **Nunca apaga.** O que some da tela continua no banco. Se a tela mudar e nada puder ser lido, nada é gravado e o app mostra o alerta.
+- Lê a cada 4 minutos das 6h às 22h e a cada 30 minutos fora disso. Se falhar, tenta de novo em 1, 2 e 4 minutos.
+- Tudo que depende das telas do Next Fit fica em `workers/nextfit/src/config.ts`.
+
+**Calibração (primeira vez no servidor):** com `NEXTFIT_CALIBRAR=1`, rode `pnpm robo:uma-vez`. O robô grava as respostas em `amostras/` (só no servidor, nunca no GitHub) e mostra no log apenas a forma dos dados, para ajustar os nomes dos campos se preciso. Depois volte para `NEXTFIT_CALIBRAR=0`.
+
+Ainda em aberto: em qual tela do Next Fit aparecem os horários de check-in de cada aluno (necessário para "quem chegou mais cedo" na fase 3).
+
+Próximas fases: 3 piscina ao vivo e painéis · 4 agentes de gestão · 5 WhatsApp e Instagram · 6 fábrica de conteúdo · 7 implantação.
 
 ## Estrutura
 

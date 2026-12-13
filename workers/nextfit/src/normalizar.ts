@@ -1,0 +1,143 @@
+import { FUSO_OFFSET } from "./config";
+
+/**
+ * Converte o JSON que o Next Fit manda para a tela no formato da Central.
+ * É tolerante: procura cada campo por vários nomes possíveis, ignorando maiúsculas.
+ * Um registro sem os campos essenciais é descartado (e contado), nunca inventado.
+ */
+
+type Obj = Record<string, unknown>;
+
+export interface AulaLida { nextfitId: string; nome: string; inicio: Date; fim: Date; ocupadas: number; vagas: number; professor: string | null }
+export interface MensalidadeLida { nextfitId: string; clienteNome: string; descricao: string | null; vencimento: Date; valorCentavos: number; recebidoCentavos: number; recebidoEm: Date | null; situacao: "recebido" | "em_aberto" | "atrasado" }
+export interface ProdutoLido { nextfitId: string; descricao: string; quantidade: number; precoCentavos: number | null }
+export interface Resultado<T> { itens: T[]; descartados: number }
+
+/** Acha a lista de registros dentro da resposta, seja ela uma lista ou um envelope. */
+export function extrairLista(json: unknown): Obj[] {
+  if (Array.isArray(json)) return json.filter((x): x is Obj => !!x && typeof x === "object");
+  if (json && typeof json === "object") {
+    const o = json as Obj;
+    for (const k of Object.keys(o)) {
+      if (/^(content|data|items|itens|lista|result|registros|value)$/i.test(k)) {
+        const l = extrairLista(o[k]);
+        if (l.length) return l;
+      }
+    }
+    for (const v of Object.values(o)) if (Array.isArray(v) && v.some((x) => x && typeof x === "object")) return extrairLista(v);
+  }
+  return [];
+}
+
+/** Lê um campo por caminhos possíveis ("Cliente.Nome"), sem diferenciar maiúsculas. */
+export function pegar(o: Obj, caminhos: string[]): unknown {
+  for (const caminho of caminhos) {
+    let atual: unknown = o;
+    for (const parte of caminho.split(".")) {
+      if (!atual || typeof atual !== "object") { atual = undefined; break; }
+      const chave = Object.keys(atual as Obj).find((k) => k.toLowerCase() === parte.toLowerCase());
+      atual = chave === undefined ? undefined : (atual as Obj)[chave];
+    }
+    if (atual !== undefined && atual !== null && atual !== "") return atual;
+  }
+  return undefined;
+}
+
+export function texto(v: unknown): string | null {
+  if (typeof v === "string") return v.trim() || null;
+  if (typeof v === "number") return String(v);
+  return null;
+}
+
+export function numero(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string") {
+    const limpo = v.replace(/[R$\s]/g, "");
+    const n = Number(/,\d{1,2}$/.test(limpo) ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+export const centavos = (v: unknown) => { const n = numero(v); return n === null ? null : Math.round(n * 100); };
+
+/** Aceita ISO (com ou sem fuso) e dd/mm/aaaa [hh:mm]. Sem fuso = horário da Arena. */
+export function data(v: unknown): Date | null {
+  if (v instanceof Date) return isNaN(+v) ? null : v;
+  if (typeof v !== "string" || !v.trim()) return null;
+  const s = v.trim();
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (br) {
+    const [, d, m, a, h = "00", mi = "00", se = "00"] = br;
+    return new Date(`${a}-${m}-${d}T${h}:${mi}:${se}${FUSO_OFFSET}`);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T00:00:00${FUSO_OFFSET}`);
+  const temFuso = /(Z|[+-]\d{2}:?\d{2})$/.test(s);
+  const d = new Date(temFuso ? s : `${s}${FUSO_OFFSET}`);
+  return isNaN(+d) ? null : d;
+}
+
+function id(o: Obj): string | null {
+  return texto(pegar(o, ["Id", "Codigo", "CodigoAgenda", "IdAgenda", "Guid"]));
+}
+
+export function normalizarAulas(json: unknown): Resultado<AulaLida> {
+  const itens: AulaLida[] = [];
+  let descartados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = id(o);
+    const nome = texto(pegar(o, ["Descricao", "Nome", "NomeAtividade", "Atividade.Descricao", "Atividade.Nome", "Modalidade.Descricao", "Titulo"]));
+    const inicio = data(pegar(o, ["DataHoraInicio", "DataInicio", "Inicio", "Start", "DataHoraInicial"]));
+    const fim = data(pegar(o, ["DataHoraFim", "DataFim", "Fim", "End", "DataHoraFinal"]));
+    const ocupadas = numero(pegar(o, ["QtdeParticipantes", "QuantidadeParticipantes", "QtdeOcupada", "Ocupadas", "QtdeAgendados", "TotalParticipantes"]));
+    const vagas = numero(pegar(o, ["Capacidade", "QtdeVagas", "Vagas", "Limite", "QtdeMaxima", "LimiteParticipantes"]));
+    if (!nextfitId || !nome || !inicio || !fim || ocupadas === null || vagas === null) { descartados++; continue; }
+    const professor = texto(pegar(o, ["Professor.Nome", "NomeProfessor", "Instrutor.Nome", "NomeInstrutor", "Professor"]));
+    itens.push({ nextfitId, nome, inicio, fim, ocupadas, vagas, professor });
+  }
+  return { itens, descartados };
+}
+
+export function normalizarMensalidades(json: unknown, agora = new Date()): Resultado<MensalidadeLida> {
+  const itens: MensalidadeLida[] = [];
+  let descartados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = id(o);
+    const clienteNome = texto(pegar(o, ["Cliente.Nome", "NomeCliente", "Pessoa.Nome", "ClienteNome", "Sacado"]));
+    const vencimento = data(pegar(o, ["DataVencimento", "Vencimento"]));
+    const valorCentavos = centavos(pegar(o, ["Valor", "ValorTotal", "ValorParcela"]));
+    if (!nextfitId || !clienteNome || !vencimento || valorCentavos === null) { descartados++; continue; }
+    const recebidoCentavos = centavos(pegar(o, ["ValorRecebido", "ValorPago", "Recebido"])) ?? 0;
+    const recebidoEm = data(pegar(o, ["DataRecebimento", "DataPagamento", "Recebimento"]));
+    // A situação é calculada pelos valores, não pelo código interno do Next Fit.
+    const situacao = recebidoCentavos >= valorCentavos && valorCentavos > 0 ? "recebido" : vencimento.getTime() < inicioDoDia(agora).getTime() ? "atrasado" : "em_aberto";
+    itens.push({ nextfitId, clienteNome, descricao: texto(pegar(o, ["Descricao", "Historico"])), vencimento, valorCentavos, recebidoCentavos, recebidoEm, situacao });
+  }
+  return { itens, descartados };
+}
+
+export function normalizarEstoque(json: unknown): Resultado<ProdutoLido> {
+  const itens: ProdutoLido[] = [];
+  let descartados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = id(o);
+    const descricao = texto(pegar(o, ["Descricao", "Nome"]));
+    const quantidade = numero(pegar(o, ["QuantidadeEstoque", "QtdeEstoque", "Estoque", "SaldoEstoque", "Quantidade", "Qtde"]));
+    if (!nextfitId || !descricao || quantidade === null) { descartados++; continue; }
+    itens.push({ nextfitId, descricao, quantidade: Math.round(quantidade), precoCentavos: centavos(pegar(o, ["Preco", "PrecoVenda", "Valor", "ValorVenda"])) });
+  }
+  return { itens, descartados };
+}
+
+/** Meia-noite de hoje no horário da Arena. */
+export function inicioDoDia(agora: Date): Date {
+  const local = new Date(agora.getTime() - 3 * 3600_000);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + 3 * 3600_000);
+}
+
+/** Descreve só a forma do JSON (chaves e tipos), sem valores: seguro para logs. */
+export function forma(v: unknown, prof = 0): unknown {
+  if (Array.isArray(v)) return v.length ? [forma(v[0], prof + 1)] : [];
+  if (v && typeof v === "object" && prof < 4) return Object.fromEntries(Object.entries(v as Obj).map(([k, x]) => [k, forma(x, prof + 1)]));
+  return v === null ? "null" : typeof v;
+}

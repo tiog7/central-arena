@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { data, extrairLista, forma, inicioDoDia, normalizarAulas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+
+// Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
+describe("leitura tolerante", () => {
+  it("acha a lista dentro de envelopes", () => {
+    expect(extrairLista([{ a: 1 }])).toHaveLength(1);
+    expect(extrairLista({ Content: [{ a: 1 }, { a: 2 }], Total: 2 })).toHaveLength(2);
+    expect(extrairLista({ resultado: { qualquer: [{ a: 1 }] } })).toEqual([]);
+    expect(extrairLista({ Itens: [{ a: 1 }] })).toHaveLength(1);
+    expect(extrairLista(null)).toEqual([]);
+  });
+
+  it("pega campos aninhados sem diferenciar maiúsculas", () => {
+    expect(pegar({ cliente: { NOME: "Ana" } }, ["Cliente.Nome"])).toBe("Ana");
+    expect(pegar({ x: "" , y: 2 }, ["X", "Y"])).toBe(2);
+  });
+
+  it("entende números em reais", () => {
+    expect(numero("R$ 1.234,56")).toBe(1234.56);
+    expect(numero("120.5")).toBe(120.5);
+    expect(numero("abc")).toBeNull();
+  });
+
+  it("entende datas brasileiras e ISO no fuso da Arena", () => {
+    expect(data("14/12/2026 19:15")!.toISOString()).toBe("2026-12-14T22:15:00.000Z");
+    expect(data("2026-12-14T19:15:00")!.toISOString()).toBe("2026-12-14T22:15:00.000Z");
+    expect(data("2026-12-14T22:15:00Z")!.toISOString()).toBe("2026-12-14T22:15:00.000Z");
+    expect(data("2026-12-14")!.toISOString()).toBe("2026-12-14T03:00:00.000Z");
+    expect(data("ontem")).toBeNull();
+  });
+
+  it("calcula a meia-noite no horário da Arena", () => {
+    expect(inicioDoDia(new Date("2026-12-13T01:00:00Z")).toISOString()).toBe("2026-12-12T03:00:00.000Z");
+  });
+
+  it("descreve a forma sem valores", () => {
+    expect(forma({ Nome: "Ana", Itens: [{ Valor: 1 }] })).toEqual({ Nome: "string", Itens: [{ Valor: "number" }] });
+  });
+});
+
+describe("aulas", () => {
+  it("lê aulas e descarta registros incompletos", () => {
+    const r = normalizarAulas({ Content: [
+      { Id: 10, Descricao: "Hidroginástica", DataInicio: "2026-12-14T07:00:00", DataFim: "2026-12-14T07:50:00", QtdeParticipantes: 12, Capacidade: 40, Professor: { Nome: "Prof. Exemplo" } },
+      { Id: 11, Descricao: "Natação Infantil", DataInicio: "2026-12-14T09:00:00" },
+    ] });
+    expect(r.descartados).toBe(1);
+    expect(r.itens[0]).toMatchObject({ nextfitId: "10", nome: "Hidroginástica", ocupadas: 12, vagas: 40, professor: "Prof. Exemplo" });
+    expect(r.itens[0].inicio.toISOString()).toBe("2026-12-14T10:00:00.000Z");
+  });
+});
+
+describe("mensalidades", () => {
+  const agora = new Date("2026-12-13T15:00:00Z");
+  it("calcula a situação pelos valores e pela data", () => {
+    const r = normalizarMensalidades([
+      { Id: 1, Cliente: { Nome: "Aluno A" }, DataVencimento: "2026-12-01T00:00:00", Valor: 120, ValorRecebido: 120, DataRecebimento: "2026-12-02T10:00:00" },
+      { Id: 2, NomeCliente: "Aluno B", DataVencimento: "2026-12-05T00:00:00", Valor: 140.9, ValorRecebido: 0 },
+      { Id: 3, NomeCliente: "Aluno C", DataVencimento: "2026-12-13T00:00:00", Valor: 110 },
+      { Id: 4, NomeCliente: "Aluno D", DataVencimento: "2026-12-20T00:00:00", Valor: 110 },
+      { Id: 5, Valor: 1 },
+    ], agora);
+    expect(r.descartados).toBe(1);
+    expect(r.itens.map((m) => m.situacao)).toEqual(["recebido", "atrasado", "em_aberto", "em_aberto"]);
+    expect(r.itens[1].valorCentavos).toBe(14090);
+  });
+});
+
+describe("estoque", () => {
+  it("lê produtos", () => {
+    const r = normalizarEstoque({ Items: [{ Id: "p1", Descricao: "Touca de silicone", QuantidadeEstoque: 8, Preco: 30 }, { Id: "p2", Descricao: "Óculos" }] });
+    expect(r.itens).toEqual([{ nextfitId: "p1", descricao: "Touca de silicone", quantidade: 8, precoCentavos: 3000 }]);
+    expect(r.descartados).toBe(1);
+  });
+});

@@ -110,3 +110,61 @@ model PermissaoAgente {
   ativo             Boolean @default(true)
   atualizadoEm      DateTime @updatedAt
 }
+
+// ---------- Dados lidos do Next Fit (fase 2). Só o robô escreve aqui. ----------
+
+/// Uma aula na agenda (ocorrência de um horário). Alimenta a piscina ao vivo.
+model Aula {
+  id           String   @id @default(cuid())
+  nextfitId    String   @unique
+  nome         String
+  inicio       DateTime
+  fim          DateTime
+  ocupadas     Int
+  vagas        Int
+  professor    String?
+  atualizadoEm DateTime @updatedAt
+
+  @@index([inicio])
+}
+
+/// Conta a receber (mensalidade) lida do Next Fit.
+model Mensalidade {
+  id               String    @id @default(cuid())
+  nextfitId        String    @unique
+  clienteNome      String
+  descricao        String?
+  vencimento       DateTime
+  valorCentavos    Int
+  recebidoCentavos Int       @default(0)
+  recebidoEm       DateTime?
+  situacao         String    // recebido, em_aberto, atrasado, outro
+  atualizadoEm     DateTime  @updatedAt
+
+  @@index([vencimento])
+  @@index([situacao])
+}
+
+/// Produto do estoque lido do Next Fit. O mínimo é definido na Central.
+model Produto {
+  id            String   @id @default(cuid())
+  nextfitId     String   @unique
+  descricao     String
+  quantidade    Int
+  precoCentavos Int?
+  minimo        Int      @default(3)
+  atualizadoEm  DateTime @updatedAt
+}
+
+/// Registro de cada leitura do robô: base para alertas de "robô parado".
+model Leitura {
+  id       String    @id @default(cuid())
+  fonte    String    // aulas, mensalidades, estoque
+  inicio   DateTime  @default(now())
+  fim      DateTime?
+  ok       Boolean   @default(false)
+  itens    Int       @default(0)
+  erro     String?
+
+  @@index([fonte, inicio])
+}

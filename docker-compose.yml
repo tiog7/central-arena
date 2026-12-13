@@ -37,6 +37,17 @@ services:
       interval: 30s
       retries: 3
 
+  robo-nextfit:
+    build: { context: ., target: robo }
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://arena:${SENHA_BANCO}@banco:5432/arena
+    volumes:
+      - sessao_nextfit:/dados
+    depends_on:
+      api: { condition: service_started }
+
   web:
     build: { context: ., target: web }
     restart: always
@@ -46,4 +57,5 @@ services:
 
 volumes:
   dados_banco:
+  sessao_nextfit:
   dados_redis:

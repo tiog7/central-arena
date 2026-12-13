@@ -8,6 +8,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/db/package.json packages/db/
 COPY packages/db/prisma packages/db/prisma
 COPY packages/lei/package.json packages/lei/
+COPY workers/nextfit/package.json workers/nextfit/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @arena/db generate
@@ -17,6 +18,14 @@ ENV NODE_ENV=production
 EXPOSE 3001
 # Aplica migrações pendentes e o seed (idempotente) antes de subir.
 CMD ["sh", "-c", "pnpm --filter @arena/db migrate && pnpm --filter @arena/db seed && pnpm --filter @arena/api start"]
+
+# Robô do Next Fit: usa a imagem oficial do Playwright, que já traz o Chromium e suas dependências.
+FROM mcr.microsoft.com/playwright:v1.56.1-noble AS robo
+RUN corepack enable
+WORKDIR /app
+COPY --from=base /app /app
+ENV NODE_ENV=production NEXTFIT_PASTA_SESSAO=/dados/sessao-nextfit
+CMD ["pnpm", "--filter", "@arena/nextfit", "start"]
 
 FROM base AS web-build
 RUN pnpm --filter @arena/web build

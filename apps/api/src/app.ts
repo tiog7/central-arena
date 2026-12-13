@@ -201,5 +201,53 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     return prisma.diario.findMany({ orderBy: { criadoEm: "desc" }, take: limite, include: { usuario: { select: { nome: true } } } });
   });
 
+  // ---------- Dados lidos do Next Fit ----------
+  app.get("/nextfit/status", { preHandler: autenticar }, async () => {
+    const fontes = ["aulas", "mensalidades", "estoque"] as const;
+    const agora = Date.now();
+    return Promise.all(fontes.map(async (fonte) => {
+      const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });
+      const ultimaOk = await prisma.leitura.findFirst({ where: { fonte, ok: true }, orderBy: { inicio: "desc" } });
+      const minutosDesdeOk = ultimaOk?.fim ? Math.round((agora - ultimaOk.fim.getTime()) / 60000) : null;
+      const alerta = !ultimaOk ? "Aguardando a primeira leitura." : ultima && !ultima.ok ? `Última leitura falhou: ${ultima.erro ?? "erro desconhecido"}` : minutosDesdeOk !== null && minutosDesdeOk > 40 ? `Sem leitura há ${minutosDesdeOk} minutos.` : null;
+      return { fonte, ultimaLeituraOk: ultimaOk?.fim ?? null, minutosDesdeOk, itens: ultimaOk?.itens ?? 0, alerta };
+    }));
+  });
+
+  app.get("/dados/mensalidades", { preHandler: autenticar }, async () => {
+    const lista = await prisma.mensalidade.findMany({ orderBy: { vencimento: "asc" } });
+    const daqui7 = Date.now() + 7 * 86400_000;
+    const soma = (xs: typeof lista) => xs.reduce((s, m) => s + m.valorCentavos, 0);
+    const atrasadas = lista.filter((m) => m.situacao === "atrasado");
+    const aVencer = lista.filter((m) => m.situacao === "em_aberto" && m.vencimento.getTime() <= daqui7);
+    const recebidas = lista.filter((m) => m.situacao === "recebido");
+    return {
+      resumo: { recebidas: recebidas.length, recebidoCentavos: recebidas.reduce((s, m) => s + m.recebidoCentavos, 0), aVencer7Dias: aVencer.length, aVencerCentavos: soma(aVencer), atrasadas: atrasadas.length, atrasadoCentavos: soma(atrasadas) },
+      atrasadas: atrasadas.map((m) => ({ ...m, diasAtraso: Math.floor((Date.now() - m.vencimento.getTime()) / 86400_000) })),
+      aVencer,
+    };
+  });
+
+  app.get("/dados/estoque", { preHandler: autenticar }, async () => {
+    const lista = await prisma.produto.findMany({ orderBy: { descricao: "asc" } });
+    return lista.map((p) => ({ ...p, abaixoDoMinimo: p.quantidade < p.minimo }));
+  });
+
+  app.patch("/dados/estoque/:id/minimo", { preHandler: autenticar }, async (req) => {
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const { minimo } = z.object({ minimo: z.number().int().min(0).max(10000) }).parse(req.body);
+    const p = await prisma.produto.update({ where: { id }, data: { minimo } });
+    await registrar(req, `definiu estoque mínimo de ${p.descricao} em ${minimo}`);
+    return p;
+  });
+
+  app.get("/dados/aulas", { preHandler: autenticar }, async (req) => {
+    const { dia } = z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).parse(req.query);
+    const base = dia ?? new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const inicio = new Date(`${base}T00:00:00-03:00`);
+    const fim = new Date(inicio.getTime() + 86400_000);
+    return prisma.aula.findMany({ where: { inicio: { gte: inicio, lt: fim } }, orderBy: { inicio: "asc" } });
+  });
+
   return app;
 }

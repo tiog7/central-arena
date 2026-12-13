@@ -1,0 +1,88 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { BrowserContext } from "playwright";
+import { Coletor } from "../src/coletor";
+import type { Rota } from "../src/config";
+
+/**
+ * Simula o Next Fit dentro do navegador do teste: nenhuma conexão real é feita.
+ * A tela de lista pede a página 1 da API, tem um botão "Próxima página" e tenta um POST (que deve ser bloqueado).
+ */
+const ROTA: Rota = { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/Produto\/Listar/, maxPaginas: 5 };
+
+function simularNextFit(estado: { logado: boolean; posts: number; paginasServidas: number[] }) {
+  return async (ctx: BrowserContext) => {
+    // Qualquer endereço não simulado é bloqueado: o teste nunca sai para a internet.
+    await ctx.route("**/*", (route) => route.abort());
+    await ctx.route(/app\.nextfit\.com\.br/, async (route) => {
+      const url = new URL(route.request().url());
+      if (route.request().method() === "POST" && url.pathname === "/login") { estado.logado = true; return route.fulfill({ contentType: "text/html; charset=utf-8", body: "<p>Início</p>" }); }
+      if (!estado.logado) {
+        return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<form method="post" action="/login"><input type="email" name="email"><input type="password" name="senha"><button>Entrar</button></form>` });
+      }
+      if (url.pathname === "/produtos") {
+        return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><body>
+          <button id="prox" aria-label="Próxima página">></button>
+          <script>
+            let p = 1;
+            const carregar = () => fetch('https://api.nextfit.com.br/api/Produto/Listar?page=' + p).then(r => r.json()).then(j => { if (!j.temMais) document.getElementById('prox').disabled = true; });
+            carregar();
+            fetch('https://api.nextfit.com.br/api/Produto/Excluir', { method: 'POST' }).catch(() => {});
+            document.getElementById('prox').onclick = () => { p++; carregar(); };
+          </script></body>` });
+      }
+      return route.fulfill({ contentType: "text/html; charset=utf-8", body: "<p>Início</p>" });
+    });
+    await ctx.route(/api\.nextfit\.com\.br/, async (route) => {
+      const req = route.request();
+      if (req.method() !== "GET") { estado.posts++; return route.fulfill({ status: 200, body: "{}" }); }
+      const p = Number(new URL(req.url()).searchParams.get("page"));
+      estado.paginasServidas.push(p);
+      return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ Content: [{ Id: `p${p}`, Descricao: `Produto ${p}`, QuantidadeEstoque: p }], temMais: p < 3 }) });
+    });
+  };
+}
+
+let pasta = "";
+afterEach(async () => { if (pasta) await rm(pasta, { recursive: true, force: true }); });
+
+describe("coletor (Next Fit simulado)", () => {
+  it("entra quando a sessão expirou, segue a paginação e bloqueia tudo que não é consulta", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    const estado = { logado: false, posts: 0, paginasServidas: [] as number[] };
+    const c = new Coletor({ pastaSessao: pasta, usuario: "robo@exemplo.com", senha: "senha-exemplo", preparar: simularNextFit(estado), log: () => {} });
+    try {
+      const respostas = await c.ler(ROTA);
+      expect(estado.logado).toBe(true);
+      expect(estado.paginasServidas).toEqual([1, 2, 3]);
+      expect(respostas).toHaveLength(3);
+      expect(estado.posts).toBe(0);
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("avisa quando a tela não traz os dados esperados", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    const estado = { logado: true, posts: 0, paginasServidas: [] as number[] };
+    const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
+    try {
+      await expect(c.ler({ ...ROTA, pagina: "/outra-tela" })).rejects.toThrow("não carregou os dados esperados");
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("explica quando a sessão expirou e não há senha configurada", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    const estado = { logado: false, posts: 0, paginasServidas: [] as number[] };
+    const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
+    try {
+      await expect(c.ler(ROTA)).rejects.toThrow("NEXTFIT_USUARIO");
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+});
