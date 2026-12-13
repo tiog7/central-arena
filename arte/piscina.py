@@ -19,7 +19,8 @@ K = int(args[1]) if len(args) > 1 else 4
 AMOSTRAS = int(os.environ.get("AMOSTRAS", "96"))
 os.makedirs(SAIDA, exist_ok=True)
 random.seed(11)
-NOITE = False
+# PERIODO=noite: a mesma cena com as luzes da noite (como a maquete do mapa)
+NOITE = os.environ.get("PERIODO", "dia") == "noite"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cena = bpy.context.scene
@@ -95,7 +96,7 @@ caixa(-0.02, P0 - 0.08, 0, 0.03, P0, 2.68, mat("batente", "#dfe3e7", 0.5), "bate
 caixa(-0.02, P1, 0, 0.03, P1 + 0.08, 2.68, mat("batente", "#dfe3e7", 0.5), "batente")
 caixa(-0.02, P0 - 0.08, 2.6, 0.03, P1 + 0.08, 2.68, mat("batente", "#dfe3e7", 0.5), "batente")
 # painel luminoso de LED com o logo da Arena
-painel_logo("x", 7.6, 0.0, 3.6, r=1.1, forca=2.2)
+painel_logo("x", 7.6, 0.0, 3.6, r=1.1, forca=3.6 if NOITE else 2.2)
 # relógio de parede (os ponteiros são desenhados pelo app)
 bm = bmesh.new()
 bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.5, radius2=0.5, depth=0.06)
@@ -187,15 +188,29 @@ frente += bandeirolas(0.1, 7.5, FX - 0.5, 7.5, ALT_TRELICA - 1.2, 40)
 mundo = bpy.data.worlds.new("ceu")
 cena.world = mundo
 mundo.use_nodes = True
-mundo.node_tree.nodes["Background"].inputs["Color"].default_value = cor("#e4eefb")
-mundo.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.75
+mundo.node_tree.nodes["Background"].inputs["Color"].default_value = cor("#0e1a33") if NOITE else cor("#e4eefb")
+mundo.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.25 if NOITE else 0.75
 sd = bpy.data.lights.new("sol", "SUN")
-sd.energy = 4.2
+sd.energy = 0.6 if NOITE else 4.2
 sd.angle = math.radians(5)
-sd.color = (1.0, 0.92, 0.8)
+sd.color = (0.65, 0.72, 1.0) if NOITE else (1.0, 0.92, 0.8)
 sol = bpy.data.objects.new("sol", sd)
 sol.rotation_euler = (math.radians(50), math.radians(8), math.radians(215))
 COLE.objects.link(sol)
+if NOITE:
+    # refletores sob a treliça e luz subaquática, como a maquete à noite
+    for xi in range(3):
+        d = bpy.data.lights.new("refletor", "AREA")
+        d.energy, d.size, d.color = 420, 3.0, (1.0, 0.88, 0.7)
+        o = bpy.data.objects.new("refletor", d)
+        o.location = Vector(W(POOL["x0"] + 2.7 + xi * 5.3, (POOL["y0"] + POOL["y1"]) / 2, ALT_TRELICA - 0.3))
+        COLE.objects.link(o)
+    for i in range(6):
+        d = bpy.data.lights.new("sub", "POINT")
+        d.energy, d.color = 90, (0.5, 0.9, 1.0)
+        o = bpy.data.objects.new("sub", d)
+        o.location = Vector(W(POOL["x0"] + 1.3 + i * 2.7, (POOL["y0"] + POOL["y1"]) / 2, -PROF + 0.3))
+        COLE.objects.link(o)
 
 # ---------- Câmera na projeção do canvas da piscina ----------
 cam_d = bpy.data.cameras.new("cam")
@@ -222,6 +237,7 @@ try:
     cena.view_settings.look = "AgX - Medium High Contrast"
 except Exception:
     pass
+cena.view_settings.exposure = 0.35 if NOITE else 0.0
 cena.render.image_settings.file_format = "PNG"
 bpy.context.view_layer.update()
 

@@ -123,12 +123,13 @@ Para que serve cada ferramenta ligada à conta do Claude e como usar. Em nenhuma
 - Para quê: a maquete da Arena, a Piscina ao vivo, os agentes, os retratos e os objetos das telas vazias são feitos por script no Blender (pasta `arte/`). O app só mostra imagens prontas (WebP), sem 3D no navegador.
 - A piscina e a maquete seguem as fotos do local: piscina comprida sem raias, piso de pedra, capa térmica, alambrado verde, poltronas de bambu, pilares e treliças azul-claros, bandeirolas e o painel de LED com o logo (a imagem `apps/web/public/logo.jpg`, sem redesenhar).
 - Refazer a arte: `node arte/gerar.mjs` (precisa do Blender 5.3 e do sharp em `C:\CentralArena\ferramentas\arte`). Leva uns 15 minutos e salva em `apps/web/public/arte`. Para refazer só uma parte: `$env:SO="piscina"; node arte/gerar.mjs` (partes: maquete, agentes, retratos, objetos, piscina).
+- O mapa e a Piscina ao vivo saem da mesma cena e são refeitos juntos: a Piscina ao vivo é a mesma Arena recortada só na piscina, de dia e de noite como o mapa.
 - Os agentes se mexem num loop curto (4 quadros). A animação só carrega depois que a tela abriu e não aparece com "reduzir movimento" ligado no celular ou no computador.
 
 **Meshy (arte 3D)**
 - Você gera as peças no site do Meshy e baixa em **Downloads**; eu copio para `C:\CentralArena\meshy\` e uso no Blender. O movimento (esqueleto e animação) é feito de graça no Blender, sem gastar créditos com Rig ou Animate.
-- Já usado: o **professor** (`staff-male.glb`), que virou a base dos 8 agentes, cada um com a cor da função.
-- Na fila (quando chegarem): alunos genéricos para a piscina (adulto no crawl, hidroginástica, criança com prancha, bebê com boia) e os outros ambientes (recepção, vestiário, almoxarifado, escritório, sala da equipe, estúdio). O que não vier continua com a arte feita no Blender.
+- Já usado: o **professor** (`staff-male.glb`), que virou a base dos 8 agentes, cada um com a cor da função, e as **6 salas** (recepção, vestiário, almoxarifado, escritório/financeiro, sala da equipe e estúdio), que mobíliam a maquete do mapa. Ficam em `C:\CentralArena\meshy\lote-1`.
+- Na fila (quando chegarem): alunos genéricos para a piscina (adulto no crawl, hidroginástica, criança com prancha, bebê com boia). Enquanto não vierem, continuam as figuras atuais.
 - Licença: os modelos do plano grátis do Meshy são CC BY 4.0. Crédito: "Modelos 3D gerados com Meshy (meshy.ai), licença CC BY 4.0". Os arquivos GLB não vão para o GitHub, só as imagens prontas.
 
 **Gmail**

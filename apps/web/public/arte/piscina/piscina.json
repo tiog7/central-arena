@@ -33,5 +33,9 @@
    "h": 79,
    "chave": 23.35
   }
+ ],
+ "periodos": [
+  "dia",
+  "noite"
  ]
 }

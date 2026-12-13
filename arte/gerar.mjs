@@ -73,26 +73,39 @@ if (so.includes("objetos")) {
   }
 }
 if (so.includes("piscina")) {
-  // Piscina ao vivo: fundo, quadros da água (recorte do tanque) e colunas (recortes com profundidade)
-  const P = join(TMP, "piscina");
+  // Piscina ao vivo: a mesma Arena do mapa, recortada na piscina, de dia e de noite (como a maquete).
+  // Fundo, quadros da água (recorte do tanque), colunas (recortes com profundidade) e a camada da frente.
   mkdirSync(join(DEST, "piscina"), { recursive: true });
-  execFileSync(BLENDER, ["-b", "-P", "arte/piscina.py", "--", P, "4"], { stdio: "inherit" });
-  const info = JSON.parse((await import("node:fs")).readFileSync(join(P, "piscina.json"), "utf8"));
-  const K = info.escala;
-  await sharp(join(P, "piscina-quadro0.png")).webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", "fundo.webp"));
-  const [ax0, ay0, ax1, ay1] = info.agua;
-  for (let q = 0; q < info.quadros; q++) {
-    await sharp(join(P, `piscina-quadro${q}.png`)).extract({ left: ax0 * K, top: ay0 * K, width: (ax1 - ax0) * K, height: (ay1 - ay0) * K })
-      .webp({ quality: 76, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `agua${q}.webp`));
+  const fs = await import("node:fs");
+  let json;
+  for (const periodo of ["dia", "noite"]) {
+    const suf = periodo === "dia" ? "" : "-noite";
+    const P = join(TMP, `piscina${suf}`);
+    execFileSync(BLENDER, ["-b", "-P", "arte/piscina.py", "--", P, "4"], { stdio: "inherit", env: { ...process.env, PERIODO: periodo } });
+    const info = JSON.parse(fs.readFileSync(join(P, "piscina.json"), "utf8"));
+    const K = info.escala;
+    await sharp(join(P, "piscina-quadro0.png")).webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `fundo${suf}.webp`));
+    const [ax0, ay0, ax1, ay1] = info.agua;
+    for (let q = 0; q < info.quadros; q++) {
+      await sharp(join(P, `piscina-quadro${q}.png`)).extract({ left: ax0 * K, top: ay0 * K, width: (ax1 - ax0) * K, height: (ay1 - ay0) * K })
+        .webp({ quality: 76, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `agua${q}${suf}.webp`));
+    }
+    await sharp(join(P, "piscina-frente.png")).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `frente${suf}.webp`));
+    const colunas = [];
+    for (const [i, c] of info.colunas.entries()) {
+      const [x0, y0, x1, y1] = c.caixa;
+      await sharp(join(P, "piscina-colunas.png")).extract({ left: x0 * K, top: Math.max(0, y0) * K, width: (x1 - x0) * K, height: (y1 - Math.max(0, y0)) * K })
+        .webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `coluna${i}${suf}.webp`));
+      colunas.push({ src: `/arte/piscina/coluna${i}.webp`, dx: x0, dy: Math.max(0, y0), w: x1 - x0, h: y1 - Math.max(0, y0), chave: c.x + c.y });
+    }
+    // cópias em 2x para o celular: o navegador só decodifica, sem redimensionar
+    for (const n of ["fundo", "frente", ...Array.from({ length: info.quadros }, (_, q) => `agua${q}`)]) {
+      const arq = join(DEST, "piscina", `${n}${suf}.webp`);
+      const m = await sharp(arq).metadata();
+      await sharp(arq).resize(Math.round(m.width / 2), Math.round(m.height / 2), { kernel: "lanczos3" }).webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `${n}-2x${suf}.webp`));
+    }
+    json ??= { escala: K, agua: { x: ax0, y: ay0, w: ax1 - ax0, h: ay1 - ay0 }, quadros: info.quadros, frente: "/arte/piscina/frente.webp", colunas, periodos: ["dia", "noite"] };
   }
-  await sharp(join(P, "piscina-frente.png")).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", "frente.webp"));
-  const colunas = [];
-  for (const [i, c] of info.colunas.entries()) {
-    const [x0, y0, x1, y1] = c.caixa;
-    await sharp(join(P, "piscina-colunas.png")).extract({ left: x0 * K, top: Math.max(0, y0) * K, width: (x1 - x0) * K, height: (y1 - Math.max(0, y0)) * K })
-      .webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(join(DEST, "piscina", `coluna${i}.webp`));
-    colunas.push({ src: `/arte/piscina/coluna${i}.webp`, dx: x0, dy: Math.max(0, y0), w: x1 - x0, h: y1 - Math.max(0, y0), chave: c.x + c.y });
-  }
-  (await import("node:fs")).writeFileSync(join(DEST, "piscina", "piscina.json"), JSON.stringify({ escala: K, agua: { x: ax0, y: ay0, w: ax1 - ax0, h: ay1 - ay0 }, quadros: info.quadros, frente: "/arte/piscina/frente.webp", colunas }, null, 1));
+  fs.writeFileSync(join(DEST, "piscina", "piscina.json"), JSON.stringify(json, null, 1));
 }
 console.log("arte pronta em", DEST);

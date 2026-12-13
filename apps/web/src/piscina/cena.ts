@@ -12,7 +12,7 @@
 import { Atlas, aparenciaDe, direcao, type Aparencia, type Dir, type Pose } from "./sprites";
 import { desenharCeu, desenharCeuLiso, montarCenario, montarLuz, periodoDe, type Cenario, type Periodo, type Prop } from "./cenario";
 import { BORDA_FRENTE_Y, CORREDOR_FRENTE_Y, CORREDOR_X, FUNDO, H, LARG_RAIA, POOL, PORTA, RAIAS, W, iso } from "./geo";
-import { ctx2d, hash } from "./pixel";
+import { ctx2d, hash, novaTela } from "./pixel";
 
 export { W, H, POOL, iso };
 
@@ -135,7 +135,10 @@ export function separarRotulos<T extends { x: number; y: number; w: number; h: n
 }
 
 /** Arte 3D da piscina (arte/piscina.py): fundo, quadros da água e colunas, em K vezes a resolução do canvas. */
-export interface Arte3D { k: number; fundo: CanvasImageSource; agua: CanvasImageSource[]; aguaBox: { x: number; y: number; w: number; h: number }; colunas: Prop[]; frente?: CanvasImageSource }
+/** Imagens de um período (dia ou noite), já no tamanho em que vão ser desenhadas. */
+export interface ConjuntoArte { fundo: CanvasImageSource; agua: CanvasImageSource[]; frente?: CanvasImageSource; colunas: CanvasImageSource[] }
+/** Arte 3D da piscina: o mesmo salão da maquete do mapa, de dia e de noite (a noite pode chegar depois). */
+export interface Arte3D { k: number; aguaBox: { x: number; y: number; w: number; h: number }; colunas: Prop[]; dia?: ConjuntoArte; noite?: ConjuntoArte }
 
 export class Cena {
   private ctx: CanvasRenderingContext2D;
@@ -179,6 +182,8 @@ export class Cena {
 
   constructor(tela: HTMLCanvasElement, rotulos: HTMLCanvasElement | null, cenario?: Cenario, arte?: Arte3D) {
     this.arte = arte ?? null;
+    // com a arte 3D, a resolução segue a tela (no celular fica 2x, não 4x) e as imagens já vão no tamanho certo:
+    // cada quadro só copia pixels, sem redimensionar (é o que deixa a página leve).
     this.k = arte?.k ?? 1;
     tela.width = W * this.k;
     tela.height = H * this.k;
@@ -231,7 +236,29 @@ export class Cena {
 
   private ceu() {
     let c = this.ceus.get(this.periodo);
-    if (!c) { c = this.arte ? desenharCeuLiso(this.periodo) : desenharCeu(this.periodo); this.ceus.set(this.periodo, c); }
+    if (!c) {
+      c = this.arte ? this.fundoComLuz() : desenharCeu(this.periodo);
+      // sem a noite ainda baixada, não guarda: quando ela chegar, o fundo certo aparece
+      if (!this.arte || this.periodo !== "noite" || this.arte.noite) this.ceus.set(this.periodo, c);
+    }
+    return c;
+  }
+  /** Céu liso + fundo 3D + luz do período (multiplica e soma), na resolução da tela, feito uma vez por período. */
+  /** As imagens do período: à noite as da noite, de dia as do dia (a que tiver chegado, se faltar uma). */
+  private conjunto(): ConjuntoArte {
+    const a = this.arte!;
+    const c = (this.periodo === "noite" ? a.noite ?? a.dia : a.dia ?? a.noite)!;
+    for (let i = 0; i < a.colunas.length; i++) if (c.colunas[i]) a.colunas[i].img = c.colunas[i];
+    return c;
+  }
+  /** Céu liso + fundo 3D do período (dia ou noite, como a maquete do mapa), feito uma vez. */
+  private fundoComLuz() {
+    const k = this.k, conj = this.conjunto();
+    const c = novaTela(W * k, H * k);
+    const x = ctx2d(c, false);
+    x.imageSmoothingEnabled = true;
+    x.drawImage(desenharCeuLiso(this.periodo), 0, 0, W * k, H * k);
+    x.drawImage(conj.fundo, 0, 0);
     return c;
   }
   private luz() {
@@ -541,19 +568,19 @@ export class Cena {
     const cen = this.cen;
     const t = this.t;
     const k = this.k, arte = this.arte;
-    c.setTransform(k, 0, 0, k, 0, 0);
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
-    c.drawImage(this.ceu(), 0, 0);
-
+    if (!arte) { c.setTransform(k, 0, 0, k, 0, 0); c.drawImage(this.ceu(), 0, 0); }
     if (arte) {
-      // arte 3D: fundo pronto e a água trocando devagar entre os quadros
-      c.imageSmoothingEnabled = true;
-      c.drawImage(arte.fundo, 0, 0, W, H);
-      const n = arte.agua.length, f = this.reduzir ? 0 : t * 0.6, i = Math.floor(f) % n, a = f - Math.floor(f);
+      // arte 3D: céu, fundo e a luz do período já juntos numa imagem; a água troca devagar entre os quadros
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(this.ceu(), 0, 0);
+      const agua = this.conjunto().agua;
+      const n = agua.length, f = this.reduzir ? 0 : t * 0.6, i = Math.floor(f) % n, a = f - Math.floor(f);
       const ab = arte.aguaBox;
-      c.drawImage(arte.agua[i], ab.x, ab.y, ab.w, ab.h);
-      if (a > 0) { c.globalAlpha = a; c.drawImage(arte.agua[(i + 1) % n], ab.x, ab.y, ab.w, ab.h); c.globalAlpha = 1; }
+      c.drawImage(agua[i], Math.round(ab.x * k), Math.round(ab.y * k));
+      if (a > 0) { c.globalAlpha = a; c.drawImage(agua[(i + 1) % n], Math.round(ab.x * k), Math.round(ab.y * k)); c.globalAlpha = 1; }
+      c.setTransform(k, 0, 0, k, 0, 0);
       c.imageSmoothingEnabled = false;
       this.desenharPorta(c);
       this.desenharRelogio(c);
@@ -586,12 +613,11 @@ export class Cena {
 
     this.desenharParticulas(c);
     if (!arte) c.drawImage(cen.frente, 0, 0);
-    else if (arte.frente) { c.imageSmoothingEnabled = true; c.drawImage(arte.frente, 0, 0, W, H); c.imageSmoothingEnabled = false; }
+    else { const fr = this.conjunto().frente; if (fr) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fr, 0, 0); c.setTransform(k, 0, 0, k, 0, 0); } }
 
     const luz = this.luz();
-    c.imageSmoothingEnabled = !!arte;
-    if (luz.multiplicar) { c.globalCompositeOperation = "multiply"; c.drawImage(luz.multiplicar, 0, 0); }
-    if (luz.somar) { c.globalCompositeOperation = "lighter"; c.drawImage(luz.somar, 0, 0); }
+    if (!arte && luz.multiplicar) { c.globalCompositeOperation = "multiply"; c.drawImage(luz.multiplicar, 0, 0); }
+    if (!arte && luz.somar) { c.globalCompositeOperation = "lighter"; c.drawImage(luz.somar, 0, 0); }
     c.globalCompositeOperation = "source-over";
     c.imageSmoothingEnabled = false;
     this.desenharRotulos();

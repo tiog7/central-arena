@@ -118,7 +118,8 @@ function plano(w: number, h: number, pintar: (x: CanvasRenderingContext2D) => vo
 }
 
 /** Monta o cenário em passos, para não travar a página (veja montarCenarioAosPoucos). */
-export function* passosCenario(): Generator<undefined, Cenario, undefined> {
+/** leve = só o que a arte 3D ainda usa (portas, assentos, relógio); pula a água em pixel, que a arte já traz. */
+export function* passosCenario(leve = false): Generator<undefined, Cenario, undefined> {
   const fundo = novaTela(W, H);
   const f = ctx2d(fundo);
 
@@ -335,7 +336,9 @@ export function* passosCenario(): Generator<undefined, Cenario, undefined> {
   const NC = 10;
   const caus = Array.from({ length: NC }, () => ab.createImageData(aguaBox.w, aguaBox.h));
   const rasa = [0x56, 0xbd, 0xf0], funda = [0x2b, 0x8f, 0xd6], faixa = [0x1f, 0x62, 0xa8];
-  for (let y = 0; y < aguaBox.h; y++) for (let x = 0; x < aguaBox.w; x++) {
+  for (let y = 0; y < (leve ? 0 : aguaBox.h); y++) {
+    if (y % 6 === 5) yield; // em fatias, para a página não travar
+    for (let x = 0; x < aguaBox.w; x++) {
     const p = piso(aguaBox.x + x + 0.5, aguaBox.y + y + 0.5 - FUNDO);
     if (p.x < POOL.x0 || p.x >= POOL.x1 || p.y < POOL.y0 || p.y >= POOL.y1) continue;
     const i = (y * aguaBox.w + x) * 4;
@@ -359,6 +362,7 @@ export function* passosCenario(): Generator<undefined, Cenario, undefined> {
       const v = Math.sin(p.x * 4.6 + fase) + Math.sin(p.y * 5.3 - fase) + 0.8 * Math.sin((p.x * 0.8 + p.y) * 3.4 + 2 * fase);
       const a = Math.abs(v) < 0.16 ? 120 : Math.abs(v) < 0.3 ? 45 : 0;
       if (a) { const cd = caus[q].data; cd[i] = 225; cd[i + 1] = 247; cd[i + 2] = 255; cd[i + 3] = a; }
+    }
     }
   }
   ab.putImageData(ai, 0, 0);
@@ -535,8 +539,8 @@ export function montarCenario(): Cenario {
 }
 
 /** Monta o cenário em fatias curtas, devolvendo a vez ao navegador entre elas. */
-export async function montarCenarioAosPoucos(fatiaMs = 25): Promise<Cenario> {
-  const g = passosCenario();
+export async function montarCenarioAosPoucos(fatiaMs = 25, leve = false): Promise<Cenario> {
+  const g = passosCenario(leve);
   let inicio = performance.now();
   let r = g.next();
   while (!r.done) {

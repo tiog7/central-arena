@@ -31,3 +31,13 @@
 - As fotos de referência têm alunos: ficam só na conversa, nunca no repositório nem em prints públicos (regra 9).
 - Na Piscina ao vivo, treliças e bandeirolas viram uma camada da frente (passam por cima das pessoas) e os pilares entram na ordem de profundidade. As raias continuam existindo para os nadadores, só não aparecem.
 - A aba do Meshy fica com o Fabiano. Quando os GLBs chegarem em Downloads, eu importo (professor como base dos 8 agentes) e registro o crédito CC BY 4.0.
+
+## Etapa E (13/12/2026, noite): design com o material do Meshy
+- Material usado: a pasta ARENA do Fabiano (lido e copiado para `C:\CentralArena\meshy\lote-1\`, nada apagado lá). As planilhas de chamada da pasta têm dados de alunos e não foram copiadas nem usadas.
+- Salão da piscina: das três versões do Meshy (arena-diorama, v2, v3) a v3 é a mais nova e completa, mas tem telhados grandes por cima da piscina e outra medida de tanque. Fica a piscina do Blender (já igual ao local real, com o logo original no LED) e entram dela as ideias da v3: piso de pedra em toda a Arena, pilares e treliças azul-claros, bandeirolas.
+- Salas: recepção, vestiário, almoxarifado, escritório (financeiro), sala da equipe e estúdio do Meshy (cada uma só tem uma versão). Entram na maquete os móveis e objetos de cada uma, girados e na escala de cada sala; piso, paredes e faixas são os da maquete, para o mapa ficar com as mesmas paredes baixas e sem esconder as salas de trás. O que fica pendurado numa parede que no mapa é mureta sai junto.
+- Recepção: o balcão, o computador e as catracas são os do Meshy; o painel com o logo original (imagem do repositório), o sofá, as plantas e o tapete continuam.
+- Sem professora (lembrete do Fabiano, 20h51): os 8 agentes seguem com o professor aprovado.
+- Mapa e Piscina ao vivo iguais (pedido do Fabiano, 21h01): a Piscina ao vivo sai do mesmo script e dos mesmos blocos da maquete (materiais, peças, logo), recortada só na piscina, em dia e noite como o mapa. `node arte/gerar.mjs` gera os dois juntos sempre.
+- A luz da Piscina ao vivo agora vem pronta do Blender (imagens de dia e de noite) em vez de misturar cores no navegador: fica igual ao mapa e o celular não trava.
+- GLBs do Meshy ficam fora do GitHub (pesados e com licença própria); os scripts procuram em `C:\CentralArena\meshy\lote-1` (ou `$env:MESHY_DIR`). Sem eles, a maquete sai só com as peças do Blender (`$env:SEM_MESHY="1"`).

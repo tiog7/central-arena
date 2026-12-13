@@ -1,5 +1,16 @@
 # Progresso (ler primeiro ao voltar)
 
+## Etapa E: design com o material do Meshy (13/12/2026, desde 20h50)
+Pedido do Fabiano: usar o melhor e mais novo do Meshy (pasta ARENA), seguir no Blender e não perder o sentido da Central (organizar a Arena e entender a empresa). Só design.
+
+### Lembretes do Fabiano
+- 20h51: não precisa de professora (os 8 agentes saem só do professor aprovado).
+- 21h01: atualizar tudo junto. O mapa da Arena e a Piscina ao vivo usam a mesma cena do Blender e a mesma arte e ficam iguais; a Piscina ao vivo mostra só a piscina (mesma luz, materiais, logo, dia e noite).
+
+### Feito
+- Maquete do mapa com as 6 salas do Meshy (recepção, vestiário, almoxarifado, financeiro, equipe, estúdio) e piso de pedra em toda a Arena; dia e noite renderizados.
+- Piscina ao vivo: dia e noite feitos no Blender (mesma regra do mapa: noite das 18h36 às 6h); cópias em 2x para o celular; a luz não é mais misturada no navegador; a água em pixel não é mais montada quando a arte 3D está ligada.
+
 ## Etapa D: Arena realista e hub atual (13/12/2026, desde 19h06)
 Prompt: `prompts/arena-realista.md` e `prompts/etapa-d-arena-realista.md`.
 

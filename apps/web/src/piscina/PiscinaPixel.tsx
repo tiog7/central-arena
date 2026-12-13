@@ -1,24 +1,59 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Cena, H, POOL, W, horaCurta, iso, type DadosCena, type InfoPessoa } from "./cena";
 import { Icone } from "../visual/Icone";
-import { montarCenarioAosPoucos, type Cenario } from "./cenario";
-import type { Arte3D } from "./cena";
+import { montarCenarioAosPoucos, periodoDe, type Cenario } from "./cenario";
+import type { Arte3D, ConjuntoArte } from "./cena";
 import { lerEstiloMapa } from "../mapa/estiloMapa";
 
 const imagem = (src: string) => new Promise<HTMLImageElement>((ok, falha) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = falha; i.src = src; });
 
 /** Carrega a arte 3D da piscina (se o estilo for a maquete). Sem ela, fica a pixel art. */
-async function carregarArte(): Promise<Arte3D | undefined> {
+/** Baixa e decodifica a imagem fora da linha principal (createImageBitmap). */
+async function bitmap(src: string): Promise<CanvasImageSource> {
+  if (typeof createImageBitmap !== "function") return imagem(src);
+  return createImageBitmap(await (await fetch(src)).blob());
+}
+
+/** Hora de agora em São Paulo (ou a hora fixa do modo de teste, ?debug=1&hora=20). */
+function horaAgora(): number {
+  const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
+  if (q.has("debug") && q.get("hora")) return Number(q.get("hora"));
+  const [h, m] = horaCurta(new Date().toISOString()).split(":").map(Number);
+  return h + (m || 0) / 60;
+}
+
+interface InfoArte { escala: number; agua: Arte3D["aguaBox"]; quadros: number; frente?: string; periodos?: string[]; colunas: { src: string; dx: number; dy: number; w: number; h: number; chave: number }[] }
+
+/** Imagens de um período ("" = dia, "-noite" = noite), na resolução escolhida ("" = 4x, "-2x" = celular). */
+async function conjunto(info: InfoArte, res: string, per: string): Promise<ConjuntoArte> {
+  const [fundo, agua, colunas, frente] = await Promise.all([
+    bitmap(`/arte/piscina/fundo${res}${per}.webp`),
+    Promise.all(Array.from({ length: info.quadros }, (_, q) => bitmap(`/arte/piscina/agua${q}${res}${per}.webp`))),
+    Promise.all(info.colunas.map((c) => bitmap(c.src.replace(".webp", `${per}.webp`)))),
+    info.frente ? bitmap(info.frente.replace(".webp", `${res}${per}.webp`)) : Promise.resolve(undefined),
+  ]);
+  return { fundo, agua, colunas, frente };
+}
+
+/** Baixa a arte do período de agora; a do outro período vem depois, com a página quieta. */
+async function carregarArte(largura: number, noite: boolean): Promise<Arte3D | undefined> {
   if (lerEstiloMapa() !== "maquete" || typeof Image === "undefined" || typeof fetch === "undefined") return undefined;
   try {
-    const info = await (await fetch("/arte/piscina/piscina.json")).json() as { escala: number; agua: Arte3D["aguaBox"]; quadros: number; frente?: string; colunas: { src: string; dx: number; dy: number; w: number; h: number; chave: number }[] };
-    const [fundo, agua, colunas, frente] = await Promise.all([
-      imagem("/arte/piscina/fundo.webp"),
-      Promise.all(Array.from({ length: info.quadros }, (_, q) => imagem(`/arte/piscina/agua${q}.webp`))),
-      Promise.all(info.colunas.map(async (c) => ({ img: await imagem(c.src), dx: c.dx, dy: c.dy, w: c.w, h: c.h, chave: c.chave }))),
-      info.frente ? imagem(info.frente) : Promise.resolve(undefined),
-    ]);
-    return { k: info.escala, fundo, agua, aguaBox: info.agua, colunas, frente };
+    const info = await (await fetch("/arte/piscina/piscina.json")).json() as InfoArte;
+    // resolução que a tela pede: celular e telas pequenas usam as cópias em 2x (já prontas, só decodificar)
+    const dpr = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+    const k = ((largura || W * 2) * dpr) / W <= 2.5 ? 2 : info.escala;
+    const res = k === info.escala ? "" : "-2x";
+    const temNoite = !!info.periodos?.includes("noite");
+    const agora = noite && temNoite ? "-noite" : "";
+    const primeiro = await conjunto(info, res, agora);
+    const colunas = info.colunas.map((c, i) => ({ img: primeiro.colunas[i], dx: c.dx, dy: c.dy, w: c.w, h: c.h, chave: c.chave }));
+    const arte: Arte3D = { k, aguaBox: info.agua, colunas, ...(agora ? { noite: primeiro } : { dia: primeiro }) };
+    if (temNoite) {
+      const depois = () => conjunto(info, res, agora ? "" : "-noite").then((o) => { if (agora) arte.dia = o; else arte.noite = o; }).catch(() => { /* fica só um período */ });
+      setTimeout(() => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => void depois()) : void depois()), 8000);
+    }
+    return arte;
   } catch { return undefined; }
 }
 
@@ -73,7 +108,7 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
     let desfazer: (() => void) | undefined;
     let cancelado = false;
     const ocioso = (f: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200);
-    ocioso(() => { Promise.all([montarCenarioAosPoucos(), carregarArte()]).then(([cen, arte]) => { if (!cancelado) desfazer = montar(cen, arte); }).catch(() => { /* sem canvas: só o texto */ }); });
+    ocioso(() => { carregarArte(tela.current?.clientWidth ?? 0, periodoDe(horaAgora()) === "noite").then(async (arte) => [await montarCenarioAosPoucos(12, !!arte), arte] as const).then(([cen, arte]) => { if (!cancelado) desfazer = montar(cen, arte); }).catch(() => { /* sem canvas: só o texto */ }); });
     return () => { cancelado = true; desfazer?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

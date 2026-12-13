@@ -459,13 +459,14 @@ SALAS = {
 
 # ---------- Pisos ----------
 PISOS = {
-    "estudio": mat("piso-estudio", "#4a4f63", 0.75),
-    "equipe": mat_madeira("piso-equipe", "#c79a6b", "#a97c50"),
+    # piso de pedra em toda a Arena, como no local e nas salas do Meshy (o vestiário fica com ladrilho)
+    "estudio": mat_pedra(),
+    "equipe": mat_pedra(),
     "piscina": mat_ladrilho("piso-piscina", "#e4d8bf", "#ddd0b4", "#c9bb9c", escala=3.0, rug=0.55),
-    "almoxarifado": mat("piso-almox", "#8d98a5", 0.8),
+    "almoxarifado": mat_pedra(),
     "vestiario": mat_ladrilho("piso-vest", "#bfe3e8", "#b4dbe1", "#8fbcc4", escala=5.0, rug=0.4),
-    "financeiro": mat_madeira("piso-fin", "#d9c3a0", "#c2a882"),
-    "recepcao": mat_ladrilho("piso-recep", "#efe6d4", "#e9dfca", "#cfc3aa", escala=2.0, rug=0.35),
+    "financeiro": mat_pedra(),
+    "recepcao": mat_pedra(),
     "mural": mat("grama", "#7fb85a", 0.9),
 }
 
@@ -620,6 +621,15 @@ divisoria(0, 8, 21, 8, portas=[(3.0, 4.0), (9.5, 12.5), (17.6, 18.6)])
 divisoria(6, 8, 6, 13, portas=[(10.0, 11.0)])
 divisoria(16, 8, 16, 13, portas=[(10.0, 11.0)])
 
+SECOES = {}
+_atual = [None, set()]
+def _secao(nome):
+    """Guarda os objetos criados em cada sala (para trocar pelos do Meshy, se houver)."""
+    if _atual[0]:
+        SECOES[_atual[0]] = [o for o in bpy.data.objects if o not in _atual[1]]
+    _atual[0], _atual[1] = nome, set(bpy.data.objects)
+
+_secao("recepcao")
 # ---------- Recepção ----------
 balcao = mat("balcao", "#ffffff", 0.35)
 balcao_frente = mat_madeira("balcao-frente", "#d7b48a", "#c29b6e")
@@ -652,6 +662,7 @@ planta(6.6, 12.4, 0.9)
 # tapete de entrada
 caixa(12.2, 11.6, 0.0, 14.6, 12.9, 0.012, mat("tapete", "#1f4f8a", 0.95), "tapete")
 
+_secao("vestiario")
 # ---------- Vestiário ----------
 cores_arm = ["#4a8fd0", "#8ccff5", "#4a8fd0", "#8ccff5", "#4a8fd0", "#8ccff5", "#4a8fd0", "#8ccff5"]
 for i in range(8):
@@ -669,6 +680,7 @@ for x in (17.0, 18.5, 20.0):
     cilindro(x, 7.35, 1.94, 2.0, 0.1, inox, "chuveiro")
 caixa(16.2, 6.8, 0, 20.8, 7.9, 0.015, mat("ralo", "#a9d6dc", 0.3), "box")
 
+_secao("almoxarifado")
 # ---------- Almoxarifado ----------
 aco = mat("estante", "#5b6672", 0.4, 0.6)
 for (y0, y1) in ((0.15, 0.6),):
@@ -697,6 +709,7 @@ for x in (19.6, 20.2):
     _obj("cone", bpy_cone, mat("cone", "#ef7d2d", 0.6))
 caixa(18.9, 1.3, 0, 20.6, 1.9, 0.9, mat("bancada", "#7c8794", 0.5, 0.3), "bancada", 0.02)
 
+_secao("estudio")
 # ---------- Estúdio (gravação de conteúdo) ----------
 fundo_inf = mat("fundo-infinito", "#d9dff7", 0.9)
 caixa(0.4, 0.15, 0, 3.6, 0.3, 2.4, fundo_inf, "fundo-foto")
@@ -723,6 +736,7 @@ cadeira(5.0, 2.3, "#8a6fd1")
 caixa(0.5, 2.9, 1.0, 1.0, 3.3, 1.7, mat("softbox", "#ffffff", 0.5, emissao="#ffffff", forca=1.2), "softbox", 0.03)
 cilindro(0.75, 3.1, 0, 1.0, 0.02, preto, "haste")
 
+_secao("equipe")
 # ---------- Sala da equipe ----------
 mesa(1.2, 5.2, 4.4, 6.6, "#f0e6d6")
 for i, x in enumerate((1.7, 2.8, 3.9)):
@@ -738,6 +752,7 @@ planta(5.5, 4.5, 0.9)
 caixa(5.3, 7.3, 0, 5.9, 7.85, 0.9, mat_madeira("aparador", "#e9e1d3", "#cdbfa8"), "aparador", 0.02)
 caixa(5.45, 7.45, 0.9, 5.75, 7.7, 1.2, preto, "cafeteira", 0.02)
 
+_secao("financeiro")
 # ---------- Financeiro ----------
 mesa(1.0, 9.0, 3.2, 10.0, "#e9e1d3")
 monitor(2.1, 9.2, 0.74)
@@ -748,6 +763,7 @@ caixa(4.0, 11.6, 0, 5.6, 12.6, 0.45, mat("poltrona", "#2f9e7f", 0.8), "poltrona"
 planta(5.4, 9.0, 0.9)
 caixa(3.6, 9.1, 0.74, 3.95, 9.35, 0.75, mat("papel", "#ffffff", 0.8), "papel")
 
+_secao("mural")
 # ---------- Mural de missões (jardim interno) ----------
 caixa(16.3, 8.15, 0, 20.7, 8.25, 1.9, mat_madeira("painel-mural", "#b98a5e", "#9c7048"), "painel-mural")
 cortica = mat("cortica", "#d9b98a", 0.9)
@@ -765,6 +781,69 @@ caixa(18.0, 10.4, 0.0, 19.6, 10.85, 0.45, mat_madeira("banco-jardim", "#c79a6b",
 for i in range(7):
     x = 17.6 + i * 0.35
     caixa(x, 12.2 - i * 0.05, 0, x + 0.28, 12.5 - i * 0.05, 0.02, mat("pedra", "#d9d2c2", 0.9), "pedra")
+
+_secao(None)
+
+# ---------- Salas do Meshy (o Fabiano gerou no site; CC BY 4.0) ----------
+# Cada sala do Meshy é um diorama de 5 x 5 m (a recepção, 6 x 6) com duas paredes ao fundo.
+# Aqui entram só os móveis e objetos: piso, paredes, faixas e base ficam os da maquete,
+# para o mapa inteiro ter as mesmas paredes baixas e o mesmo piso de pedra.
+MESHY = os.environ.get("MESHY_DIR", "C:/CentralArena/meshy/lote-1")
+SALAS_MESHY = {
+    # sala da maquete: (arquivo, lado do diorama em metros)
+    "recepcao": ("arena-reception.glb", 6.2),
+    "vestiario": ("arena-locker-room.glb", 5.2),
+    "almoxarifado": ("arena-storage-room.glb", 5.2),
+    "financeiro": ("arena-office.glb", 5.2),
+    "equipe": ("arena-staff-room.glb", 5.2),
+    "estudio": ("arena-studio.glb", 5.2),
+}
+FORA = ("Base_", "Floor_", "Wall", "Walls_", "Accent_", "Arena_Petrovale_original_logo", "Sign_backlight", "Mirror_")
+
+def sala_meshy(sid, arquivo, lado):
+    x0, x1, y0, y1 = SALAS[sid]
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(MESHY, arquivo))
+    novos = [o for o in bpy.data.objects if o not in antes]
+    bpy.context.view_layer.update()
+    for o in list(novos):
+        if o.type != "MESH":
+            continue
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        xa, ya, za = (min(p[i] for p in pts) for i in range(3))
+        xb = max(p.x for p in pts)
+        # o que fica pendurado numa parede que, no mapa, é só uma mureta baixa, sai junto com a parede
+        na_mureta = za > 0.8 and ((ya > 2.0 and y0 > 0) or (xb < -2.0 and x0 > 0))
+        if o.name.startswith(FORA) or na_mureta:
+            novos.remove(o)
+            bpy.data.objects.remove(o, do_unlink=True)
+    # cabe na sala, encostado no canto do fundo (as paredes do diorama ficam em x e y mínimos depois de girar 90°)
+    s = min(x1 - x0, y1 - y0) / (lado - 0.2) * 0.98
+    raiz = bpy.data.objects.new(f"meshy-{sid}", None)
+    cena.collection.objects.link(raiz)
+    m = (lado - 0.2) / 2
+    raiz.location = Vector(W(x0, y0, 0)) + Vector((m * s, m * s, 0))
+    raiz.rotation_euler = (0, 0, math.radians(90))
+    raiz.scale = (s, s, s)
+    for o in novos:
+        if o.parent is None:
+            o.parent = raiz
+    print("sala do Meshy:", sid, arquivo, "escala", round(s, 2))
+
+usar_meshy = os.path.isdir(MESHY) and os.environ.get("SEM_MESHY") != "1"
+if usar_meshy:
+    for sid, (arq, lado) in SALAS_MESHY.items():
+        if not os.path.exists(os.path.join(MESHY, arq)):
+            continue
+        objs = SECOES.get(sid, [])
+        if sid == "recepcao":
+            # fica o painel do logo, o sofá, as plantas e o tapete; saem balcão, computador e catracas
+            fica = ("totem", "painel", "filete", "logo", "sofa", "mesinha", "planta", "vaso", "folha", "tapete")
+            objs = [o for o in objs if not o.name.startswith(fica)]
+        for o in objs:
+            if o.name in bpy.data.objects:
+                bpy.data.objects.remove(o, do_unlink=True)
+        sala_meshy(sid, arq, lado)
 
 # ---------- Luz ----------
 mundo = bpy.data.worlds.new("ceu")
