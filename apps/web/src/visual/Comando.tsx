@@ -88,7 +88,7 @@ export function Comando({ itens }: { itens: ItemComando[] }) {
 export function BotaoComando() {
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <button type="button" className="botao-comando" onClick={() => window.dispatchEvent(new Event("arena-comando"))} aria-label="Procurar (atalho Ctrl K)">
+    <button type="button" className="botao-comando" onClick={() => window.dispatchEvent(new Event("arena-comando"))} aria-keyshortcuts="Control+K Meta+K">
       <Icone nome="busca" /><span>Procurar</span><kbd aria-hidden="true">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );

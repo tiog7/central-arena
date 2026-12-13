@@ -100,10 +100,15 @@ export function PixelArt({ desenho, escala = 5, className }: { desenho: keyof ty
   );
 }
 
+/** Objetos 3D (arte/objetos.py) que substituem a pixel art nas telas vazias. */
+const OBJETOS_3D: Record<string, true> = { boia: true, ondas: true, caixa: true };
+
 export function Vazio({ desenho = "boia", titulo, texto }: { desenho?: keyof typeof DESENHOS; titulo: string; texto?: string }) {
   return (
     <div className="vazio">
-      <PixelArt desenho={desenho} className="flutua" />
+      {desenho in OBJETOS_3D
+        ? <img className="flutua vazio-arte" src={`/arte/objetos/${desenho}.webp`} alt="" width={96} height={96} loading="lazy" decoding="async" />
+        : <PixelArt desenho={desenho} className="flutua" />}
       <strong>{titulo}</strong>
       {texto && <span>{texto}</span>}
     </div>

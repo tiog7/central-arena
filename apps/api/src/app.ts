@@ -69,7 +69,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
       return reply.code(404).send({ erro: "Não encontrado" });
     }
     if ((err as { statusCode?: number }).statusCode && (err as { statusCode: number }).statusCode < 500) {
-      return reply.code((err as { statusCode: number }).statusCode).send({ erro: err.message });
+      return reply.code((err as { statusCode: number }).statusCode).send({ erro: (err as Error).message });
     }
     app.log.error(err);
     return reply.code(500).send({ erro: "Erro interno. Já foi registrado." });

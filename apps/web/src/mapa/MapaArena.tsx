@@ -13,8 +13,8 @@ const movimentoReduzido = () => typeof window !== "undefined" && !!window.matchM
 const pct = (p: { x: number; y: number }) => ({ left: (p.x / W) * 100, top: (p.y / H) * 100 });
 
 /** A pose do personagem para cada estado; a marca em cima diz o resto. */
-const POSE: Record<EstadoVivo, "ativo" | "esperando" | "dormindo"> = {
-  trabalhando: "ativo", de_olho: "ativo", esperando: "esperando", erro: "esperando", dormindo: "dormindo", pausado: "dormindo", futuro: "dormindo",
+const POSE: Record<EstadoVivo, "ativo" | "olho" | "esperando" | "erro" | "dormindo"> = {
+  trabalhando: "ativo", de_olho: "olho", esperando: "esperando", erro: "erro", dormindo: "dormindo", pausado: "dormindo", futuro: "dormindo",
 };
 const MARCA: Partial<Record<EstadoVivo, string>> = { esperando: "!", erro: "?", dormindo: "z", pausado: "z" };
 

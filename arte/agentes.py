@@ -22,7 +22,7 @@ AGENTES = {
     "atendimento": ("#8CCFF5", "#4a8fbd", "#4a3626", "#f0c8a4", "fone"),
     "nextfit": ("#7b3fb8", "#4f2479", "#2a1d1a", "#d9a47a", "lupa"),
 }
-POSES = ["ativo", "esperando", "dormindo"]
+POSES = ["ativo", "olho", "esperando", "erro", "dormindo"]
 
 def cor(hexa):
     h = hexa.lstrip("#")
@@ -160,12 +160,16 @@ def personagem(aid, pose):
         mao_e, mao_d = Vector((0.12, -0.12, 0.6)), Vector((0.12, 0.12, 0.6))
     elif pose == "esperando":
         mao_e, mao_d = Vector((0.05, -0.32, 1.32)), Vector((0.16, 0.2, 0.62))
+    elif pose == "olho":  # mão na testa, olhando ao longe
+        mao_e, mao_d = Vector((0.04, -0.3, 0.5)), Vector((0.2, 0.05, 1.16))
+    elif pose == "erro":  # as duas mãos na cabeça
+        mao_e, mao_d = Vector((0.02, -0.2, 1.2)), Vector((0.02, 0.2, 1.2))
     else:
         mao_e, mao_d = Vector((0.04, -0.3, 0.5)), Vector((0.22, 0.24, 0.66))
     for o, m in ((ombro_e, mao_e), (ombro_d, mao_d)):
         capsula(o, m, 0.058, m_camisa)
         esfera(m, 0.065, m_pele)
-    if not dorme and obj != "fone":
+    if pose in ("ativo", "esperando") and obj != "fone":
         objeto(obj, tuple(mao_d + Vector((0.04, 0.02, 0.0))), camisa)
     elif obj == "fone" and not dorme:
         pass

@@ -1,17 +1,21 @@
 # Progresso (ler primeiro ao voltar)
 
-Pedido do Fabiano em 13/12/2026: ferramentas (etapa A), visual (etapa B) e entrega (etapa C). **Concluído**, exceto o que depende dele.
+## Etapa D: Arena realista e hub atual (13/12/2026, desde 19h06)
+Prompt: `prompts/arena-realista.md` e `prompts/etapa-d-arena-realista.md`.
 
-## Feito
-- **A.** Inventário, Slack (canal de aviso com aprovação), GitHub (CI, modelos e script de issues), legendas com whisper.cpp local, Gmail explicado, GUIA "Ferramentas".
-- **B.** Vitrine com dados inventados (`deploy/pc/vitrine.ps1`). Auditoria AA de 57 telas: de 32 com problema para 0. Painel "Como a Arena está". Compressão no servidor. Lighthouse no celular: acessibilidade 100 em todas e desempenho 91–93 (Piscina 82). Direção de arte escrita.
-- **C.** Prints finais em `C:\CentralArena\prints\visual\depois` (vitrine: PC e celular, claro e escuro); Lighthouse em `...\lighthouse`.
+### Feito
+- Blender 5.3 instalado. Maquete 3D da Arena por script (`arte/maquete.py`), mesma projeção do mapa; dia e noite em WebP.
+- Agentes em 3D (3 poses) e retratos 3D (acordado/descansando) — `arte/agentes.py`. Objetos das telas vazias — `arte/objetos.py`. Tudo gerado por `node arte/gerar.mjs`.
+- Mapa: maquete de fundo, agentes e marcas de estado por cima, brilho da água; pixel art como opção em Minha conta.
+- Tela de entrar com a maquete (pacote principal 94 → 76 KB gzip).
+- Piscina ao vivo: cenário em fatias e telas auxiliares na memória comum (Lighthouse 82 → 93).
+- Barra de comando Ctrl+K. React 19.3, Fastify 5.12, tsx atualizados.
+- Auditoria AA: 0 problemas em 57 combinações.
 
-## Depende do Fabiano
-1. Slack: criar o webhook (GUIA, Ferramentas > Slack) e aprovar a 1ª mensagem em Minha conta.
-2. GitHub: `gh auth login` e depois `deploy/pc/github-organizar.ps1`.
-3. Meshy: o login funciona, mas o plano grátis não gera pela API. Só com plano pago (decisão dele).
-4. Atendimento: tom, respostas e roteiros (WhatsApp e Instagram).
+### Meshy
+- API: plano Free bloqueado. Site: logado; o Agente do Meshy cobra 39 créditos por peça (9 imagem + 30 modelo). Aprovei a imagem-conceito de uma catraca (9). O Fabiano estava usando o navegador; parei e perguntei se posso seguir.
 
-## Próximo passo técnico (opcional)
-Piscina ao vivo: levar o desenho do cenário (~450 ms) para um Worker com OffscreenCanvas, para passar de 90 no Lighthouse.
+### Próximo passo exato
+1. Se o Fabiano liberar o Meshy: terminar a catraca (30) e a cadeira do salva-vidas (39), baixar GLB para `C:\CentralArena\meshy\`, importar em `arte/maquete.py` e gerar de novo.
+2. Piscina ao vivo em 3D: renderizar no Blender as camadas da cena da piscina (fundo, água, frente) na projeção de `piscina/geo.ts` e trocar a pixel art mantendo os nadadores.
+3. Dependências de versão principal (Prisma 7, Vite 8, TS 7, Vitest 5): uma por vez, em branch separada.

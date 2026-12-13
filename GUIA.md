@@ -44,6 +44,8 @@ O instalador também deixa tudo pronto para o dia a dia:
 | --- | --- |
 | Abrir o app | Atalho "Central Arena" na área de trabalho |
 | Ver a Arena num olhar | Menu **Como a Arena está** (aulas, entradas, mensalidades, estoque, tarefas e agentes) |
+| Ir rápido para qualquer tela | **Ctrl+K** (ou o botão **Procurar** no topo), digite o nome e Enter |
+| Voltar ao mapa em pixel art | Minha conta > Jeito de usar > **Mapa em pixel art** |
 | Ver se está tudo bem | `deploy\pc\status.cmd` (app, serviços, robô e último backup) |
 | Desligar tudo (não apaga nada) | `deploy\pc\parar.cmd` |
 | Ligar de novo | `deploy\pc\iniciar.cmd` (ou reinicie o PC) |
@@ -116,6 +118,10 @@ Para que serve cada ferramenta ligada à conta do Claude e como usar. Em nenhuma
 
 **Whisperr (reuniões)**
 - Para quê: transcrever reuniões da equipe no Zoom, no Meet ou no Teams, quando você pedir ao Claude. Não está ligado à Central.
+
+**Blender (arte 3D, grátis)**
+- Para quê: a maquete da Arena, os agentes, os retratos e os objetos das telas vazias são feitos por script no Blender (pasta `arte/`). O app só mostra as imagens prontas (WebP), sem 3D no navegador.
+- Refazer a arte: `node arte/gerar.mjs` (precisa do Blender 5.3 e do sharp em `C:\CentralArena\ferramentas\arte`). Leva uns 2 minutos e salva em `apps/web/public/arte`.
 
 **Meshy (arte 3D)**
 - Para quê: criar a arte original da Arena (piscina, recepção, personagens dos agentes). A Central usa só imagens prontas e leves. Os créditos usados são só os da sua assinatura.

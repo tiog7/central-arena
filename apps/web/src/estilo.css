@@ -702,3 +702,4 @@ main:focus { outline: none; }
 .comando-lista li.ativo { background: color-mix(in srgb, var(--marca) 14%, var(--superficie)); color: var(--texto); }
 .comando-lista li.ativo small { color: var(--texto); }
 .comando-vazio { color: var(--texto-2); cursor: default !important; }
+.vazio-arte { width: 96px; height: 96px; object-fit: contain; }

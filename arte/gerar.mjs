@@ -13,7 +13,7 @@ const sharp = createRequire(SHARP)("sharp");
 mkdirSync(TMP, { recursive: true });
 mkdirSync(join(DEST, "agentes"), { recursive: true });
 
-const so = (process.env.SO ?? "maquete,agentes,retratos").split(",");
+const so = (process.env.SO ?? "maquete,agentes,retratos,objetos").split(",");
 if (so.includes("maquete")) {
   for (const p of ["dia", "noite"]) {
     execFileSync(BLENDER, ["-b", "-P", "arte/maquete.py", "--", TMP, p, "1500"], { stdio: "inherit" });
@@ -36,6 +36,14 @@ if (so.includes("retratos")) {
   for (const f of readdirSync(join(TMP, "retratos")).filter((f) => f.endsWith(".png"))) {
     await sharp(join(TMP, "retratos", f)).resize(160).webp({ quality: 82, alphaQuality: 90, effort: 6 })
       .toFile(join(DEST, "retratos", f.replace(".png", ".webp")));
+  }
+}
+if (so.includes("objetos")) {
+  mkdirSync(join(DEST, "objetos"), { recursive: true });
+  execFileSync(BLENDER, ["-b", "-P", "arte/objetos.py", "--", join(TMP, "objetos"), "320"], { stdio: "inherit" });
+  for (const f of readdirSync(join(TMP, "objetos")).filter((f) => f.endsWith(".png"))) {
+    await sharp(join(TMP, "objetos", f)).trim({ threshold: 1 }).resize({ width: 192, height: 192, fit: "inside" }).webp({ quality: 82, alphaQuality: 90, effort: 6 })
+      .toFile(join(DEST, "objetos", f.replace(".png", ".webp")));
   }
 }
 console.log("arte pronta em", DEST);
