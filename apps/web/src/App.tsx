@@ -7,6 +7,7 @@ import { Agentes } from "./paginas/Agentes";
 import { Recados } from "./paginas/Recados";
 import { Conteudo } from "./paginas/Conteudo";
 import { Missoes } from "./paginas/Missoes";
+import { Arena } from "./paginas/Arena";
 import { JogoProvider, Placar, useJogo } from "./jogo/jogo";
 import { Diario } from "./paginas/Diario";
 import { Conta } from "./paginas/Conta";
@@ -18,11 +19,12 @@ import { Conexao, hora, TempoRealProvider } from "./tempoReal";
 import { Icone } from "./visual/Icone";
 
 const PAGINAS = [
-  { id: "piscina", nome: "Piscina ao vivo", curto: "Piscina", icone: "piscina", C: Piscina, principal: true },
+  { id: "arena", nome: "Arena", curto: "Arena", icone: "arena", C: Arena, principal: true },
   { id: "missoes", nome: "Missões do dia", curto: "Missões", icone: "missoes", C: Missoes, principal: true },
+  { id: "piscina", nome: "Piscina ao vivo", curto: "Piscina", icone: "piscina", C: Piscina, principal: true },
   { id: "mensalidades", nome: "Mensalidades", curto: "Mensal.", icone: "mensalidades", C: Mensalidades, principal: true },
   { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: false },
-  { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: true },
+  { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: false },
   { id: "recados", nome: "Recados e tarefas", curto: "Recados", icone: "recados", C: Recados, principal: false },
   { id: "conteudo", nome: "Conteúdo", curto: "Conteúdo", icone: "conteudo", C: Conteudo, principal: false },
   { id: "agentes", nome: "Agentes", curto: "Agentes", icone: "agentes", C: Agentes, principal: false },
@@ -34,7 +36,7 @@ const PAGINAS = [
 
 const paginaDoHash = () => {
   const h = location.hash.slice(1).split("?")[0];
-  return PAGINAS.some((p) => p.id === h) ? h : "piscina";
+  return PAGINAS.some((p) => p.id === h) ? h : "arena";
 };
 
 /** Se uma tela tiver um erro inesperado, só ela mostra o aviso; o resto do app continua funcionando. */
@@ -76,6 +78,7 @@ function BotaoTema({ tema, proximo, rotulo }: { tema: Tema; proximo: () => void;
 /** "Missões do dia" no modo jogo, "Pendências" no modo painel. */
 function NomeDaPagina({ id, nome, curto }: { id: string; nome: string; curto?: boolean }) {
   const { prefs } = useJogo();
+  if (id === "arena") return <>{prefs.modoJogo ? nome : "Visão geral"}</>;
   if (id !== "missoes") return <>{nome}</>;
   return <>{prefs.modoJogo ? (curto ? "Missões" : "Missões do dia") : "Pendências"}</>;
 }
@@ -119,14 +122,14 @@ export function App() {
       <JogoProvider>
       <div className={`casca ${recolhido ? "recolhido" : ""}`}>
         <nav className="lateral" aria-label="Menu principal">
-          <a href="#piscina" className="marca" aria-label="Central Arena, início">
+          <a href="#arena" className="marca" aria-label="Central Arena, início">
             <img src="/logo.jpg" alt="" />
             <span><b>Central</b> Arena</span>
           </a>
           <div className="lateral-links">
             {PAGINAS.map((p, i) => (
               <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""} aria-current={p.id === atual.id ? "page" : undefined} title={recolhido ? p.nome : undefined}>
-                {i === 5 && <hr />}
+                {i === 6 && <hr />}
                 <Icone nome={p.icone} /><span><NomeDaPagina id={p.id} nome={p.nome} /></span>
               </a>
             ))}

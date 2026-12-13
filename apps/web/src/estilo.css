@@ -507,3 +507,27 @@ a.botao.pequeno { min-height: 36px; padding: 0 var(--e-3); font-size: var(--t-sm
 @media (prefers-reduced-motion: reduce) { .ganho { animation: none; } .missao:hover { transform: none; } }
 a.botao:not(.sec) { background: var(--marca-forte); color: var(--texto-sobre-marca); }
 a.botao:not(.sec):hover { background: var(--marca-profunda); }
+
+/* ---------- Mapa da Arena ---------- */
+.aviso-faixa { display: flex; gap: var(--e-2); align-items: center; background: var(--cor-aviso-fundo); color: var(--cor-aviso); padding: var(--e-3) var(--e-4); border-radius: var(--r-md); margin: 0 0 var(--e-4); font-weight: 500; }
+.mapa-arena { position: relative; border-radius: var(--r-xl); overflow: hidden; box-shadow: var(--sombra-2); background: #8fd3ff; aspect-ratio: 300 / 184; max-height: calc(100dvh - var(--topo) - 150px); margin-inline: auto; }
+.mapa-arena.carregando { background: var(--superficie-2); }
+.mapa-palco { position: absolute; inset: 0; transition: transform 380ms var(--m-curva), opacity 380ms ease-in; }
+.mapa-palco.zoom { transform: scale(2.6); opacity: .15; }
+.mapa-palco canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.sala-alvo { position: absolute; transform: translate(-50%, -100%); display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; border-radius: var(--r-md); background: color-mix(in srgb, var(--superficie) 92%, transparent); color: var(--texto); text-decoration: none; box-shadow: var(--sombra-2); border: 2px solid transparent; font-size: var(--t-sm); line-height: 1.15; white-space: nowrap; min-height: 44px; justify-content: center; transition: transform var(--m-rapido), border-color var(--m-rapido); }
+.sala-alvo::after { content: ""; position: absolute; bottom: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: color-mix(in srgb, var(--superficie) 92%, transparent); }
+.sala-alvo:hover, .sala-alvo:focus-visible { transform: translate(-50%, -100%) translateY(-3px); border-color: var(--marca); }
+.sala-alvo:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.selo-sala { display: inline-block; padding: 1px 8px; border-radius: var(--r-pilula); font-size: var(--t-xs); font-weight: 600; background: var(--superficie-2); color: var(--texto-2); }
+.tom-atencao .selo-sala { background: var(--cor-aviso-fundo); color: var(--cor-aviso); }
+.tom-ativo .selo-sala { background: var(--cor-ok-fundo); color: var(--cor-ok); }
+.lista-salas { list-style: none; padding: 0; margin: var(--e-4) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--e-3); }
+.cartao-sala { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e-3); align-items: center; padding: var(--e-3) var(--e-4); border-radius: var(--r-lg); background: var(--superficie); box-shadow: var(--sombra-1); color: var(--texto); text-decoration: none; border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); min-height: 64px; }
+.cartao-sala:hover { border-color: var(--marca); }
+.cartao-sala-icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: color-mix(in srgb, var(--cor-sala) 45%, var(--superficie)); color: var(--texto); }
+.cartao-sala-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cartao-sala-texto span { color: var(--texto-2); font-size: var(--t-sm); }
+@media (max-width: 760px) { .mapa-arena { border-radius: var(--r-lg); max-height: none; } .lista-salas { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mapa-palco, .sala-alvo { transition: none; } }
+.mapa-palco.zoom .sala-alvo { opacity: 0; transition: opacity 120ms; }

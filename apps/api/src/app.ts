@@ -335,6 +335,40 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     return montarPiscina(aulas, acessos, t);
   });
 
+  // Mundo do jogo: só contagens (sem nomes), para o mapa da Arena refletir o que está acontecendo.
+  app.get("/jogo/mundo", { preHandler: autenticar }, async () => {
+    const t = agora();
+    const { inicio, fim } = diaArena(undefined, t);
+    const [aulas, acessos, produtos, pendentes, aprovados, avisos, gravando, videos, postsHoje, tarefas, leituras, missoes] = await Promise.all([
+      prisma.aula.findMany({ where: { fim: { gt: new Date(+t - 3 * 3600_000) }, inicio: { lt: fim } } }),
+      prisma.acesso.findMany({ where: { dataHora: { gte: new Date(Math.max(+inicio, +t - 4 * 3600_000)), lte: t } } }),
+      prisma.produto.findMany({ select: { quantidade: true, minimo: true } }),
+      prisma.aprovacao.count({ where: { situacao: "pendente" } }),
+      prisma.aprovacao.count({ where: { situacao: "aprovada" } }),
+      prisma.aviso.count({ where: { resolvido: false, nivel: { in: ["aviso", "alerta"] } } }),
+      prisma.pauta.count({ where: { situacao: "gravando" } }),
+      prisma.material.count({ where: { situacao: { in: ["enviado", "editando", "pronto"] } } }),
+      prisma.post.count({ where: { agendadoPara: { gte: inicio, lt: fim }, situacao: { in: ["agendado", "avisado"] } } }),
+      prisma.tarefa.count({ where: { feita: false } }),
+      prisma.leitura.findMany({ where: { ok: true }, orderBy: { fim: "desc" }, take: 1, select: { fim: true } }),
+      prisma.missao.count({ where: { situacao: "aberta" } }),
+    ]);
+    const p = montarPiscina(aulas, acessos, t);
+    const naAgua = p.emAndamento.reduce((s, a) => s + a.alunos.length, 0);
+    const ultimaLeitura = leituras[0]?.fim ?? null;
+    return {
+      agora: t.toISOString(),
+      naAgua, esperando: p.esperando.length,
+      turma: p.emAndamento[0] ? { nome: p.emAndamento[0].nome, ocupadas: p.emAndamento[0].ocupadas, vagas: p.emAndamento[0].vagas } : null,
+      entradasRecentes: acessos.filter((a) => a.liberado && +a.dataHora >= +t - 15 * 60_000).length,
+      negadosRecentes: p.negadosRecentes.length,
+      estoque: { total: produtos.length, baixo: produtos.filter((x) => x.quantidade < x.minimo).length },
+      financeiro: { pendentes, aprovados },
+      avisos, conteudo: { gravando, videos, postsHoje }, tarefas, missoes,
+      leituraOk: !!ultimaLeitura && +t - +ultimaLeitura < 60 * 60_000,
+    };
+  });
+
   app.get("/tempo-real", { preHandler: autenticar }, async (_req, reply) => {
     tempoReal.conectar(reply);
   });

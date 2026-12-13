@@ -99,4 +99,19 @@ describe("missões no app", () => {
     expect((await pedir("dono", "GET", "/jogo/preferencias")).json()).toMatchObject({ modoJogo: false, notificacoes: { fila: true } });
     expect((await pedir("recepcao", "GET", "/jogo/preferencias")).json().modoJogo).toBe(true);
   });
+  it("mapa da Arena: só contagens, sem nomes", async () => {
+    await prisma.aprovacao.create({ data: { agenteId: "financeiro", tipo: "lembrete_mensalidade", titulo: "Lembrete · Carla Mendes", texto: "Oi Carla!", referencia: "r9", motivo: "Vence amanhã." } });
+    await prisma.tarefa.create({ data: { titulo: "Ligar para Carla Mendes", responsavel: "recepcao", criadaPor: "gerente" } });
+    await prisma.aviso.create({ data: { agenteId: "operacoes", nivel: "alerta", titulo: "Filtro da piscina", texto: "Conferir pressão.", referencia: "filtro" } });
+    await pedir("recepcao", "GET", "/jogo/missoes");
+    const r = await pedir("recepcao", "GET", "/jogo/mundo");
+    expect(r.statusCode).toBe(200);
+    const m = r.json();
+    expect(m).toMatchObject({ financeiro: { pendentes: 1, aprovados: 0 }, tarefas: 1, avisos: 1, leituraOk: false });
+    expect(typeof m.naAgua).toBe("number");
+    expect(typeof m.estoque.baixo).toBe("number");
+    expect(m.missoes).toBeGreaterThan(0);
+    expect(r.body).not.toMatch(/Carla/);
+    expect((await app.inject({ method: "GET", url: "/jogo/mundo" })).statusCode).toBe(401);
+  });
 });

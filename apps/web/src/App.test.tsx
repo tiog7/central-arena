@@ -9,7 +9,13 @@ describe("App", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       new Response(JSON.stringify({ usuario: { id: "1", nome: "Fabiano", papel: "dono" } }), { status: 200 }));
     render(<App />);
+    // tela inicial (mapa): avisa e continua de pé
+    expect(await screen.findByText(/Não deu para buscar o estado da Arena/)).toBeTruthy();
+    cleanup();
+    location.hash = "piscina";
+    render(<App />);
     expect(await screen.findByText("Leitura do Next Fit")).toBeTruthy();
+    location.hash = "";
   });
 
   it("mostra a tela de login quando não há sessão", async () => {
