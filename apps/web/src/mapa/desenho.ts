@@ -7,6 +7,8 @@
 import { escrever, misturar, ruido, tons } from "../piscina/pixel";
 import type { Periodo } from "../piscina/cenario";
 import { FX, FY, SALAS, type Mundo, type Sala } from "./salas";
+import { VISUAL, type AgenteId } from "../jogo/personagens";
+import type { EstadoVivo } from "../jogo/estadoAgente";
 
 export const W = 300;
 export const H = 184;
@@ -82,6 +84,61 @@ export interface Quadro {
   mundo: Mundo | null;
   periodo: Periodo;
   t: number; // segundos, para animar (0 com movimento reduzido)
+  agentes?: Partial<Record<AgenteId, EstadoVivo>>;
+}
+
+/** Onde cada agente fica no mapa (o Atendimento só aparece quando começar a trabalhar). */
+export const POSTOS: Record<AgenteId, { sala: Sala["id"]; x: number; y: number }> = {
+  gerente: { sala: "equipe", x: 1.6, y: 7.5 },
+  publicacao: { sala: "equipe", x: 5.3, y: 7.6 },
+  financeiro: { sala: "financeiro", x: 5.2, y: 12.2 },
+  operacoes: { sala: "almoxarifado", x: 17.8, y: 2.6 },
+  pesquisa: { sala: "estudio", x: 0.9, y: 3.4 },
+  producao: { sala: "estudio", x: 4.7, y: 2.9 },
+  atendimento: { sala: "recepcao", x: 11.6, y: 9.4 },
+};
+
+/** Personagem de um agente, com a marca do estado em cima: "!" esperando, "Z" descansando, "?" com erro. */
+function agente(c: C, id: AgenteId, estado: EstadoVivo, t: number) {
+  const v = VISUAL[id], p = POSTOS[id];
+  const q = iso(p.x, p.y);
+  const trabalhando = estado === "trabalhando";
+  const sobeDesce = trabalhando ? Math.round(Math.sin(t * 6 + p.x) * 0.8) : 0;
+  const x = Math.round(q.x) - 3, y = Math.round(q.y) + sobeDesce;
+  const deitado = estado === "dormindo" || estado === "pausado";
+  c.fillStyle = "rgba(16,30,50,.28)"; c.fillRect(x, y - 1, 7, 2);
+  if (deitado) {
+    // sentado e cochilando: corpo mais baixo, cabeça caída
+    c.fillStyle = v.escura; c.fillRect(x, y - 6, 7, 5);
+    c.fillStyle = v.cor; c.fillRect(x + 1, y - 6, 4, 4);
+    c.fillStyle = v.pele; c.fillRect(x + 3, y - 9, 4, 3);
+    c.fillStyle = v.cabelo; c.fillRect(x + 3, y - 10, 4, 1);
+  } else {
+    c.fillStyle = "#2b3442"; c.fillRect(x + 1, y - 4, 2, 4); c.fillRect(x + 4, y - 4, 2, 4);
+    c.fillStyle = v.escura; c.fillRect(x, y - 10, 7, 6);
+    c.fillStyle = v.cor; c.fillRect(x + 1, y - 10, 5, 5);
+    c.fillStyle = v.pele; c.fillRect(x + 1, y - 14, 5, 4);
+    c.fillStyle = v.cabelo; c.fillRect(x + 1, y - 15, 5, 2); c.fillRect(x + 1, y - 13, 1, 1);
+    c.fillStyle = "#1d2633"; c.fillRect(x + 2, y - 12, 1, 1); c.fillRect(x + 4, y - 12, 1, 1);
+    // objeto na mão (cor escura do agente com brilho quando trabalha)
+    c.fillStyle = trabalhando && Math.sin(t * 8) > 0 ? "#fff8e8" : v.escura; c.fillRect(x + 6, y - 8, 2, 3);
+  }
+  const topo = y - (deitado ? 12 : 17);
+  const marca = (cor: string, fundo: string, desenho: number[][]) => {
+    const bx = x + 1, by = topo - 7 - (Math.sin(t * 2.5) > 0 ? 1 : 0);
+    c.fillStyle = "#16233a"; c.fillRect(bx - 1, by - 1, 7, 8);
+    c.fillStyle = fundo; c.fillRect(bx, by, 5, 6);
+    c.fillStyle = cor; for (const [dx, dy] of desenho) c.fillRect(bx + dx, by + dy, 1, 1);
+    c.fillStyle = "#16233a"; c.fillRect(bx + 2, by + 7, 1, 1);
+  };
+  if (estado === "esperando") marca("#16233a", "#f3b546", [[2, 1], [2, 2], [2, 3], [2, 5]]);
+  else if (estado === "erro") marca("#ffffff", "#e2574c", [[1, 1], [2, 1], [3, 1], [3, 2], [2, 3], [2, 5]]);
+  else if (deitado) {
+    const k = Math.floor(t * 1.5) % 3;
+    c.fillStyle = "#e8f1fa";
+    const zx = x + 6 + k, zy = topo - 2 - k * 2;
+    c.fillRect(zx, zy, 3, 1); c.fillRect(zx + 1, zy + 1, 1, 1); c.fillRect(zx, zy + 2, 3, 1);
+  }
 }
 
 function ceu(c: C, p: Periodo) {
@@ -307,7 +364,13 @@ export function desenharMapa(c: C, q: Quadro) {
   ceu(c, q.periodo);
   for (const s of SALAS) piso(c, s);
   const ordem = [...SALAS].sort((a, b) => a.x0 + a.y0 - (b.x0 + b.y0));
-  for (const s of ordem) { paredes(c, s); MOBILIA[s.id](c, q.mundo, q.t); }
+  for (const s of ordem) {
+    paredes(c, s);
+    MOBILIA[s.id](c, q.mundo, q.t);
+    for (const [id, estado] of Object.entries(q.agentes ?? {}) as [AgenteId, EstadoVivo][]) {
+      if (estado !== "futuro" && POSTOS[id]?.sala === s.id) agente(c, id, estado, q.t);
+    }
+  }
   if (q.periodo === "noite") {
     c.fillStyle = "rgba(10,20,60,.32)"; c.fillRect(0, 0, W, H);
     // luzes acesas
@@ -323,6 +386,7 @@ export function desenharMapa(c: C, q: Quadro) {
 
 /** Ponto da sala na tela (em % do mapa), onde fica o botão dela. */
 export function ancora(s: Sala) {
-  const p = iso((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2);
-  return { left: (p.x / W) * 100, top: ((p.y - 6) / H) * 100 };
+  // um pouco para o fundo da sala, para o selo não cobrir quem está trabalhando nela
+  const p = iso(s.x0 + (s.x1 - s.x0) * 0.32, s.y0 + (s.y1 - s.y0) * 0.32);
+  return { left: (p.x / W) * 100, top: ((p.y - 4) / H) * 100 };
 }

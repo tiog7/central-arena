@@ -531,3 +531,19 @@ a.botao:not(.sec):hover { background: var(--marca-profunda); }
 @media (max-width: 760px) { .mapa-arena { border-radius: var(--r-lg); max-height: none; } .lista-salas { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .mapa-palco, .sala-alvo { transition: none; } }
 .mapa-palco.zoom .sala-alvo { opacity: 0; transition: opacity 120ms; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Personagens dos agentes ---------- */
+.ficha-agente { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+.ficha-agente-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fala { position: relative; margin: 6px 0 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-md); background: var(--superficie-2); font-size: var(--t-sm); color: var(--texto); }
+.fala::before { content: ""; position: absolute; left: -6px; top: 12px; border: 6px solid transparent; border-left: 0; border-right-color: var(--superficie-2); }
+.estado-dormindo .retrato, .estado-pausado .retrato { filter: saturate(.6); }
+.equipe-agora { list-style: none; padding: 0; margin: var(--e-4) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--e-3); }
+.equipe-agora li a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: center; padding: var(--e-2) var(--e-3); border-radius: var(--r-lg); background: var(--superficie); box-shadow: var(--sombra-1); color: var(--texto); text-decoration: none; border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); }
+.equipe-agora li a:hover { border-color: var(--marca); }
+.equipe-agora b { display: block; }
+.equipe-agora span { font-size: var(--t-sm); color: var(--texto-2); }
+.equipe-agora .marca-estado { font-size: var(--t-xs); font-weight: 600; }
+.tom-ok.marca-estado { color: var(--cor-ok); } .tom-aviso.marca-estado { color: var(--cor-aviso); } .tom-alerta.marca-estado { color: var(--cor-alerta); } .tom-info.marca-estado { color: var(--texto-3); }
+@media (max-width: 760px) { .equipe-agora { grid-template-columns: minmax(0, 1fr); } }

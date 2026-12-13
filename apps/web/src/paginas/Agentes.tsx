@@ -1,29 +1,16 @@
 import { useState } from "react";
 import { api, ErroApi, Usuario } from "../api";
-import { dataBr, hora, useDados } from "../tempoReal";
+import { dataBr, hora, horaNumero, useDados } from "../tempoReal";
 import { Cabecalho, Esqueleto, Etiqueta, Tom, Vazio } from "../visual/componentes";
 import { FilaAprovacoes } from "./FilaAprovacoes";
+import { useJogo } from "../jogo/jogo";
+import { Retrato, VISUAL, ehAgente } from "../jogo/personagens";
+import { ehAtividade, ehListaAgentes, estadoVivo, fala, ROTULO_ESTADO, situacao, TRABALHANDO, type Agente, type Atividade } from "../jogo/estadoAgente";
 
-type Agente = { id: string; nome: string; quandoEntra: string; faz: string; naoFaz: string; exigeAprovacao: boolean; ativo: boolean };
-type Execucao = { chave: string; ultimaEm: string; ok: boolean; erro: string | null };
-type Atividade = Record<string, { ultimaAcao: { acao: string; motivo: string | null; criadoEm: string } | null; pendentes: number; avisos: number; execucoes: Execucao[] }>;
 type Aviso = { id: string; agenteId: string; nivel: "info" | "aviso" | "alerta"; titulo: string; texto: string; criadoEm: string };
 
-/** Agentes que já trabalham. O Atendimento entra com a integração do WhatsApp e do Instagram. */
-const TRABALHANDO = new Set(["gerente", "financeiro", "operacoes", "pesquisa", "producao", "publicacao"]);
 const TOM_AVISO: Record<Aviso["nivel"], Tom> = { info: "info", aviso: "aviso", alerta: "alerta" };
 const quando = (d: string) => `${dataBr(d) === dataBr(new Date()) ? "hoje" : dataBr(d)} às ${hora(d)}`;
-
-function situacao(a: Agente, at: Atividade[string] | undefined): { tom: Tom; texto: string } {
-  if (!TRABALHANDO.has(a.id)) return { tom: "info", texto: "Chega numa próxima fase" };
-  if (!a.ativo) return { tom: "aviso", texto: "Pausado" };
-  const falha = at?.execucoes.find((e) => !e.ok);
-  if (falha) return { tom: "alerta", texto: "Com erro na última rodada" };
-  const ultima = at?.execucoes.reduce<string | null>((m, e) => (!m || e.ultimaEm > m ? e.ultimaEm : m), null);
-  if (!ultima) return { tom: "aviso", texto: "Ainda não rodou" };
-  if (Date.now() - new Date(ultima).getTime() > (a.id === "pesquisa" ? 8 * 86400_000 : 15 * 60_000)) return { tom: "alerta", texto: `Parado desde ${quando(ultima)}` };
-  return { tom: "ok", texto: "Trabalhando" };
-}
 
 function Avisos() {
   const { dados, recarregar } = useDados("/avisos", ["agentes"], { validar: (x): x is Aviso[] => Array.isArray(x) });
@@ -54,8 +41,10 @@ function Avisos() {
 }
 
 export function Agentes({ usuario }: { usuario: Usuario }) {
-  const agentes = useDados("/agentes", ["agentes"], { validar: (x): x is Agente[] => Array.isArray(x) });
-  const atividade = useDados<Atividade>("/agentes/atividade", ["agentes"], { recarregarMs: 60_000 });
+  const agentes = useDados<Agente[]>("/agentes", ["agentes"], { validar: ehListaAgentes });
+  const atividade = useDados<Atividade>("/agentes/atividade", ["agentes"], { recarregarMs: 60_000, validar: ehAtividade });
+  const { prefs } = useJogo();
+  const agora = new Date();
   const [erro, setErro] = useState("");
   const dono = usuario.papel === "dono";
 
@@ -85,13 +74,28 @@ export function Agentes({ usuario }: { usuario: Usuario }) {
       <div className="grade">
         {lista.map((a) => {
           const at = atividade.dados?.[a.id];
-          const s = situacao(a, at);
+          const vivo = estadoVivo(a, at, agora, horaNumero(agora));
+          const s = prefs.modoJogo ? ROTULO_ESTADO[vivo] : situacao(a, at);
           return (
-            <div className={`cartao agente ${TRABALHANDO.has(a.id) ? "" : "futuro"}`} key={a.id}>
-              <div className="linha" style={{ justifyContent: "space-between" }}>
-                <h2 style={{ margin: 0 }}>{a.nome}</h2>
-                <Etiqueta tom={s.tom}>{s.texto}</Etiqueta>
-              </div>
+            <div className={`cartao agente ${TRABALHANDO.has(a.id) ? "" : "futuro"} estado-${vivo}`} key={a.id}>
+              {prefs.modoJogo ? (
+                <div className="ficha-agente">
+                  <Retrato agente={a.id} tamanho={72} dormindo={vivo === "dormindo" || vivo === "pausado"} />
+                  <div className="ficha-agente-texto">
+                    <div className="linha" style={{ justifyContent: "space-between" }}>
+                      <h2 style={{ margin: 0 }}>{a.nome}</h2>
+                      <Etiqueta tom={s.tom}>{s.texto}</Etiqueta>
+                    </div>
+                    {ehAgente(a.id) && <span className="suave">Sala: {VISUAL[a.id].sala}</span>}
+                    <p className="fala"><span className="sr-only">{a.nome} diz: </span>{fala(a.id, vivo, at)}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="linha" style={{ justifyContent: "space-between" }}>
+                  <h2 style={{ margin: 0 }}>{a.nome}</h2>
+                  <Etiqueta tom={s.tom}>{s.texto}</Etiqueta>
+                </div>
+              )}
               <div className="linha" style={{ margin: "8px 0" }}>
                 <span className={a.exigeAprovacao ? "chip" : "chip off"}>{a.exigeAprovacao ? "Pede aprovação" : "Age sozinho"}</span>
                 {!!at?.pendentes && <span className="chip aviso">{at.pendentes} para aprovar</span>}

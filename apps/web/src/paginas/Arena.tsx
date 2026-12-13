@@ -4,6 +4,9 @@ import { useJogo } from "../jogo/jogo";
 import { Cabecalho } from "../visual/componentes";
 import { Icone } from "../visual/Icone";
 import { ehMundo, estadoDaSala, SALAS, type Mundo } from "../mapa/salas";
+import { horaNumero } from "../tempoReal";
+import { Retrato, ehAgente, type AgenteId } from "../jogo/personagens";
+import { ehAtividade, ehListaAgentes, estadoVivo, fala, ROTULO_ESTADO, type Agente, type Atividade, type EstadoVivo } from "../jogo/estadoAgente";
 
 // O desenho do mapa só é baixado quando esta tela abre no modo jogo.
 const MapaArena = lazy(() => import("../mapa/MapaArena"));
@@ -50,6 +53,30 @@ export function exemploMundo(agora = new Date()): Mundo {
   };
 }
 
+type Pessoal = { agente: Agente; estado: EstadoVivo; fala: string }[];
+
+const EXEMPLO_ESTADOS: Record<string, EstadoVivo> = { gerente: "trabalhando", financeiro: "esperando", operacoes: "de_olho", pesquisa: "dormindo", producao: "trabalhando", publicacao: "erro", atendimento: "futuro" };
+
+/** A equipe de agentes agora: retrato, estado e a fala de cada um (versão em texto dos personagens do mapa). */
+function EquipeAgora({ pessoal, modoJogo }: { pessoal: Pessoal; modoJogo: boolean }) {
+  if (!pessoal.length) return null;
+  return (
+    <section aria-labelledby="titulo-equipe">
+      <h2 id="titulo-equipe" className="titulo-secao">{modoJogo ? "A equipe agora" : "Agentes agora"}</h2>
+      <ul className="equipe-agora">
+        {pessoal.map(({ agente: a, estado, fala: f }) => (
+          <li key={a.id}>
+            <a href="#agentes">
+              {modoJogo && <Retrato agente={a.id} tamanho={44} dormindo={estado === "dormindo" || estado === "pausado"} />}
+              <span><b>{a.nome}</b> <span className={`marca-estado tom-${ROTULO_ESTADO[estado].tom}`}>{ROTULO_ESTADO[estado].texto}</span><br />{f}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Arena() {
   const { dados, erro } = useDados<Mundo>("/jogo/mundo", ["aulas", "acessos", "mensalidades", "estoque", "agentes", "jogo"], { validar: ehMundo, recarregarMs: 60_000 });
   const { prefs } = useJogo();
@@ -59,6 +86,16 @@ export function Arena() {
     return q.has("debug") && q.get("exemplo") === "cheio" ? exemploMundo() : null;
   });
   const mundo = exemplo ?? dados ?? null;
+  const agentes = useDados<Agente[]>("/agentes", ["agentes"], { validar: ehListaAgentes });
+  const atividade = useDados<Atividade>("/agentes/atividade", ["agentes"], { recarregarMs: 60_000, validar: ehAtividade });
+  const agora = mundo ? new Date(mundo.agora) : new Date();
+  const pessoal: Pessoal = [...(agentes.dados ?? [])].sort((a, b) => Number(a.id === "atendimento") - Number(b.id === "atendimento")).map((a) => {
+    const at = atividade.dados?.[a.id];
+    const estado = exemplo ? EXEMPLO_ESTADOS[a.id] ?? "de_olho" : estadoVivo(a, at, agora, horaNumero(agora));
+    return { agente: a, estado, fala: fala(a.id, estado, exemplo ? { ultimaAcao: null, pendentes: estado === "esperando" ? 4 : 0, avisos: 0, execucoes: [] } : at) };
+  });
+  const estados: Partial<Record<AgenteId, EstadoVivo>> = {};
+  for (const p of pessoal) if (ehAgente(p.agente.id)) estados[p.agente.id] = p.estado;
   const semLeitura = mundo && !mundo.leituraOk;
 
   return (
@@ -71,10 +108,11 @@ export function Arena() {
       {erro && !dados && <p className="erro">Não deu para buscar o estado da Arena agora. As telas de cada área continuam funcionando.</p>}
       {prefs.modoJogo && (
         <Suspense fallback={<div className="mapa-arena carregando" aria-hidden />}>
-          <MapaArena mundo={mundo} botoes={!pequena} />
+          <MapaArena mundo={mundo} agentes={estados} botoes={!pequena} />
         </Suspense>
       )}
       {(!prefs.modoJogo || pequena) && <ListaSalas mundo={mundo} />}
+      <EquipeAgora pessoal={pessoal} modoJogo={prefs.modoJogo} />
     </div>
   );
 }
