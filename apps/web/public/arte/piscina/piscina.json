@@ -1,0 +1,37 @@
+{
+ "escala": 4,
+ "agua": {
+  "x": 82,
+  "y": 104,
+  "w": 196,
+  "h": 100
+ },
+ "quadros": 4,
+ "frente": "/arte/piscina/frente.webp",
+ "colunas": [
+  {
+   "src": "/arte/piscina/coluna0.webp",
+   "dx": 152,
+   "dy": 35,
+   "w": 11,
+   "h": 79,
+   "chave": 9.35
+  },
+  {
+   "src": "/arte/piscina/coluna1.webp",
+   "dx": 208,
+   "dy": 63,
+   "w": 11,
+   "h": 79,
+   "chave": 16.35
+  },
+  {
+   "src": "/arte/piscina/coluna2.webp",
+   "dx": 264,
+   "dy": 91,
+   "w": 11,
+   "h": 79,
+   "chave": 23.35
+  }
+ ]
+}

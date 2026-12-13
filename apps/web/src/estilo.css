@@ -688,7 +688,7 @@ main:focus { outline: none; }
 .botao-comando { display: inline-flex; align-items: center; gap: var(--e-2); min-height: 40px; padding: 0 var(--e-2) 0 var(--e-3); border-radius: var(--r-pilula); background: var(--superficie-2); color: var(--texto-2); box-shadow: none; font-weight: 500; }
 .botao-comando kbd, .comando kbd { font: 600 var(--t-xs)/1 var(--fonte-mono, ui-monospace, monospace); padding: 3px 6px; border-radius: 6px; background: var(--superficie); color: var(--texto-2); border: 1px solid var(--borda); }
 .botao-comando:hover { color: var(--texto); }
-@media (max-width: 1100px) { .botao-comando span, .botao-comando kbd { display: none; } .botao-comando { padding: 0; width: 44px; justify-content: center; } }
+@media (max-width: 1100px) { .botao-comando kbd { display: none; } .botao-comando span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .botao-comando { padding: 0; width: 44px; justify-content: center; } }
 .comando-fundo { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, #0b1830 45%, transparent); backdrop-filter: blur(3px); display: grid; justify-items: center; align-items: start; padding: 12vh var(--e-4) var(--e-4); }
 .comando { width: min(600px, 100%); background: var(--superficie); color: var(--texto); border-radius: var(--r-xl); box-shadow: var(--sombra-3); overflow: hidden; border: 1px solid var(--borda); }
 @media (prefers-reduced-motion: no-preference) { .comando { animation: comando-entra 160ms var(--m-curva, ease-out); } }
@@ -703,3 +703,4 @@ main:focus { outline: none; }
 .comando-lista li.ativo small { color: var(--texto); }
 .comando-vazio { color: var(--texto-2); cursor: default !important; }
 .vazio-arte { width: 96px; height: 96px; object-fit: contain; }
+.piscina-cena canvas.mundo.arte-3d { image-rendering: auto; }

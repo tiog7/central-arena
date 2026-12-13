@@ -8,7 +8,7 @@ const { chromium } = require("playwright");
 const BASE = "http://127.0.0.1:8090";
 const b = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
 const ctx = await b.newContext(); const p = await ctx.newPage();
-await p.goto(BASE + "/"); await p.fill('input[type="email"]', "dono@vitrine.local"); await p.fill('input[type="password"]', "vitrine-arena"); await p.keyboard.press("Enter"); await p.waitForTimeout(1500);
+await p.goto(BASE + "/"); await p.fill('input[type="email"]', "dono@vitrine.local"); await p.fill('input[type="password"]', "vitrine-arena"); await p.keyboard.press("Enter"); await p.waitForSelector("nav.lateral, nav.barra-celular", { state: "attached", timeout: 10000 }).catch(() => { throw new Error("Não entrou na vitrine: rode deploy\\pc\\vitrine.ps1 de novo (os testes apagam os dados dela)."); });
 const cookie = (await ctx.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
 await b.close();
 const out = "C:/CentralArena/prints/visual/lighthouse"; mkdirSync(out, { recursive: true });

@@ -10,7 +10,7 @@
  *  - Nada é alocado por quadro: partículas, rótulos e a fila de desenho são reaproveitados.
  */
 import { Atlas, aparenciaDe, direcao, type Aparencia, type Dir, type Pose } from "./sprites";
-import { desenharCeu, montarCenario, montarLuz, periodoDe, type Cenario, type Periodo, type Prop } from "./cenario";
+import { desenharCeu, desenharCeuLiso, montarCenario, montarLuz, periodoDe, type Cenario, type Periodo, type Prop } from "./cenario";
 import { BORDA_FRENTE_Y, CORREDOR_FRENTE_Y, CORREDOR_X, FUNDO, H, LARG_RAIA, POOL, PORTA, RAIAS, W, iso } from "./geo";
 import { ctx2d, hash } from "./pixel";
 
@@ -134,12 +134,17 @@ export function separarRotulos<T extends { x: number; y: number; w: number; h: n
   return rs;
 }
 
+/** Arte 3D da piscina (arte/piscina.py): fundo, quadros da água e colunas, em K vezes a resolução do canvas. */
+export interface Arte3D { k: number; fundo: CanvasImageSource; agua: CanvasImageSource[]; aguaBox: { x: number; y: number; w: number; h: number }; colunas: Prop[]; frente?: CanvasImageSource }
+
 export class Cena {
   private ctx: CanvasRenderingContext2D;
   private rot: CanvasRenderingContext2D | null;
   private rotTela: HTMLCanvasElement | null;
   private atlas = new Atlas();
   private cen: Cenario;
+  private arte: Arte3D | null = null;
+  private k = 1;
   private ceus = new Map<Periodo, HTMLCanvasElement>();
   private luzes = new Map<Periodo, ReturnType<typeof montarLuz>>();
   private periodo: Periodo = "tarde";
@@ -172,16 +177,18 @@ export class Cena {
   /** Nomes de quem está na água: só com zoom (sem zoom eles aparecem ao passar o mouse ou tocar). */
   nomesNaAgua = false;
 
-  constructor(tela: HTMLCanvasElement, rotulos: HTMLCanvasElement | null, cenario?: Cenario) {
-    tela.width = W;
-    tela.height = H;
+  constructor(tela: HTMLCanvasElement, rotulos: HTMLCanvasElement | null, cenario?: Cenario, arte?: Arte3D) {
+    this.arte = arte ?? null;
+    this.k = arte?.k ?? 1;
+    tela.width = W * this.k;
+    tela.height = H * this.k;
     this.ctx = ctx2d(tela, false);
     this.rotTela = rotulos;
     this.rot = rotulos ? rotulos.getContext("2d") : null;
     this.cen = cenario ?? montarCenario();
     for (let i = 0; i < MAX_PART; i++) this.parts.push({ vivo: false, tipo: TipoP.Gota, x: 0, y: 0, vx: 0, vy: 0, vida: 0, max: 1 });
     for (let i = 0; i < MAX_ROT; i++) this.rotulos.push({ ax: 0, ay: 0, x: 0, y: 0, w: 0, h: 0, texto: "", sub: "", forte: false });
-    for (const p of this.cen.props) this.fila.push(p as Desenhavel);
+    for (const p of this.arte ? this.arte.colunas : this.cen.props) this.fila.push(p as Desenhavel);
     const mq = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     this.reduzir = !!mq?.matches;
     this.periodo = periodoDe(Number(SP.format(new Date()).slice(0, 2)));
@@ -224,7 +231,7 @@ export class Cena {
 
   private ceu() {
     let c = this.ceus.get(this.periodo);
-    if (!c) { c = desenharCeu(this.periodo); this.ceus.set(this.periodo, c); }
+    if (!c) { c = this.arte ? desenharCeuLiso(this.periodo) : desenharCeu(this.periodo); this.ceus.set(this.periodo, c); }
     return c;
   }
   private luz() {
@@ -533,11 +540,24 @@ export class Cena {
     const c = this.ctx;
     const cen = this.cen;
     const t = this.t;
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    const k = this.k, arte = this.arte;
+    c.setTransform(k, 0, 0, k, 0, 0);
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
     c.drawImage(this.ceu(), 0, 0);
 
+    if (arte) {
+      // arte 3D: fundo pronto e a água trocando devagar entre os quadros
+      c.imageSmoothingEnabled = true;
+      c.drawImage(arte.fundo, 0, 0, W, H);
+      const n = arte.agua.length, f = this.reduzir ? 0 : t * 0.6, i = Math.floor(f) % n, a = f - Math.floor(f);
+      const ab = arte.aguaBox;
+      c.drawImage(arte.agua[i], ab.x, ab.y, ab.w, ab.h);
+      if (a > 0) { c.globalAlpha = a; c.drawImage(arte.agua[(i + 1) % n], ab.x, ab.y, ab.w, ab.h); c.globalAlpha = 1; }
+      c.imageSmoothingEnabled = false;
+      this.desenharPorta(c);
+      this.desenharRelogio(c);
+    } else {
     const b = cen.aguaBox;
     c.drawImage(cen.aguaBase, b.x, b.y);
     c.drawImage(cen.causticas[Math.floor(t * 8) % cen.causticas.length], b.x, b.y);
@@ -549,6 +569,7 @@ export class Cena {
     this.desenharPorta(c);
     this.desenharRelogio(c);
     this.desenharCordas(c, t);
+    }
 
     for (const a of this.lista) {
       a.chave = a.x + a.y + (a.estado === "sentado" ? 0.05 : 0);
@@ -559,17 +580,20 @@ export class Cena {
     this.fila.sort(ordem);
     for (const d of this.fila) {
       if (d.ehAtor) this.desenharAtor(c, d, t);
+      else if (d.w && d.h) { c.imageSmoothingEnabled = true; c.drawImage(d.img, d.dx, d.dy, d.w, d.h); c.imageSmoothingEnabled = false; }
       else c.drawImage(d.img, d.dx, d.dy);
     }
 
     this.desenharParticulas(c);
-    c.drawImage(cen.frente, 0, 0);
+    if (!arte) c.drawImage(cen.frente, 0, 0);
+    else if (arte.frente) { c.imageSmoothingEnabled = true; c.drawImage(arte.frente, 0, 0, W, H); c.imageSmoothingEnabled = false; }
 
     const luz = this.luz();
+    c.imageSmoothingEnabled = !!arte;
     if (luz.multiplicar) { c.globalCompositeOperation = "multiply"; c.drawImage(luz.multiplicar, 0, 0); }
     if (luz.somar) { c.globalCompositeOperation = "lighter"; c.drawImage(luz.somar, 0, 0); }
     c.globalCompositeOperation = "source-over";
-
+    c.imageSmoothingEnabled = false;
     this.desenharRotulos();
   }
 
@@ -612,13 +636,14 @@ export class Cena {
   private desenharPorta(c: CanvasRenderingContext2D) {
     const p = this.cen.porta;
     const larg = Math.max(1, Math.round(12 * (1 - this.porta * 0.85)));
-    c.setTransform(1, -0.5, 0, 1, Math.round(p.x), Math.round(p.y - 31));
+    const k = this.k;
+    c.setTransform(k, -0.5 * k, 0, k, Math.round(p.x) * k, Math.round(p.y - 31) * k);
     if (this.porta > 0) { c.fillStyle = "#f2d9a6"; c.fillRect(1, 4, 12, 27); } // luz da recepção
     c.fillStyle = "#c9d3de"; c.fillRect(1, 1, larg, 30);
     c.fillStyle = "#e6ecf2"; c.fillRect(1, 1, larg, 1);
     c.fillStyle = "#8fa0b2"; c.fillRect(larg, 1, 1, 30);
     if (larg > 6) { c.fillStyle = "#4a8fd0"; c.fillRect(larg - 3, 16, 2, 1); c.fillStyle = "#9fd2f5"; c.fillRect(3, 4, larg - 5, 8); }
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.setTransform(k, 0, 0, k, 0, 0);
   }
 
   private desenharRelogio(c: CanvasRenderingContext2D) {

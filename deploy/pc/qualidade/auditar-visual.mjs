@@ -28,6 +28,7 @@ for (const [disp, vp] of [["pc", { width: 1366, height: 800 }], ["celular", { wi
       await page.fill('input[type="password"]', "vitrine-arena");
       await page.keyboard.press("Enter");
       await page.waitForTimeout(1500);
+      if (await page.locator('input[type="email"]').count()) throw new Error("Não entrou na vitrine: rode deploy\\pc\\vitrine.ps1 de novo (os testes apagam os dados dela).");
     }
     if (disp === "pc" && tema === "claro") {
       // tela de entrar também (num contexto limpo)

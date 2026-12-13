@@ -260,6 +260,192 @@ def monitor(x, y, z, lado="y"):
         caixa(x + 0.011, y - 0.25, z + 0.15, x + 0.02, y + 0.25, z + 0.43, tela, "tela")
     cilindro(x, y, z, z + 0.12, 0.025, preto, "haste")
 
+# ---------- Peças do local real (fotos de referência da Arena) ----------
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "web", "public", "logo.jpg")
+
+def mat_pedra(nome="pedra"):
+    """Piso de cacos de pedra (bege e cinza, tipo São Tomé), em coordenadas do mundo."""
+    if nome in MATS:
+        return MATS[nome]
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = _bsdf(m)
+    _set(b, "Roughness", 0.75)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    v1 = nt.nodes.new("ShaderNodeTexVoronoi")
+    v1.inputs["Scale"].default_value = 2.2
+    v1.inputs["Randomness"].default_value = 1.0
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    rp.color_ramp.interpolation = "CONSTANT"
+    tons = [(0.0, "#d9cdb3"), (0.22, "#cbbfa3"), (0.42, "#b9b4aa"), (0.58, "#e2d7c0"), (0.74, "#a9a59d"), (0.88, "#d2c29e")]
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[0].color = tons[0][0], cor(tons[0][1])
+    rp.color_ramp.elements[1].position, rp.color_ramp.elements[1].color = tons[1][0], cor(tons[1][1])
+    for p, c in tons[2:]:
+        e = rp.color_ramp.elements.new(p)
+        e.color = cor(c)
+    v2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    v2.feature = "DISTANCE_TO_EDGE"
+    v2.inputs["Scale"].default_value = 2.2
+    v2.inputs["Randomness"].default_value = 1.0
+    junta = nt.nodes.new("ShaderNodeValToRGB")
+    junta.color_ramp.elements[0].position = 0.0
+    junta.color_ramp.elements[0].color = cor("#8c8576")
+    junta.color_ramp.elements[1].position = 0.035
+    junta.color_ramp.elements[1].color = (1, 1, 1, 1)
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    nt.links.new(geo.outputs["Position"], v1.inputs["Vector"])
+    nt.links.new(geo.outputs["Position"], v2.inputs["Vector"])
+    nt.links.new(v1.outputs["Color"], rp.inputs["Fac"])
+    nt.links.new(rp.outputs["Color"], mul.inputs[6])
+    nt.links.new(v2.outputs["Distance"], junta.inputs["Fac"])
+    nt.links.new(junta.outputs["Color"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], b.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    nt.links.new(junta.outputs["Color"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    MATS[nome] = m
+    return m
+
+def painel_logo(parede, pos, fixo, zc, r=0.9, forca=1.6):
+    """Painel luminoso de LED com o logo da Arena (a imagem do repositório, sem redesenhar).
+    parede "y": parede ao longo de x (y = fixo); "x": parede ao longo de y (x = fixo)."""
+    img = bpy.data.images.load(LOGO, check_existing=True)
+    m = bpy.data.materials.new("logo-led")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = _bsdf(m)
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = img
+    nt.links.new(tx.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(tx.outputs["Color"], b.inputs["Emission Color"])
+    _set(b, "Emission Strength", forca)
+    _set(b, "Roughness", 0.3)
+    # caixa escura do painel e o filete de LED azul-claro em volta
+    L = r * 1.18
+    caixa_m = mat("painel-led", "#1e2530", 0.4)
+    filete = mat("filete-led", "#8ccff5", 0.3, emissao="#8ccff5", forca=forca * 2.2)
+    if parede == "y":
+        caixa(pos - L, fixo, zc - L, pos + L, fixo + 0.12, zc + L, caixa_m, "painel", 0.04)
+        caixa(pos - L + 0.06, fixo + 0.12, zc - L + 0.06, pos + L - 0.06, fixo + 0.13, zc - L + 0.1, filete, "filete")
+        caixa(pos - L + 0.06, fixo + 0.12, zc + L - 0.1, pos + L - 0.06, fixo + 0.13, zc + L - 0.06, filete, "filete")
+    else:
+        caixa(fixo, pos - L, zc - L, fixo + 0.12, pos + L, zc + L, caixa_m, "painel", 0.04)
+        caixa(fixo + 0.12, pos - L + 0.06, zc - L + 0.06, fixo + 0.13, pos + L - 0.06, zc - L + 0.1, filete, "filete")
+        caixa(fixo + 0.12, pos - L + 0.06, zc + L - 0.1, fixo + 0.13, pos + L - 0.06, zc + L - 0.06, filete, "filete")
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    n = 64
+    d = 0.135
+    def ponto(dx, dz):
+        if parede == "y":
+            return bm.verts.new(W(pos + dx, fixo + d, zc + dz))
+        return bm.verts.new(W(fixo + d, pos + dx, zc + dz))
+    centro = ponto(0, 0)
+    anel = [ponto(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    for i in range(n):
+        f = bm.faces.new((centro, anel[i], anel[(i + 1) % n]))
+        for lp in f.loops:
+            co = lp.vert.co
+            if lp.vert is centro:
+                u, v = 0.5, 0.5
+            else:
+                k = anel.index(lp.vert)
+                a = 2 * math.pi * k / n
+                u, v = 0.5 + (0.475 if parede == "y" else -0.475) * math.cos(a), 0.5 + 0.475 * math.sin(a)
+            lp[uv].uv = (u, v)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _obj("logo", bm, m)
+    return o
+
+def poltrona_bambu(x, y, almofada_hex="#9aa0a6"):
+    """Poltrona de bambu com almofada cinza (virada para a piscina, +y)."""
+    bambu = mat_madeira("bambu", "#c99a5b", "#a97c45")
+    alm = mat("almofada-cinza", almofada_hex, 0.85)
+    caixa(x - 0.34, y - 0.3, 0.38, x + 0.34, y + 0.3, 0.5, alm, "assento", 0.05)
+    caixa(x - 0.34, y - 0.33, 0.5, x + 0.34, y - 0.2, 1.0, alm, "encosto", 0.05)
+    caixa(x - 0.4, y - 0.33, 0.38, x - 0.33, y + 0.3, 0.68, bambu, "braco", 0.02)
+    caixa(x + 0.33, y - 0.33, 0.38, x + 0.4, y + 0.3, 0.68, bambu, "braco", 0.02)
+    for (dx, dy) in ((-0.36, -0.3), (0.36, -0.3), (-0.36, 0.27), (0.36, 0.27)):
+        cilindro(x + dx, y + dy, 0, 0.4, 0.028, bambu, "perna")
+
+def mesinha_bambu(x, y):
+    bambu = mat_madeira("bambu", "#c99a5b", "#a97c45")
+    cilindro(x, y, 0.48, 0.53, 0.3, bambu, "tampo")
+    cilindro(x, y, 0, 0.48, 0.04, bambu, "pe")
+
+def alambrado(eixo, fixo, a, b, alt, verde="#21402e"):
+    """Alambrado com tela verde-escura (sombrite) e postes de metal."""
+    tela_m = mat("tela-verde", verde, 0.9)
+    poste = mat("poste-alambrado", "#6f7882", 0.4, 0.6)
+    if eixo == "y":
+        caixa(a, fixo, 0, b, fixo + 0.04, alt, tela_m, "tela")
+    else:
+        caixa(fixo, a, 0, fixo + 0.04, b, alt, tela_m, "tela")
+    k = a
+    while k <= b + 1e-6:
+        if eixo == "y":
+            cilindro(k, fixo + 0.07, 0, alt + 0.05, 0.035, poste, "poste")
+        else:
+            cilindro(fixo + 0.07, k, 0, alt + 0.05, 0.035, poste, "poste")
+        k += 2.5
+
+def capa_termica(x, y0, y1, z=0.0):
+    """Capa térmica azul enrolada num carretel, na ponta da piscina (rolo ao longo de y)."""
+    inox_m = mat("inox", "#d9dee5", 0.15, 1.0)
+    capa = mat("capa-termica", "#2f7fd1", 0.35)
+    cilindro_deitado(x, y0 + 0.15, x, y1 - 0.15, z + 0.7, 0.28, capa, "rolo", 20)
+    cilindro_deitado(x, y0, x, y1, z + 0.7, 0.04, inox_m, "eixo")
+    for yy in (y0, y1):
+        cilindro(x, yy, z, z + 0.72, 0.035, inox_m, "suporte")
+        cilindro_deitado(x - 0.3, yy, x + 0.3, yy, z + 0.03, 0.03, inox_m, "pe-suporte")
+
+def corrimao(eixo, fixo, a, b, alt=0.9, passo=1.2):
+    """Corrimão de metal ao longo de uma borda da piscina."""
+    inox_m = mat("inox", "#d9dee5", 0.15, 1.0)
+    if eixo == "y":
+        cilindro_deitado(a, fixo, b, fixo, alt, 0.03, inox_m, "corrimao")
+    else:
+        cilindro_deitado(fixo, a, fixo, b, alt, 0.03, inox_m, "corrimao")
+    k = a
+    while k <= b + 1e-6:
+        if eixo == "y":
+            cilindro(k, fixo, 0, alt, 0.025, inox_m, "poste")
+        else:
+            cilindro(fixo, k, 0, alt, 0.025, inox_m, "poste")
+        k += passo
+
+def cadeira_plastico(x, y, empilhadas=1):
+    branco = mat("plastico-branco", "#f2f3f1", 0.35)
+    for i in range(empilhadas):
+        z = i * 0.09
+        caixa(x - 0.24, y - 0.24, 0.42 + z, x + 0.24, y + 0.24, 0.46 + z, branco, "assento", 0.04)
+        caixa(x - 0.24, y - 0.26, 0.46 + z, x + 0.24, y - 0.21, 0.92 + z, branco, "encosto", 0.03)
+    for (dx, dy) in ((-0.21, -0.21), (0.21, -0.21), (-0.21, 0.21), (0.21, 0.21)):
+        cilindro(x + dx, y + dy, 0, 0.44, 0.022, branco, "perna")
+
+def espaguete(x, y, cor_hex, alt=1.5):
+    cilindro(x, y, 0, alt, 0.045, mat(f"espaguete-{cor_hex}", cor_hex, 0.6), "espaguete", 10)
+
+def bandeirolas(xa, ya, xb, yb, z, n, cores=("#3d454f", "#2bb3a3"), tam=0.22):
+    """Fio de bandeirolas triangulares entre dois pontos (em coordenadas da planta)."""
+    fio = mat("fio", "#5a626c", 0.6)
+    cilindro_deitado(xa, ya, xb, yb, z, 0.008, fio, "fio", 6)
+    objs = []
+    for i in range(n):
+        t = (i + 0.5) / n
+        x, y = xa + (xb - xa) * t, ya + (yb - ya) * t
+        dx, dy = (xb - xa) / n * 0.4, (yb - ya) / n * 0.4
+        bm = bmesh.new()
+        v = [bm.verts.new(W(x - dx, y - dy, z)), bm.verts.new(W(x + dx, y + dy, z)), bm.verts.new(W(x, y, z - tam))]
+        bm.faces.new(v)
+        objs.append(_obj("bandeirola", bm, mat(f"band-{cores[i % len(cores)]}", cores[i % len(cores)], 0.7)))
+    return objs
+
 # ---------- Constantes da planta ----------
 ALT_PAREDE = 2.7      # paredes de fora, ao fundo
 ALT_DIVISA = 0.55     # divisórias internas, cortadas para ver dentro (como maquete)
@@ -285,75 +471,86 @@ PISOS = {
 
 # Base do prédio (laje) e borda externa
 LAJE = mat("laje", "#aab3bf", 0.9)
-# a laje tem um buraco onde fica o tanque da piscina (7,2..14,8 x 0,9..6,4)
-caixa(-0.3, -0.3, -1.3, 21.3, 0.62, -0.02, LAJE, "laje")
-caixa(-0.3, 6.68, -1.3, 21.3, 13.3, -0.02, LAJE, "laje")
-caixa(-0.3, 0.62, -1.3, 6.92, 6.68, -0.02, LAJE, "laje")
-caixa(15.08, 0.62, -1.3, 21.3, 6.68, -0.02, LAJE, "laje")
+# a laje tem um buraco onde fica o tanque da piscina (7,2..14,8 x 2,0..6,2)
+caixa(-0.3, -0.3, -1.3, 21.3, 1.72, -0.02, LAJE, "laje")
+caixa(-0.3, 6.48, -1.3, 21.3, 13.3, -0.02, LAJE, "laje")
+caixa(-0.3, 1.72, -1.3, 6.92, 6.48, -0.02, LAJE, "laje")
+caixa(15.08, 1.72, -1.3, 21.3, 6.48, -0.02, LAJE, "laje")
 for sid, (x0, x1, y0, y1) in SALAS.items():
     if sid == "piscina":
         continue
     caixa(x0, y0, -0.02, x1, y1, 0.0, PISOS[sid], f"piso-{sid}")
 
-# ---------- Piscina (tanque escavado) ----------
-PX0, PX1, PY0, PY1 = 7.2, 14.8, 0.9, 6.4   # espelho d'água 7,6 x 5,5
+inox = mat("inox", "#d9dee5", 0.15, 1.0)
+# ---------- Piscina (como o local real: única, comprida, sem raias) ----------
+PX0, PX1, PY0, PY1 = 7.2, 14.8, 2.0, 6.2   # espelho d'água 7,6 x 4,2
 PROF = 1.1
-piso_p = PISOS["piscina"]
+piso_p = mat_pedra()
 caixa(6, 0, -0.02, 16, PY0, 0.0, piso_p, "deck")
 caixa(6, PY1, -0.02, 16, 8, 0.0, piso_p, "deck")
 caixa(6, PY0, -0.02, PX0, PY1, 0.0, piso_p, "deck")
 caixa(PX1, PY0, -0.02, 16, PY1, 0.0, piso_p, "deck")
-borda = mat("borda", "#f4f1ea", 0.5)
+borda = mat("borda", "#ece6da", 0.5)
 B = 0.28
 caixa(PX0 - B, PY0 - B, 0.0, PX1 + B, PY0, 0.06, borda, "borda", 0.02)
 caixa(PX0 - B, PY1, 0.0, PX1 + B, PY1 + B, 0.06, borda, "borda", 0.02)
 caixa(PX0 - B, PY0, 0.0, PX0, PY1, 0.06, borda, "borda", 0.02)
 caixa(PX1, PY0, 0.0, PX1 + B, PY1, 0.06, borda, "borda", 0.02)
 fundo = mat_fundo_piscina()
-azulejo = mat_ladrilho("azulejo-parede", "#7fd6f2", "#76cfee", "#e8f6fb", escala=6.0, rug=0.3)
+for n in fundo.node_tree.nodes:
+    if n.type == "MATH":
+        n.inputs[1].default_value = 0.22
+    if n.type == "TEX_BRICK":
+        for e in ("Color1", "Color2", "Mortar"):
+            n.inputs[e].default_value = cor("#8bd9f2")
+pintura = mat("pintura-tanque", "#86d3ee", 0.35)
 caixa(PX0, PY0, -PROF - 0.05, PX1, PY1, -PROF, fundo, "fundo")
-caixa(PX0 - 0.05, PY0, -PROF, PX0, PY1, 0, azulejo, "parede-tanque")
-caixa(PX1, PY0, -PROF, PX1 + 0.05, PY1, 0, azulejo, "parede-tanque")
-caixa(PX0, PY0 - 0.05, -PROF, PX1, PY0, 0, azulejo, "parede-tanque")
-caixa(PX0, PY1, -PROF, PX1, PY1 + 0.05, 0, azulejo, "parede-tanque")
-# faixas escuras das raias no fundo
-faixa = mat("faixa", "#1f4f8a", 0.4)
-RAIAS = 4
-for i in range(RAIAS):
-    yc = PY0 + (i + 0.5) * (PY1 - PY0) / RAIAS
-    caixa(PX0 + 0.6, yc - 0.06, -PROF + 0.001, PX1 - 0.6, yc + 0.06, -PROF + 0.004, faixa, "faixa")
-    caixa(PX0 + 0.6, yc - 0.25, -PROF + 0.001, PX0 + 0.72, yc + 0.25, -PROF + 0.004, faixa, "T")
-    caixa(PX1 - 0.72, yc - 0.25, -PROF + 0.001, PX1 - 0.6, yc + 0.25, -PROF + 0.004, faixa, "T")
-# água (o app pode desenhar a ondulação por cima)
+caixa(PX0 - 0.05, PY0, -PROF, PX0, PY1, 0, pintura, "parede-tanque")
+caixa(PX1, PY0, -PROF, PX1 + 0.05, PY1, 0, pintura, "parede-tanque")
+caixa(PX0, PY0 - 0.05, -PROF, PX1, PY0, 0, pintura, "parede-tanque")
+caixa(PX0, PY1, -PROF, PX1, PY1 + 0.05, 0, pintura, "parede-tanque")
+# água (o app desenha a ondulação por cima)
 caixa(PX0, PY0, -PROF, PX1, PY1, -0.1, mat_agua(), "agua")
-# raias flutuantes: boias vermelhas e brancas
-verm, branca, azul_b = mat("boia-v", "#d6453d", 0.4), mat("boia-b", "#f5f5f5", 0.4), mat("boia-a", "#2b6fc0", 0.4)
-for i in range(1, RAIAS):
-    y = PY0 + i * (PY1 - PY0) / RAIAS
-    n = 30
-    for k in range(n):
-        x = PX0 + 0.1 + (k + 0.5) * (PX1 - PX0 - 0.2) / n
-        m = verm if (k < 4 or k >= n - 4) else (azul_b if k % 2 else branca)
-        esfera(x, y, -0.1, 0.075, m, "boia", 0.9)
-# blocos de saída e escada
-bloco = mat("bloco", "#e9edf2", 0.4)
-for i in range(RAIAS):
-    yc = PY0 + (i + 0.5) * (PY1 - PY0) / RAIAS
-    caixa(PX0 - 0.75, yc - 0.25, 0, PX0 - 0.25, yc + 0.25, 0.5, bloco, "bloco", 0.03)
-    caixa(PX0 - 0.72, yc - 0.22, 0.5, PX0 - 0.28, yc + 0.22, 0.53, mat("bloco-topo", "#2b6fc0", 0.6), "bloco-topo")
-inox = mat("inox", "#d9dee5", 0.15, 1.0)
-for dy in (0, 0.5):
-    y = PY1 - 0.9 + dy
-    cilindro_deitado(PX1 - 0.15, y, PX1 + 0.35, y, 0.85, 0.025, inox, "corrimao")
-    cilindro(PX1 + 0.35, y, 0, 0.85, 0.025, inox, "corrimao")
-    cilindro(PX1 - 0.15, y, -0.8, 0.85, 0.025, inox, "corrimao")
-# arquibancada baixa e cadeira do salva-vidas
-caixa(8.0, 7.1, 0.0, 14.0, 7.6, 0.42, mat_madeira("banco-deck", "#b98a5e", "#9c7048"), "banco", 0.03)
-caixa(15.2, 1.2, 0, 15.8, 1.8, 1.4, mat("salva", "#e9edf2", 0.5), "cadeira-salva", 0.03)
-caixa(15.15, 1.15, 1.4, 15.85, 1.85, 1.48, mat("salva-assento", "#d6453d", 0.5), "assento-salva")
-# pranchas e espaguetes coloridos num suporte
+# corrimão de metal na borda do lado das poltronas e a capa térmica enrolada na ponta
+corrimao("y", PY0 - B - 0.12, PX0 + 0.2, PX1 - 0.2, 0.85, 1.2)
+capa_termica(PX1 + B + 0.45, PY0 + 0.15, PY1 - 0.15)
+# poltronas de bambu com almofada cinza e mesinhas, sob um toldo de telha
+for i in range(5):
+    cx = 9.5 + i * 1.3
+    poltrona_bambu(cx, 0.75)
+    if i < 4:
+        mesinha_bambu(cx + 0.65, 0.75)
+telha = mat_ladrilho("telha", "#a9b2bb", "#9ba5af", "#7d8792", escala=6.0, rug=0.35, tamanho=(0.08, 4.0))
+caixa(9.0, 0.0, 2.15, 16, 1.0, 2.2, telha, "toldo")
+for x in (9.1, 12.5, 15.9):
+    cilindro(x, 0.95, 0, 2.15, 0.035, mat("poste-toldo", "#9aa4ae", 0.4, 0.6), "poste-toldo")
+# fundo: parede cinza com o painel de LED do logo, tatames EVA, cadeiras brancas, pranchas e espaguetes
+caixa(6.0, 0.0, 0, 9.0, 0.05, ALT_PAREDE - 0.02, mat("parede-cinza", "#a9afb5", 0.85), "parede-cinza")
+painel_logo("y", 7.5, 0.05, 1.85, r=0.55, forca=3.6 if NOITE else 2.0)
+for i, c in enumerate(["#f2c94c", "#3a7fd0", "#d6453d"]):
+    caixa(6.2 + i * 0.55, 0.08 + i * 0.04, 0, 6.7 + i * 0.55, 0.2 + i * 0.04, 1.15, mat(f"eva{i}", c, 0.75), "tatame", 0.03)
+cadeira_plastico(8.55, 0.4, 4)
 for i, c in enumerate(["#f2b33d", "#e85d75", "#45b36b", "#4a8fd0"]):
-    caixa(6.25, 1.0 + i * 0.32, 0, 6.33, 1.28 + i * 0.32, 0.6, mat(f"prancha{i}", c, 0.6), "prancha", 0.02)
+    caixa(6.12, 1.0 + i * 0.3, 0, 6.2, 1.26 + i * 0.3, 0.6, mat(f"prancha{i}", c, 0.6), "prancha", 0.02)
+for i, c in enumerate(["#f2c94c", "#e85d75", "#2bb3a3", "#f08a24", "#4a8fd0"]):
+    espaguete(6.2, 2.4 + i * 0.1, c, 1.3)
+# pilares quadrados azul-claros com a treliça, e as bandeirolas cruzando a piscina
+pilar = mat("pilar", "#7fc2ea", 0.45, 0.2)
+for (x, y) in ((6.3, 1.5), (15.7, 1.5), (6.3, 7.7), (15.7, 7.7)):
+    caixa(x - 0.09, y - 0.09, 0, x + 0.09, y + 0.09, 2.6, pilar, "pilar", 0.01)
+cilindro_deitado(6.3, 1.5, 15.7, 1.5, 2.6, 0.05, pilar, "trelica")
+cilindro_deitado(6.3, 1.5, 15.7, 1.5, 2.3, 0.04, pilar, "trelica")
+for k in range(19):
+    xa, xb = 6.3 + k * 0.5, 6.3 + (k + 1) * 0.5
+    za, zb = (2.3, 2.6) if k % 2 == 0 else (2.6, 2.3)
+    a, b_ = Vector(W(xa, 1.5, za)), Vector(W(xb, 1.5, zb))
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.02, radius2=0.02, depth=(b_ - a).length)
+    bmesh.ops.transform(bm, matrix=Vector((0, 0, 1)).rotation_difference((b_ - a).normalized()).to_matrix().to_4x4(), verts=bm.verts)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b_) / 2)
+    _obj("diagonal", bm, pilar)
+bandeirolas(6.3, 1.5, 15.7, 7.7, 2.45, 30, tam=0.16)
+bandeirolas(15.7, 1.5, 6.3, 7.7, 2.45, 30, tam=0.16)
 
 # ---------- Paredes de fora (fundo) com janelas ----------
 parede_fora = mat("parede-fora", "#f3f4f6", 0.85)
@@ -383,7 +580,9 @@ def parede_y(x, y0, y1, alt, m, janelas=()):
             caixa(x - ESP - 0.03, yy - 0.02, z0, x + 0.03, yy + 0.02, z1, caixilho, "montante")
 
 # fundo ao longo de y = 0 (estúdio, piscina, almoxarifado)
-parede_x(0, -ESP, 21, ALT_PAREDE, parede_fora, janelas=[(7.0, 15.0, 0.9, 2.4), (17.0, 20.0, 1.5, 2.3)])
+parede_x(0, -ESP, 21, ALT_PAREDE, parede_fora, janelas=[(17.0, 20.0, 1.5, 2.3)])
+# piscina: alambrado com tela verde-escura na frente da parede de fora
+alambrado("y", 0.02, 9.0, 16.0, ALT_PAREDE - 0.3)
 # fundo ao longo de x = 0 (estúdio, equipe, financeiro)
 parede_y(0, 0, 13, ALT_PAREDE, parede_fora, janelas=[(4.6, 7.4, 1.0, 2.2), (9.0, 12.0, 1.0, 2.2)])
 # faixa azul no alto das paredes de fora (identidade da Arena, sem texto)

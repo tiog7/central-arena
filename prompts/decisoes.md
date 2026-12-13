@@ -24,3 +24,10 @@
 - **Tela de entrar com a maquete.** Isso tirou o motor da piscina do pacote principal: 94 → 76 KB gzip para todas as telas.
 - **Piscina ao vivo continua em pixel art**, agora montada em fatias depois que a página aparece (Lighthouse 82 → 93). Trocar a cena da piscina por arte 3D com os nadadores é o próximo passo grande (precisa refazer as camadas de profundidade).
 - **Dependências:** atualizadas só as de mesma versão principal (React 19.3, Fastify 5.12, @fastify/cookie e cors, bcryptjs, tsx). As que mudam de versão principal (Prisma 7, Vite 8, TypeScript 7, Vitest 5, jsdom 31, @fastify/jwt 10) ficaram para depois, porque mudam APIs e o app de verdade roda deste código. O Playwright do robô do Next Fit não foi mexido.
+
+### Maquete igual ao local real (pedido do Fabiano, 13/12 à noite)
+- A piscina da maquete e da Piscina ao vivo seguem as fotos do local: piscina única e comprida, sem raias nem boias, tanque pintado de azul-claro, corrimão de metal na borda, capa térmica azul enrolada no carretel, piso de cacos de pedra, pilares e treliças azul-claros, poltronas de bambu com almofada cinza sob um toldo, alambrado com tela verde-escura, parede cinza com cadeiras brancas, tatames EVA, pranchas e espaguetes, porta do vestiário e bandeirolas cinza-escuro e turquesa.
+- O painel de LED usa a imagem do logo que já está no repositório (`apps/web/public/logo.jpg`), sem redesenhar: só recortado no círculo e aceso.
+- As fotos de referência têm alunos: ficam só na conversa, nunca no repositório nem em prints públicos (regra 9).
+- Na Piscina ao vivo, treliças e bandeirolas viram uma camada da frente (passam por cima das pessoas) e os pilares entram na ordem de profundidade. As raias continuam existindo para os nadadores, só não aparecem.
+- A aba do Meshy fica com o Fabiano. Quando os GLBs chegarem em Downloads, eu importo (professor como base dos 8 agentes) e registro o crédito CC BY 4.0.

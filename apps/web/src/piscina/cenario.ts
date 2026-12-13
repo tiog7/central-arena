@@ -15,7 +15,7 @@ export function periodoDe(hora: number): Periodo {
   return "noite";
 }
 
-export interface Prop { img: HTMLCanvasElement; dx: number; dy: number; chave: number }
+export interface Prop { img: CanvasImageSource; dx: number; dy: number; chave: number; w?: number; h?: number }
 export interface Assento { x: number; y: number }
 
 export interface Cenario {
@@ -57,6 +57,19 @@ function ceuCores(p: Periodo): [string, string] {
 }
 
 /** Céu atrás da tela e acima das paredes. Muda com o período do dia. */
+/** Céu liso (para a arte 3D): só o degradê do período, sem nuvens de pixel. */
+export function desenharCeuLiso(p: Periodo): HTMLCanvasElement {
+  const c = novaTela(W, H);
+  const x = ctx2d(c, false);
+  const [a, b] = ceuCores(p);
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, a);
+  g.addColorStop(1, b);
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  return c;
+}
+
 export function desenharCeu(p: Periodo): HTMLCanvasElement {
   const c = novaTela(W, H);
   const x = ctx2d(c);

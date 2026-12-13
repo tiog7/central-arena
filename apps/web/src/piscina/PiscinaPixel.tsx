@@ -2,6 +2,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Cena, H, POOL, W, horaCurta, iso, type DadosCena, type InfoPessoa } from "./cena";
 import { Icone } from "../visual/Icone";
 import { montarCenarioAosPoucos, type Cenario } from "./cenario";
+import type { Arte3D } from "./cena";
+import { lerEstiloMapa } from "../mapa/estiloMapa";
+
+const imagem = (src: string) => new Promise<HTMLImageElement>((ok, falha) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = falha; i.src = src; });
+
+/** Carrega a arte 3D da piscina (se o estilo for a maquete). Sem ela, fica a pixel art. */
+async function carregarArte(): Promise<Arte3D | undefined> {
+  if (lerEstiloMapa() !== "maquete" || typeof Image === "undefined" || typeof fetch === "undefined") return undefined;
+  try {
+    const info = await (await fetch("/arte/piscina/piscina.json")).json() as { escala: number; agua: Arte3D["aguaBox"]; quadros: number; frente?: string; colunas: { src: string; dx: number; dy: number; w: number; h: number; chave: number }[] };
+    const [fundo, agua, colunas, frente] = await Promise.all([
+      imagem("/arte/piscina/fundo.webp"),
+      Promise.all(Array.from({ length: info.quadros }, (_, q) => imagem(`/arte/piscina/agua${q}.webp`))),
+      Promise.all(info.colunas.map(async (c) => ({ img: await imagem(c.src), dx: c.dx, dy: c.dy, w: c.w, h: c.h, chave: c.chave }))),
+      info.frente ? imagem(info.frente) : Promise.resolve(undefined),
+    ]);
+    return { k: info.escala, fundo, agua, aguaBox: info.agua, colunas, frente };
+  } catch { return undefined; }
+}
 
 const PAPEL: Record<InfoPessoa["papel"], string> = { agua: "Na água", espera: "Esperando a aula", professor: "Professor" };
 
@@ -54,15 +73,15 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
     let desfazer: (() => void) | undefined;
     let cancelado = false;
     const ocioso = (f: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200);
-    ocioso(() => { montarCenarioAosPoucos().then((cen) => { if (!cancelado) desfazer = montar(cen); }).catch(() => { /* sem canvas: só o texto */ }); });
+    ocioso(() => { Promise.all([montarCenarioAosPoucos(), carregarArte()]).then(([cen, arte]) => { if (!cancelado) desfazer = montar(cen, arte); }).catch(() => { /* sem canvas: só o texto */ }); });
     return () => { cancelado = true; desfazer?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const montar = (cen: Cenario) => {
+  const montar = (cen: Cenario, arte?: Arte3D) => {
     if (!tela.current) return;
     let c: Cena;
-    try { c = new Cena(tela.current, nomes.current, cen); } catch { return; } // navegador sem canvas: só o texto aparece
+    try { c = new Cena(tela.current, nomes.current, cen, arte); if (arte) tela.current.classList.add("arte-3d"); } catch { return; } // navegador sem canvas: só o texto aparece
     cena.current = c;
     const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
     c.debug = q.get("debug") === "1";

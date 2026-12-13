@@ -19,7 +19,7 @@ const POSE: Record<EstadoVivo, "ativo" | "olho" | "esperando" | "erro" | "dormin
 const MARCA: Partial<Record<EstadoVivo, string>> = { esperando: "!", erro: "?", dormindo: "z", pausado: "z" };
 
 /** Espelho d'água da piscina na maquete (mesmas medidas de arte/maquete.py), para o brilho que se mexe. */
-const AGUA = [iso(7.2, 0.9), iso(14.8, 0.9), iso(14.8, 6.4), iso(7.2, 6.4)].map((p) => `${(p.x / W) * 100}% ${((p.y + 0.6) / H) * 100}%`).join(", ");
+const AGUA = [iso(7.2, 2.0), iso(14.8, 2.0), iso(14.8, 6.2), iso(7.2, 6.2)].map((p) => `${(p.x / W) * 100}% ${((p.y + 0.6) / H) * 100}%`).join(", ");
 
 function useHora(mundo: Mundo | null) {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
