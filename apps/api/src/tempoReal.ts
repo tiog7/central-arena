@@ -8,8 +8,8 @@ import type { FastifyReply } from "fastify";
  * O app reconecta sozinho se a conexão cair e, ao reconectar, busca tudo de novo.
  */
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque";
-export const FONTES: Fonte[] = ["aulas", "acessos", "mensalidades", "estoque"];
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "agentes";
+export const FONTES: Fonte[] = ["aulas", "acessos", "mensalidades", "estoque", "agentes"];
 
 export interface TempoReal {
   conectar(reply: FastifyReply): void;

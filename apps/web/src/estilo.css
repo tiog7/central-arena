@@ -344,3 +344,59 @@ details.cartao[open] summary::after { transform: rotate(180deg); }
 }
 .tabela th.dir, .tabela td.dir { text-align: right; }
 .tabela-bloco { display: grid; gap: var(--e-3); }
+
+/* ---------- Fase 4: aprovações, avisos, agentes, recados e tarefas ---------- */
+a.botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--e-5); border-radius: var(--r-md); font-weight: 600; text-decoration: none; }
+a.botao.sec { background: var(--superficie); color: var(--marca-forte); box-shadow: inset 0 0 0 2px var(--marca); }
+a.botao.sec:hover { background: var(--superficie-2); }
+.pequeno-texto { font-size: var(--t-xs); }
+.titulo-secao { font-size: var(--t-lg); margin: var(--e-6) 0 var(--e-3); }
+.fila h3 { font-size: var(--t-md); margin: var(--e-4) 0 var(--e-2); display: flex; align-items: center; gap: var(--e-2); }
+.contagem { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--r-pilula); background: var(--marca-forte); color: var(--texto-sobre-marca); font-size: var(--t-xs); font-weight: 700; }
+.lista-aprovacoes, .lista-avisos, .lista-tarefas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-3); }
+.aprovacao { border: 1px solid var(--borda); border-left: 4px solid var(--cor-aviso); border-radius: var(--r-md); padding: var(--e-4); background: var(--superficie); display: grid; gap: var(--e-2); }
+.aprovacao.aprovada { border-left-color: var(--cor-ok); }
+.aprovacao-topo { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; align-items: baseline; }
+.aprovacao-motivo { margin: 0; color: var(--texto-2); font-size: var(--t-sm); }
+.aprovacao-texto { margin: 0; padding: var(--e-3) var(--e-4); border-radius: var(--r-md); background: var(--superficie-2); white-space: pre-wrap; line-height: 1.5; }
+.aprovacao-acoes { margin-top: var(--e-1); }
+.lista-avisos li { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-3); padding-bottom: var(--e-3); border-bottom: 1px solid var(--borda); }
+.lista-avisos li:last-child { border-bottom: 0; padding-bottom: 0; }
+.lista-avisos p { margin: var(--e-2) 0 var(--e-1); }
+.agente .ultima-acao { margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-md); background: var(--superficie-2); font-size: var(--t-sm); }
+.agente.futuro { opacity: .78; }
+
+.recados-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--e-4); align-items: start; }
+.conversa { display: flex; flex-direction: column; }
+.mensagens { display: flex; flex-direction: column; gap: var(--e-2); max-height: min(62vh, 640px); overflow-y: auto; padding: var(--e-2) var(--e-1); margin-bottom: var(--e-3); }
+.dia-separador { text-align: center; margin: var(--e-3) 0 var(--e-1); }
+.dia-separador span { font-size: var(--t-xs); font-weight: 700; color: var(--texto-2); background: var(--superficie-2); padding: 2px 12px; border-radius: var(--r-pilula); }
+.balao { max-width: 82%; padding: var(--e-2) var(--e-3); border-radius: var(--r-lg); background: var(--superficie-2); box-shadow: var(--sombra-1); }
+.balao.meu { margin-left: auto; background: color-mix(in srgb, var(--marca-clara) 40%, var(--superficie)); border-bottom-right-radius: var(--r-sm); }
+.balao.outro { border-bottom-left-radius: var(--r-sm); }
+.balao.gerente { background: var(--superficie); border: 1.5px dashed var(--marca); border-bottom-left-radius: var(--r-sm); }
+.balao-autor { font-size: var(--t-xs); font-weight: 700; color: var(--marca-forte); }
+:root[data-tema="escuro"] .balao-autor { color: var(--marca-clara); }
+.balao-autor span { font-weight: 500; color: var(--texto-2); }
+.balao-texto { white-space: pre-wrap; line-height: 1.45; margin: 2px 0; overflow-wrap: anywhere; }
+.balao-hora { font-size: var(--t-xs); color: var(--texto-2); text-align: right; }
+.escrever { display: grid; grid-template-columns: auto 160px minmax(0, 1fr) auto; gap: var(--e-2); align-items: end; }
+.escrever label { align-self: center; }
+.escrever textarea { min-height: 44px; }
+.nova-tarefa { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: var(--e-2); margin: var(--e-3) 0; }
+.nova-tarefa input[type="datetime-local"] { grid-column: 1; }
+.lista-tarefas li { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); flex-wrap: wrap; padding: var(--e-2) 0; border-bottom: 1px solid var(--borda); }
+.lista-tarefas li label { display: flex; align-items: center; gap: var(--e-3); color: var(--texto); font-weight: 500; font-size: var(--t-md); flex: 1 1 200px; cursor: pointer; }
+.lista-tarefas li.feita label span { text-decoration: line-through; color: var(--texto-2); }
+.lista-tarefas input[type="checkbox"], .cartao label.linha input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; accent-color: var(--marca-forte); }
+.tarefa-info { display: inline-flex; gap: var(--e-2); align-items: center; }
+.cartao h3 { font-size: var(--t-md); margin: var(--e-4) 0 var(--e-1); }
+
+@media (max-width: 1100px) { .recados-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .escrever { grid-template-columns: minmax(0, 1fr) auto; }
+  .escrever label { display: none; }
+  .escrever select { grid-column: 1 / -1; }
+  .balao { max-width: 92%; }
+  .aprovacao-acoes > * { flex: 1 1 auto; }
+}

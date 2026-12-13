@@ -48,6 +48,15 @@ services:
     depends_on:
       api: { condition: service_started }
 
+  agentes:
+    build: { context: ., target: agentes }
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://arena:${SENHA_BANCO}@banco:5432/arena
+    depends_on:
+      api: { condition: service_started }
+
   web:
     build: { context: ., target: web }
     restart: always

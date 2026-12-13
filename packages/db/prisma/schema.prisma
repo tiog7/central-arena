@@ -181,3 +181,80 @@ model Acesso {
 
   @@index([dataHora])
 }
+
+// ---------- Agentes de gestão (fase 4) ----------
+
+/// Fila de aprovações: tudo que um agente prepara para sair da Arena passa por uma pessoa antes.
+model Aprovacao {
+  id          String    @id @default(cuid())
+  agenteId    String
+  tipo        String    // lembrete_mensalidade, ...
+  titulo      String
+  texto       String    // o texto que vai sair (a pessoa pode editar)
+  para        String?   // nome de quem recebe
+  telefone    String?
+  referencia  String    // evita preparar duas vezes a mesma coisa (ex.: mensalidade + vencimento)
+  motivo      String    // por que o agente preparou
+  dados       Json?
+  situacao    String    @default("pendente") // pendente, aprovada, recusada, enviada, vencida
+  decididoPor String?
+  decididoEm  DateTime?
+  criadoEm    DateTime  @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([agenteId, referencia])
+  @@index([situacao, criadoEm])
+}
+
+/// Avisos internos dos agentes (estoque acabando, leitura parada, alunos sumidos). Não saem da central.
+model Aviso {
+  id          String    @id @default(cuid())
+  agenteId    String
+  nivel       String    // info, aviso, alerta
+  titulo      String
+  texto       String
+  referencia  String
+  resolvido   Boolean   @default(false)
+  resolvidoEm DateTime?
+  criadoEm    DateTime  @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([agenteId, referencia])
+  @@index([resolvido, criadoEm])
+}
+
+/// Recados entre Fabiano e Jaqueline, com o Gerente no meio (resumos e lembretes).
+model Recado {
+  id        String   @id @default(cuid())
+  autor     String   // "gerente" ou id do usuário
+  autorNome String
+  para      String   @default("todos") // todos, fabiano, jaqueline
+  texto     String
+  criadoEm  DateTime @default(now())
+
+  @@index([criadoEm])
+}
+
+/// Tarefas da equipe. O Gerente cria a partir dos recados e lembra os prazos.
+model Tarefa {
+  id          String    @id @default(cuid())
+  titulo      String
+  responsavel String    // fabiano, jaqueline
+  prazo       DateTime?
+  feita       Boolean   @default(false)
+  feitaEm     DateTime?
+  criadaPor   String    // "gerente" ou id do usuário
+  recadoId    String?
+  lembradaEm  DateTime?
+  criadoEm    DateTime  @default(now())
+
+  @@index([feita, prazo])
+}
+
+/// Última vez que cada rotina de agente rodou. Se o servidor reiniciar, os agentes retomam daqui.
+model Execucao {
+  chave    String   @id
+  ultimaEm DateTime
+  ok       Boolean  @default(true)
+  erro     String?
+}

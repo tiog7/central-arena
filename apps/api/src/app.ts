@@ -10,6 +10,7 @@ import { AGENTES, LEI_INICIAL, Regra, validarLei } from "@arena/lei";
 import { diaArena, horaLocal } from "./hora";
 import { ehJiuJitsu, montarPainelAcessos, montarPiscina, montarSemanasRecebidas } from "./aoVivo";
 import { criarTempoReal, TempoReal } from "./tempoReal";
+import { rotasAgentes } from "./rotasAgentes";
 
 type Sessao = { id: string; nome: string; papel: "dono" | "recepcao" };
 
@@ -33,8 +34,12 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   const tempoReal = criarTempoReal({
     intervaloMs: opts.vigiaMs,
     ultimasLeituras: async () => {
-      const linhas = await prisma.leitura.groupBy({ by: ["fonte"], where: { ok: true }, _max: { fim: true } });
-      return Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim]));
+      const [linhas, diario] = await Promise.all([
+        prisma.leitura.groupBy({ by: ["fonte"], where: { ok: true }, _max: { fim: true } }),
+        // Os agentes rodam em outro processo e registram tudo no diário: a última entrada marca a versão.
+        prisma.diario.aggregate({ _max: { criadoEm: true } }),
+      ]);
+      return { ...Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim])), agentes: diario._max.criadoEm };
     },
     onErro: (e) => app.log.warn({ err: e }, "vigia do tempo real falhou; tenta de novo"),
   });
@@ -164,6 +169,9 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     await registrar(req, `alterou permissões do agente ${id}`, undefined, dados);
     return p;
   });
+
+  // ---------- Fila de aprovações, avisos, recados e tarefas (fase 4) ----------
+  rotasAgentes(app, { autenticar, soDono, registrar, agora });
 
   // ---------- Base da Arena (CRUD genérico) ----------
   const crud = <T extends z.ZodRawShape>(rota: string, nome: string, delegate: any, shape: T, ordem: object) => {

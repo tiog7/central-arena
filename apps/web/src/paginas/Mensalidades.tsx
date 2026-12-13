@@ -4,6 +4,7 @@ import { Cabecalho, Esqueleto, Etiqueta, NumeroAnimado, Tabela, Vazio } from "..
 import { Icone } from "../visual/Icone";
 import { useState } from "react";
 import { GraficoSemanas, semanasValidas } from "../visual/GraficoSemanas";
+import { FilaAprovacoes } from "./FilaAprovacoes";
 
 type Conta = { id: string; clienteNome: string; descricao: string | null; vencimento: string; valorCentavos: number };
 type Resposta = {
@@ -31,6 +32,11 @@ export function Mensalidades() {
             <div className="numero aviso-n"><span><Icone nome="aviso" tamanho={16} />Vencem em 7 dias</span><b><NumeroAnimado valor={r.aVencer7Dias} /></b><small>{reais(r.aVencerCentavos)}</small></div>
             <div className={`numero ${r.atrasadas ? "alerta-n" : "ok-n"}`}><span><Icone nome="alerta" tamanho={16} />Atrasadas</span><b><NumeroAnimado valor={r.atrasadas} /></b><small>{reais(r.atrasadoCentavos)}</small></div>
           </div>
+          <section className="cartao">
+            <h2>Lembretes prontos para aprovar</h2>
+            <p className="suave">O agente Financeiro prepara um lembrete gentil para quem vence logo ou atrasou. Nada é enviado sozinho: aprove, copie e mande pelo WhatsApp da recepção.</p>
+            <FilaAprovacoes tipo="lembrete_mensalidade" vazio="Nenhum lembrete esperando. O Financeiro revisa as mensalidades toda manhã e a cada leitura do Next Fit." />
+          </section>
           <section className="cartao">
             <div className="linha" style={{ justifyContent: "space-between" }}>
               <h2 style={{ margin: 0 }}>Recebido por semana</h2>
@@ -67,7 +73,6 @@ export function Mensalidades() {
               ]}
             />
           </section>
-          <p className="suave">Os lembretes gentis para aprovar (sem envio automático) chegam com o agente Financeiro, na fase 4.</p>
         </>
       )}
     </>

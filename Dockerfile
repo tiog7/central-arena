@@ -9,6 +9,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/db/prisma packages/db/prisma
 COPY packages/lei/package.json packages/lei/
 COPY workers/nextfit/package.json workers/nextfit/
+COPY workers/agentes/package.json workers/agentes/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @arena/db generate
@@ -26,6 +27,11 @@ WORKDIR /app
 COPY --from=base /app /app
 ENV NODE_ENV=production NEXTFIT_PASTA_SESSAO=/dados/sessao-nextfit
 CMD ["pnpm", "--filter", "@arena/nextfit", "start"]
+
+# Agentes (Gerente, Financeiro e Operações): só preparam textos e avisos; nada sai para clientes sem aprovação.
+FROM base AS agentes
+ENV NODE_ENV=production
+CMD ["pnpm", "--filter", "@arena/agentes", "start"]
 
 FROM base AS web-build
 RUN pnpm --filter @arena/web build
