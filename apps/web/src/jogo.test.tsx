@@ -61,10 +61,10 @@ describe("mapa da Arena", () => {
     servidor(true);
     render(<App />);
     expect(await screen.findByRole("heading", { level: 1, name: "A Arena agora" })).toBeTruthy();
-    const fin = await screen.findByRole("link", { name: /^Financeiro: 3 mensagens esperando aprovação/ });
+    const fin = await screen.findByRole("link", { name: /^Financeiro .*3 mensagens esperando aprovação/ });
     expect(fin.getAttribute("href")).toBe("#mensalidades");
-    expect(screen.getByRole("link", { name: /^Piscina: Natação adulto: 8 de 10 vagas/ }).getAttribute("href")).toBe("#piscina");
-    expect(screen.getByRole("link", { name: /^Estúdio: 1 pauta para gravar/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Piscina .*Natação adulto: 8 de 10 vagas/ }).getAttribute("href")).toBe("#piscina");
+    expect(screen.getByRole("link", { name: /^Estúdio .*1 pauta para gravar/ })).toBeTruthy();
     // sem leitura recente do NextFit: aviso de "voltamos já"
     expect(screen.getByText(/Voltamos já: a última leitura/)).toBeTruthy();
   });

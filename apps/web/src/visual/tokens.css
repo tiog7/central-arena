@@ -11,6 +11,9 @@
   --marca-forte: #2f6fae;
   --marca-profunda: #1d4f82;
   --marca-clara: #8ccff5;
+  /* Marca como cor de TEXTO: escurece no claro e clareia no escuro (contraste AA nos dois) */
+  --marca-texto: light-dark(#2f6fae, #8ccff5);
+  --marca-texto-forte: light-dark(#1d4f82, #b9e3fb);
   --marca-cinza: #6b7a8c;
   --destaque: #f3b546; /* amarelo dos posts do Instagram (ex.: "SÁBADO") */
 

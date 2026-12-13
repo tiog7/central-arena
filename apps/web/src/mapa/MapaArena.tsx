@@ -65,8 +65,8 @@ export default function MapaArena({ mundo, agentes, nivel = 1, botoes = true }: 
           const a = ancora(s);
           return (
             <a key={s.id} href={`#${s.pagina}`} className={`sala-alvo tom-${e.tom}`} style={{ left: `${a.left}%`, top: `${a.top}%` }}
-              onClick={(ev) => abrir(ev, s)} aria-label={`${s.nome}: ${e.detalhe}`}>
-              <b>{s.nome}</b><span className="selo-sala">{e.selo}</span>
+              onClick={(ev) => abrir(ev, s)}>
+              <b>{s.nome}</b> <span className="selo-sala">{e.selo}</span><span className="sr-only">. {e.detalhe}</span>
             </a>
           );
         })}

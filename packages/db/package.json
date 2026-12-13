@@ -9,6 +9,7 @@
     "migrate": "prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
     "seed": "tsx src/seed.ts",
+    "vitrine": "tsx src/vitrine.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

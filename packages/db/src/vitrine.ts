@@ -1,0 +1,149 @@
+import bcrypt from "bcryptjs";
+import { AGENTES, LEI_INICIAL } from "@arena/lei";
+import { prisma } from "./index";
+
+/**
+ * Vitrine: enche um banco de TESTE com dados inventados (nenhum aluno real), para conferir o visual,
+ * tirar prints e mostrar a Central sem expor ninguém. Recusa rodar no banco de verdade.
+ * Usuários: dono@vitrine.local e recepcao@vitrine.local, senha "vitrine-arena" (só valem neste banco).
+ */
+const url = process.env.DATABASE_URL ?? "";
+if (!/(_test|vitrine)(\?|$)/.test(url)) throw new Error("A vitrine só roda num banco de teste (arena_test ou arena_vitrine).");
+
+const NOMES = ["Marina Alves", "João Pedro Lima", "Helena Souza", "Rafael Nunes", "Beatriz Rocha", "Lucas Martins", "Sofia Ribeiro", "Davi Carvalho", "Laura Teixeira", "Miguel Barros",
+  "Alice Moreira", "Gabriel Pires", "Valentina Dias", "Arthur Gomes", "Cecília Freitas", "Bernardo Lopes", "Isabela Cunha", "Heitor Melo", "Lívia Cardoso", "Theo Araújo",
+  "Dona Cida Ramos", "Sr. Antônio Prado", "Dona Lurdes Vieira", "Sr. Jorge Campos", "Dona Neide Castro", "Sr. Walter Duarte"];
+const SP = -3 * 3600_000;
+let semente = 7;
+const aleatorio = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+const sorteia = <T,>(xs: T[]) => xs[Math.floor(aleatorio() * xs.length)]!;
+/** Data em SP (dia relativo a hoje, hora e minuto locais). */
+function em(dias: number, h: number, m = 0) {
+  const hoje = new Date(Date.now() + SP);
+  return new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() + dias, h, m) - SP);
+}
+
+const GRADE = [
+  { h: 6, m: 30, nome: "Natação adulto", vagas: 10 }, { h: 7, m: 30, nome: "Hidroginástica", vagas: 16 }, { h: 8, m: 30, nome: "Hidroginástica", vagas: 16 },
+  { h: 9, m: 30, nome: "Natação bebê", vagas: 6 }, { h: 14, m: 0, nome: "Natação infantil", vagas: 8 }, { h: 15, m: 0, nome: "Natação infantil", vagas: 8 },
+  { h: 17, m: 0, nome: "Natação adulto", vagas: 10 }, { h: 18, m: 0, nome: "Hidroginástica", vagas: 16 }, { h: 19, m: 0, nome: "Natação adulto", vagas: 10 }, { h: 20, m: 0, nome: "Natação adulto", vagas: 10 },
+];
+const PROFESSORES = ["Prof. Carla", "Prof. Diego", "Prof. Renata"];
+
+async function main() {
+  // Limpa só as tabelas que a vitrine preenche (o banco é de teste).
+  await prisma.$transaction([
+    prisma.diario.deleteMany(), prisma.aprovacao.deleteMany(), prisma.aviso.deleteMany(), prisma.recado.deleteMany(), prisma.tarefa.deleteMany(),
+    prisma.execucao.deleteMany(), prisma.leitura.deleteMany(), prisma.aula.deleteMany(), prisma.acesso.deleteMany(), prisma.mensalidade.deleteMany(),
+    prisma.produto.deleteMany(), prisma.missao.deleteMany(), prisma.pontosArena.deleteMany(), prisma.conquista.deleteMany(), prisma.diaArena.deleteMany(),
+    prisma.turma.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
+    prisma.leiVersao.deleteMany(), prisma.permissaoAgente.deleteMany(), prisma.usuario.deleteMany(),
+  ]);
+
+  const hash = await bcrypt.hash("vitrine-arena", 10);
+  const dono = await prisma.usuario.create({ data: { nome: "Fabiano", email: "dono@vitrine.local", papel: "dono", senhaHash: hash } });
+  await prisma.usuario.create({ data: { nome: "Jaqueline", email: "recepcao@vitrine.local", papel: "recepcao", senhaHash: hash } });
+  await prisma.leiVersao.create({ data: { versao: 1, regras: LEI_INICIAL as unknown as object, motivo: "Versão inicial", autorId: dono.id } });
+  for (const a of AGENTES) await prisma.permissaoAgente.create({ data: { agenteId: a.id } });
+
+  for (const g of GRADE) {
+    await prisma.turma.create({ data: { nome: `${g.nome} ${String(g.h).padStart(2, "0")}h${g.m ? g.m : ""}`, modalidade: g.nome, diasSemana: "seg,ter,qua,qui,sex", horario: `${String(g.h).padStart(2, "0")}:${String(g.m).padStart(2, "0")}`, vagas: g.vagas, professor: sorteia(PROFESSORES) } });
+  }
+
+  // Aulas de 7 dias atrás até 7 dias à frente (segunda a sábado), com ocupação variada.
+  let n = 0;
+  for (let d = -7; d <= 7; d++) {
+    const dia = em(d, 12);
+    const semana = new Date(+dia + SP).getUTCDay();
+    if (semana === 0) continue;
+    for (const g of GRADE) {
+      if (semana === 6 && g.h > 12) continue;
+      const pico = g.h >= 17 || g.h <= 8 ? 0.85 : 0.55;
+      const ocupadas = Math.min(g.vagas, Math.round(g.vagas * (pico + (aleatorio() - 0.5) * 0.4)));
+      const inicio = em(d, g.h, g.m);
+      await prisma.aula.create({ data: { nextfitId: `v-aula-${n++}`, nome: g.nome, inicio, fim: new Date(+inicio + 45 * 60_000), ocupadas, vagas: g.vagas, professor: sorteia(PROFESSORES) } });
+    }
+  }
+
+  // Entradas na catraca: 14 dias para trás, mais movimento cedo e à noite; hoje até a hora atual.
+  const agoraSP = new Date(Date.now() + SP);
+  n = 0;
+  for (let d = -14; d <= 0; d++) {
+    const dia = new Date(+em(d, 12) + SP).getUTCDay();
+    if (dia === 0) continue;
+    for (let h = 6; h < 22; h++) {
+      if (dia === 6 && h > 12) continue;
+      if (d === 0 && h > agoraSP.getUTCHours()) break;
+      const base = h <= 8 ? 9 : h >= 17 && h <= 20 ? 11 : h >= 14 && h <= 15 ? 6 : 2;
+      const q = Math.max(0, Math.round(base * (0.7 + aleatorio() * 0.6) * (d > -7 ? 1.08 : 1)));
+      for (let i = 0; i < q; i++) {
+        await prisma.acesso.create({ data: { nextfitId: `v-ac-${n++}`, clienteNome: sorteia(NOMES), dataHora: em(d, h, Math.floor(aleatorio() * 60)), liberado: aleatorio() > 0.03, contrato: sorteia(["Natação", "Hidroginástica", "Wellhub"]) } });
+      }
+    }
+  }
+
+  // Mensalidades: mês passado (quase tudo pago), este mês (pagas, a vencer, algumas atrasadas).
+  n = 0;
+  for (const [i, nome] of NOMES.entries()) {
+    const valor = nome.startsWith("Dona") || nome.startsWith("Sr.") ? 18000 : 22000;
+    const dia = 5 + (i % 4) * 5;
+    for (const mes of [-1, 0]) {
+      const venc = em(mes * 30 + (dia - new Date(Date.now() + SP).getUTCDate()), 12);
+      const passou = +venc < Date.now();
+      const atrasada = passou && mes === 0 && i % 7 === 3;
+      const paga = (passou && !atrasada) || (mes === -1 && i % 11 !== 5);
+      await prisma.mensalidade.create({ data: {
+        nextfitId: `v-m-${n++}`, clienteNome: nome, descricao: valor === 18000 ? "Hidroginástica mensal" : "Natação mensal", vencimento: venc, valorCentavos: valor,
+        recebidoCentavos: paga ? valor : 0, recebidoEm: paga ? new Date(+venc - 86400_000) : null, situacao: paga ? "recebido" : passou ? "atrasado" : "em_aberto",
+      } });
+    }
+  }
+
+  const produtos = [["Touca de silicone", 14, 4500], ["Óculos de natação", 2, 6500], ["Prendedor de nariz", 0, 1500], ["Protetor de ouvido", 9, 2000], ["Camiseta Arena", 4, 5900], ["Squeeze Arena", 11, 3500]] as const;
+  for (const [i, [descricao, quantidade, preco]] of produtos.entries()) await prisma.produto.create({ data: { nextfitId: `v-p-${i}`, descricao, quantidade, precoCentavos: preco, minimo: 3 } });
+
+  const minAtras = (m: number) => new Date(Date.now() - m * 60_000);
+  await prisma.aprovacao.createMany({ data: [
+    { agenteId: "financeiro", tipo: "lembrete_mensalidade", titulo: "Lembrete para Rafael Nunes", texto: "Oi, Rafael! Tudo bem? Passando para lembrar que a mensalidade da natação venceu dia 10. Qualquer dúvida, é só chamar. Abraço da Arena!", para: "Rafael Nunes", referencia: "v1", motivo: "Atrasada há 3 dias." },
+    { agenteId: "financeiro", tipo: "lembrete_mensalidade", titulo: "Lembrete para Dona Lurdes Vieira", texto: "Olá, Dona Lurdes! A mensalidade da hidroginástica vence amanhã. Até a aula!", para: "Dona Lurdes Vieira", referencia: "v2", motivo: "Vence em 1 dia." },
+    { agenteId: "publicacao", tipo: "post", titulo: "Reel: 3 exercícios de hidro para a coluna", texto: "Legenda pronta para revisar.", referencia: "v3", motivo: "Calendário da semana." },
+  ] });
+  await prisma.aviso.createMany({ data: [
+    { agenteId: "operacoes", nivel: "alerta", titulo: "Prendedor de nariz acabou", texto: "Estoque zerado. Mínimo combinado: 3.", referencia: "estoque:v-p-2" },
+    { agenteId: "operacoes", nivel: "aviso", titulo: "Óculos de natação acabando", texto: "Restam 2. Mínimo combinado: 3.", referencia: "estoque:v-p-1" },
+  ] });
+  await prisma.recado.createMany({ data: [
+    { autor: "gerente", autorNome: "Gerente", texto: "Bom dia! Hoje: 9 aulas, 2 lembretes para aprovar e o óculos de natação acabando.", criadoEm: minAtras(240) },
+    { autor: dono.id, autorNome: "Fabiano", para: "recepcao", texto: "Jaque, a turma das 19h pode receber mais 2 alunos a partir de segunda.", criadoEm: minAtras(90) },
+  ] });
+  await prisma.tarefa.createMany({ data: [
+    { titulo: "Pedir 10 prendedores de nariz ao fornecedor", responsavel: "recepcao", prazo: em(1, 12), criadaPor: "gerente" },
+    { titulo: "Conferir o cloro antes das 6h30", responsavel: "dono", prazo: em(0, 21), criadaPor: dono.id },
+    { titulo: "Gravar o reel da hidro para a coluna", responsavel: "dono", prazo: em(2, 18), criadaPor: "gerente" },
+    { titulo: "Atualizar o mural de horários", responsavel: "recepcao", feita: true, feitaEm: minAtras(30), criadaPor: "gerente" },
+  ] });
+  await prisma.diario.createMany({ data: [
+    { ator: "financeiro", acao: "preparou 2 lembretes de mensalidade", criadoEm: minAtras(50) },
+    { ator: "operacoes", acao: "avisou que 2 itens do estoque estão abaixo do mínimo", criadoEm: minAtras(40) },
+    { ator: "gerente", acao: "mandou o resumo das 7h", criadoEm: minAtras(240) },
+    { ator: "publicacao", acao: "agendou 1 reel para aprovação", criadoEm: minAtras(70) },
+    { ator: "nextfit", acao: "leu 312 entradas e 64 aulas", criadoEm: minAtras(1) },
+  ] });
+  const agora = new Date();
+  for (const c of ["gerente:resumo", "financeiro:mensalidades", "operacoes:estoque", "pesquisa:pautas", "producao:videos", "publicacao:agenda"]) {
+    await prisma.execucao.create({ data: { chave: c, ultimaEm: c.startsWith("pesquisa") ? minAtras(3 * 1440) : minAtras(4), ok: true } });
+  }
+  await prisma.execucao.create({ data: { chave: "batimento:robo", ultimaEm: agora } });
+  await prisma.execucao.create({ data: { chave: "batimento:agentes", ultimaEm: agora } });
+  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11]] as const) {
+    await prisma.leitura.create({ data: { fonte, inicio: minAtras(min + 0.1), fim: minAtras(min), ok: true, itens } });
+  }
+  await prisma.pontosArena.createMany({ data: Array.from({ length: 18 }, (_, i) => ({ pontos: 10 + (i % 3) * 5, motivo: "Missão do dia concluída", criadoEm: minAtras(i * 600) })) });
+  await prisma.conquista.createMany({ data: [
+    { chave: "fila-zerada-7", titulo: "Semana em dia", como: "7 dias com a fila de aprovação zerada", icone: "estrela" },
+    { chave: "turmas-cheias", titulo: "Casa cheia", como: "Uma semana com as turmas da noite acima de 90%", icone: "trofeu" },
+  ] });
+  console.log("Vitrine pronta: dados inventados. Entre com dono@vitrine.local / vitrine-arena.");
+}
+
+main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

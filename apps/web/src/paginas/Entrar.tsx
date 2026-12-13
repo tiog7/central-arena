@@ -26,7 +26,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   };
 
   return (
-    <div className="entrar">
+    <main className="entrar">
       <div className="fundo-piscina" aria-hidden><PiscinaPixel dados={CENA_FUNDO} rotulo="" interativo={false} /></div>
       <form onSubmit={enviar}>
         <img className="logo" src="/logo-256.jpg" width="251" height="256" alt="Arena Petrovale" />
@@ -37,6 +37,6 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
         <label>Senha<input id="senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required /></label>
         <button disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
       </form>
-    </div>
+    </main>
   );
 }
