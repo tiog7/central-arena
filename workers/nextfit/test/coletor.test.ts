@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BrowserContext } from "playwright";
-import { Coletor } from "../src/coletor";
+import { Coletor, LoginManual } from "../src/coletor";
 import type { Rota } from "../src/config";
 
 /**
@@ -99,6 +99,30 @@ describe("coletor (Next Fit simulado)", () => {
     const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
     try {
       await expect(c.ler(ROTA)).rejects.toThrow("NEXTFIT_USUARIO");
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("tela de login com verificação de robô: não preenche nada e pede o login à mão", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    let preencheu = false;
+    const c = new Coletor({
+      pastaSessao: pasta, usuario: "robo@exemplo.com", senha: "senha-exemplo", log: () => {},
+      preparar: async (ctx) => {
+        await ctx.route("**/*", (route) => route.abort());
+        await ctx.route(/app\.nextfit\.com\.br/, (route) => {
+          const url = new URL(route.request().url());
+          if (route.request().method() !== "GET") { preencheu = true; return route.fulfill({ body: "" }); }
+          if (url.pathname === "/inicio") return route.fulfill({ status: 302, headers: { location: "https://app.nextfit.com.br/login" } });
+          // Igual ao Next Fit real: primeiro só o e-mail, com a verificação da Cloudflare.
+          return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<form method="post"><input type="email" name="email"><div class="cf-turnstile">Verificando...</div><button disabled>Continuar</button></form>` });
+        });
+      },
+    });
+    try {
+      await expect(c.ler(ROTA)).rejects.toThrow(LoginManual);
+      expect(preencheu).toBe(false);
     } finally {
       await c.fechar();
     }

@@ -66,6 +66,8 @@ export const SELETORES = {
   campoEmail: 'input[type="email"], input[name*="mail" i], input[name*="usuario" i], input[type="text"]',
   /** Nome acessível do botão "próxima página" do paginador das listas. */
   proximaPagina: /pr[oó]xima|next page/i,
+  /** Verificação de robô na tela de login (Cloudflare Turnstile ou captcha): só uma pessoa passa por ela. */
+  verificacao: 'iframe[src*="challenges.cloudflare.com"], iframe[src*="captcha" i], .cf-turnstile, [class*="turnstile" i], [class*="captcha" i]',
   /** Botão que aplica os filtros de data. */
   aplicar: /^aplicar$/i,
 };

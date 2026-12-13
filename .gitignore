@@ -9,3 +9,6 @@ amostras/
 # Vídeos e fotos da fábrica de conteúdo (fase 6)
 dados/
 backups/
+
+# Diagnóstico do robô do Next Fit (prints com dados reais, só no PC)
+diagnostico/

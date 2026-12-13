@@ -17,7 +17,11 @@ if ($modo -eq "nativo") {
 }
 Linha "Robô do Next Fit" ([bool](Processo-Servico "robo")) ""
 $log = Get-ChildItem $Logs -Filter "robo-*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-if ($log) { Write-Host "Últimas linhas do robô:"; Get-Content $log.FullName -Tail 5 -Encoding UTF8 }
+if ($log) {
+  $fim = Get-Content $log.FullName -Tail 5 -Encoding UTF8
+  Write-Host "Últimas linhas do robô:"; $fim
+  if ($fim -match "esperando login") { Write-Host "O Next Fit pediu login: rode deploy\pc\entrar-nextfit.cmd e entre uma vez à mão." -ForegroundColor Yellow }
+}
 $tarefa = Get-ScheduledTask -TaskName "Central Arena" -ErrorAction SilentlyContinue
 if ($tarefa) { Write-Host "Tarefa automática: $($tarefa.State)" } else { Write-Host "Tarefa automática: NÃO EXISTE (rode instalar.cmd)" -ForegroundColor Red }
 $vars = Ler-Env

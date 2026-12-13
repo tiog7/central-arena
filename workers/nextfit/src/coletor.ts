@@ -3,6 +3,14 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { NEXTFIT_APP, SELETORES, type Rota } from "./config";
 import { forma } from "./normalizar";
 
+/** A sessão acabou e o Next Fit pede login com verificação: precisa de uma pessoa (entrar-nextfit.cmd). */
+export class LoginManual extends Error {
+  constructor() {
+    super("Next Fit pediu login com verificação: o Fabiano precisa entrar uma vez à mão (deploy\\pc\\entrar-nextfit.cmd).");
+    this.name = "LoginManual";
+  }
+}
+
 /**
  * Abre o Next Fit num navegador sem janela, com a sessão salva em disco,
  * e captura o JSON que as próprias telas carregam. Só leitura:
@@ -18,13 +26,29 @@ export class Coletor {
   async abrir() {
     if (this.ctx) return;
     this.ctx = await chromium.launchPersistentContext(this.opts.pastaSessao, {
-      headless: true,
+      // NEXTFIT_VER=1 mostra a janela do Chrome (só para diagnóstico; o padrão é sem janela).
+      headless: process.env.NEXTFIT_VER !== "1",
       executablePath: process.env.CHROME_PATH || undefined,
       locale: "pt-BR",
       timezoneId: "America/Sao_Paulo",
       viewport: { width: 1400, height: 900 },
     });
     await this.opts.preparar?.(this.ctx);
+  }
+
+  /**
+   * Diagnóstico (NEXTFIT_DIAGNOSTICO=pasta): guarda só NESTE PC a URL, o título, um print e os caminhos da API
+   * que a tela pediu. O print pode ter dados de alunos: a pasta nunca vai para o GitHub nem para relatórios.
+   */
+  private async diagnosticar(page: Page, nome: string, apis: string[]) {
+    const pasta = process.env.NEXTFIT_DIAGNOSTICO;
+    if (!pasta) return;
+    await mkdir(pasta, { recursive: true }).catch(() => {});
+    const carimbo = new Date().toISOString().replace(/[:.]/g, "-");
+    await page.screenshot({ path: `${pasta}/${carimbo}-${nome}.png`, fullPage: true }).catch(() => {});
+    const info = { url: page.url().split("?")[0], titulo: await page.title().catch(() => ""), apis: [...new Set(apis)] };
+    await writeFile(`${pasta}/${carimbo}-${nome}.json`, JSON.stringify(info, null, 2)).catch(() => {});
+    this.log(`diagnóstico de ${nome}: ${info.url} (${info.apis.length} chamadas de API)`);
   }
 
   async fechar() {
@@ -35,8 +59,16 @@ export class Coletor {
   private async garantirLogin(page: Page) {
     await page.goto(`${NEXTFIT_APP}/inicio`, { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+    // O Next Fit redireciona para /login quando a sessão acaba (às vezes depois do networkidle).
+    await page.waitForURL(/\/login/i, { timeout: 3_000 }).catch(() => {});
     const senha = page.locator(SELETORES.campoSenha).first();
-    if (!(await senha.isVisible().catch(() => false))) return;
+    const naTelaDeLogin = /\/login/i.test(new URL(page.url()).pathname);
+    const senhaVisivel = await senha.isVisible().catch(() => false);
+    if (!naTelaDeLogin && !senhaVisivel) return;
+    // Tela de login com verificação de robô (Cloudflare/captcha) ou em duas etapas: nunca tentamos passar por ela.
+    // O Fabiano entra uma vez à mão (deploy\pc\entrar-nextfit.cmd) e o robô reaproveita a sessão salva.
+    const verificacao = await page.locator(SELETORES.verificacao).first().isVisible().catch(() => false);
+    if (verificacao || !senhaVisivel) throw new LoginManual();
     if (!this.opts.usuario || !this.opts.senha) throw new Error("Sessão do Next Fit expirou e NEXTFIT_USUARIO/NEXTFIT_SENHA não estão definidos.");
     this.log("sessão expirada, entrando de novo");
     await page.locator(SELETORES.campoEmail).first().fill(this.opts.usuario);
@@ -52,6 +84,8 @@ export class Coletor {
   async ler(rota: Rota): Promise<unknown[]> {
     await this.abrir();
     const page = await this.ctx!.newPage();
+    const apis: string[] = [];
+    page.on("request", (req) => { const u = req.url(); if (/api\.nextfit\.com\.br/i.test(u)) apis.push(`${req.method()} ${u.split("?")[0]}`); });
     try {
       await this.garantirLogin(page);
 
@@ -107,6 +141,9 @@ export class Coletor {
         this.log(`forma de ${rota.fonte}: ${JSON.stringify(forma(respostas[0]))}`);
       }
       return respostas;
+    } catch (e) {
+      await this.diagnosticar(page, rota.fonte, apis);
+      throw e;
     } finally {
       await page.close().catch(() => {});
     }

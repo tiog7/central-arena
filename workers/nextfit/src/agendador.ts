@@ -21,6 +21,8 @@ export async function comTentativas<T>(tarefa: () => Promise<T>, tentativas = IN
     try {
       return await tarefa();
     } catch (e) {
+      // Login que precisa de uma pessoa não se resolve tentando de novo.
+      if (e instanceof Error && e.name === "LoginManual") throw e;
       ultimo = e;
       if (i < tentativas - 1) await new Promise((r) => setTimeout(r, esperaMs * 2 ** i));
     }

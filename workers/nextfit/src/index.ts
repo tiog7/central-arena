@@ -1,6 +1,6 @@
 import { prisma } from "@arena/db";
 import { ROTAS, type Fonte } from "./config";
-import { Coletor } from "./coletor";
+import { Coletor, LoginManual } from "./coletor";
 import { comTentativas, fontesVencidas, proximaLeituraMin } from "./agendador";
 import { normalizarAcessos, normalizarAulas, normalizarEstoque, normalizarMensalidades } from "./normalizar";
 import { registrarLeitura, salvar } from "./salvar";
@@ -20,6 +20,9 @@ const coletor = new Coletor({
 });
 
 const ultimaOk: Partial<Record<Fonte, Date>> = {};
+/** O Next Fit pediu login com verificação: espera o Fabiano entrar à mão, conferindo de vez em quando. */
+let esperandoLogin = false;
+const ESPERA_LOGIN_MIN = 10;
 
 /** Faz uma rodada com as fontes que estão no horário (ou todas). Uma fonte com erro não impede as outras. */
 export async function rodada(todas = false): Promise<boolean> {
@@ -42,8 +45,10 @@ export async function rodada(todas = false): Promise<boolean> {
       await fechar({ ok: false, erro });
       console.error(`[nextfit] ${rota.fonte}: ERRO ${erro}`);
       await coletor.fechar(); // recomeça com um navegador limpo na próxima vez
+      if (e instanceof LoginManual) { esperandoLogin = true; break; } // as outras telas cairiam no mesmo login
     }
   }
+  if (tudoOk) esperandoLogin = false;
   return tudoOk;
 }
 
@@ -65,7 +70,8 @@ async function principal() {
   while (!parar) {
     const ok = await rodada().catch((e) => { console.error("[nextfit] rodada falhou", e); return false; });
     falhas = ok ? 0 : falhas + 1;
-    const min = proximaLeituraMin(new Date(), falhas);
+    const min = esperandoLogin ? ESPERA_LOGIN_MIN : proximaLeituraMin(new Date(), falhas);
+    if (esperandoLogin) console.log("[nextfit] esperando login à mão (deploy\\pc\\entrar-nextfit.cmd)");
     console.log(`[nextfit] próxima leitura em ${min} min`);
     // Espera dando sinal de vida a cada minuto: o servidor avisa o Fabiano se o robô parar por mais de 10 min.
     for (let i = 0; i < min && !parar; i++) {
