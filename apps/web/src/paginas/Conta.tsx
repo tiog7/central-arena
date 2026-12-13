@@ -4,6 +4,45 @@ import { desligarPush, ligarPush, situacaoPush, useInstalar, type SituacaoPush }
 import { api, ErroApi, Usuario } from "../api";
 import { useJogo } from "../jogo/jogo";
 
+type Slack = { configurado: boolean; ligado: boolean; aprovadoEm: string | null; aprovadoPor: string | null; rascunho: string; exemploResumo: string };
+
+/** Canal #central-arena no Slack: só o dono liga, e a primeira mensagem só sai depois que ele aprova o texto. */
+function CanalSlack() {
+  const [s, setS] = useState<Slack | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const carregar = () => api<Slack>("/slack").then(setS).catch((e) => setErro((e as ErroApi).message));
+  useEffect(() => { void carregar(); }, []);
+  const agir = async (f: () => Promise<unknown>) => {
+    setOcupado(true); setErro("");
+    try { await f(); await carregar(); } catch (e) { setErro((e as ErroApi).message); } finally { setOcupado(false); }
+  };
+  if (!s) return erro ? <section className="cartao" style={{ maxWidth: 520 }}><h2>Slack</h2><div className="erro">{erro}</div></section> : null;
+  return (
+    <section className="cartao preferencias" style={{ maxWidth: 520 }} aria-labelledby="titulo-slack">
+      <h2 id="titulo-slack">Avisos no Slack (#central-arena)</h2>
+      <p className="suave" style={{ fontSize: 13 }}>Só para o Fabiano e a Jaqueline: resumo das 7h e das 21h, fila de aprovação, serviço parado, Next Fit pedindo login, estoque baixo e conquistas. Sempre só números, nunca nomes, valores ou telefones.</p>
+      {erro && <div className="erro">{erro}</div>}
+      {!s.configurado ? (
+        <p>Falta ligar o Slack ao PC: siga o passo a passo do <b>GUIA</b>, seção "Ferramentas &gt; Slack". Depois volte aqui.</p>
+      ) : !s.aprovadoEm ? (
+        <>
+          <p><b>Rascunho da primeira mensagem</b> (nada foi enviado ainda):</p>
+          <pre className="rascunho-slack">{s.rascunho}</pre>
+          <p className="suave" style={{ fontSize: 13 }}>Exemplo do resumo das 7h, com os números de agora:</p>
+          <pre className="rascunho-slack">{s.exemploResumo}</pre>
+          <button disabled={ocupado} onClick={() => agir(() => api("/slack/aprovar", { metodo: "POST" }))}>Aprovar e enviar a primeira mensagem</button>
+        </>
+      ) : (
+        <div className="linha" style={{ alignItems: "center", gap: 12 }}>
+          <span style={{ flex: 1 }}><b>{s.ligado ? "Ligado" : "Desligado"}</b><br /><small className="suave">Aprovado por {s.aprovadoPor} em {new Date(s.aprovadoEm).toLocaleDateString("pt-BR")}.</small></span>
+          <button className="sec" disabled={ocupado} onClick={() => agir(() => api("/slack", { metodo: "PATCH", corpo: { ligado: !s.ligado } }))}>{s.ligado ? "Desligar" : "Ligar"}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function Conta({ usuario }: { usuario: Usuario }) {
   const [atual, setAtual] = useState("");
   const [nova, setNova] = useState("");
@@ -25,6 +64,7 @@ export function Conta({ usuario }: { usuario: Usuario }) {
       <p className="suave">{usuario.nome} · {usuario.papel === "dono" ? "Dono" : "Recepção"}</p>
       <PreferenciasJogo />
       <AppENotificacoes dono={usuario.papel === "dono"} />
+      {usuario.papel === "dono" && <CanalSlack />}
       <form className="cartao" onSubmit={enviar} style={{ display: "grid", gap: 12, maxWidth: 420 }}>
         <h2>Trocar senha</h2>
         {msg && <div className={msg.tipo}>{msg.texto}</div>}

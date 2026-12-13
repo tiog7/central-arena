@@ -1,8 +1,14 @@
 name: Testes
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   testes:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -10,6 +16,7 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
+      # Só dados inventados: o CI nunca vê o .env nem dados da Arena.
       DATABASE_URL: postgresql://arena:arena@localhost:5432/arena_test
       CHROME_PATH: /usr/bin/google-chrome
     steps:
@@ -20,5 +27,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @arena/db migrate
-      - run: pnpm test
-      - run: pnpm --filter @arena/web build
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Testes
+        run: pnpm test
+      - name: Build do app
+        run: pnpm --filter @arena/web build

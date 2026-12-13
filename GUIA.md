@@ -80,6 +80,43 @@ O instalador também deixa tudo pronto para o dia a dia:
 
 Fora da Arena, o celular não alcança o PC. Isso é de propósito.
 
+## Ferramentas
+
+Para que serve cada ferramenta ligada à conta do Claude e como usar. Em nenhuma delas entram nomes de alunos, valores ou telefones.
+
+**Slack: o canal da Central (só o Fabiano e a Jaqueline)**
+- Para quê: receber no Slack o resumo das 7h e das 21h, "N itens na fila de aprovação", serviço parado, Next Fit pedindo login, estoque baixo e conquistas da equipe. Sempre só números. Os detalhes ficam na Central.
+- Ligar (uma vez só, leva uns 5 minutos):
+  1. No Slack, crie o canal **#central-arena** e chame só a Jaqueline.
+  2. Abra https://api.slack.com/apps, clique em **Create New App > From scratch**, dê o nome "Central Arena" e escolha o espaço de trabalho da Arena.
+  3. No menu do app, abra **Incoming Webhooks**, ligue a opção e clique em **Add New Webhook to Workspace**. Escolha o canal **#central-arena** e clique em **Permitir**.
+  4. Copie o endereço que começa com `https://hooks.slack.com/services/`. No PC, abra o `.env` e cole numa linha nova: `SLACK_WEBHOOK_URL=` seguido do endereço. Esse endereço é como uma senha: não mande para ninguém.
+  5. Rode `deploy\pc\parar.cmd` e depois `deploy\pc\iniciar.cmd`.
+  6. Na Central, abra **Minha conta > Avisos no Slack**, leia o rascunho e clique em **Aprovar e enviar a primeira mensagem**. Antes disso, nada é enviado.
+- Desligar: **Minha conta > Avisos no Slack > Desligar**.
+- A Central só consegue postar nesse canal: o endereço não lê mensagens e não posta em outros canais.
+
+**GitHub: onde fica o código**
+- Para quê: guardar o código e as versões, rodar os testes sozinho a cada mudança (aba **Actions**, gratuito) e listar o que falta (aba **Issues**).
+- Organizar (uma vez só): no PC, abra o PowerShell na pasta `C:\central-arena` e rode `gh auth login` (escolha GitHub.com, HTTPS e "Login with a web browser", e entre com a sua conta). Depois rode `powershell -ExecutionPolicy Bypass -File deploy\pc\github-organizar.ps1`. Isso escreve a descrição do PR 1 e cria as etiquetas e as issues dos pendentes (WhatsApp, Instagram, Atendimento e celular pelo Wi-Fi).
+- Na PR 1, o checklist de revisão aparece sozinho. Ninguém faz merge na `main` sem você.
+
+**Legendas dos vídeos (whisper.cpp, gratuito)**
+- Para quê: a Produção escreve as legendas a partir da fala do vídeo. Roda no próprio PC, e o áudio não sai da Arena.
+- Fica em `C:\CentralArena\ferramentas\whisper`. Não precisa fazer nada. Se faltar, as legendas vêm do roteiro.
+
+**WhisperAI (transcrição na nuvem)**
+- Reserva para as legendas, se o whisper.cpp do PC falhar. O áudio sairia do PC e gasta minutos do seu plano, então só é usado com o seu "sim".
+
+**Whisperr (reuniões)**
+- Para quê: transcrever reuniões da equipe no Zoom, no Meet ou no Teams, quando você pedir ao Claude. Não está ligado à Central.
+
+**Meshy (arte 3D)**
+- Para quê: criar a arte original da Arena (piscina, recepção, personagens dos agentes). A Central usa só imagens prontas e leves. Os créditos usados são só os da sua assinatura.
+
+**Gmail**
+- A conexão está incompleta. Para terminar: no claude.ai, abra **Configurações > Conectores > Gmail**, clique em **Conectar**, entre com a conta Google da Arena e aceite as permissões. A Central não lê nem envia e-mails; o Gmail serve só para você pedir ajuda ao Claude quando quiser.
+
 ## 1. Colocar no ar num servidor na nuvem (opcional, uma vez só)
 
 **Você precisa de:**

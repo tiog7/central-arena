@@ -93,8 +93,9 @@ describe("legendas faladas (whisper.cpp)", () => {
     expect(await transcrever(video, { binario: binReal, modelo: modeloTeste })).toBeNull();
   }, 120_000);
 
-  it.skipIf(!process.env.WHISPER_MODELO)("com o modelo de verdade transcreve o áudio de exemplo", async () => {
-    const amostra = process.env.WHISPER_AMOSTRA || "/tmp/whisper.cpp/samples/jfk.wav";
+  // Só roda onde há modelo e um áudio de exemplo (WHISPER_AMOSTRA); no PC da Arena o .env já traz o modelo.
+  const amostra = process.env.WHISPER_AMOSTRA || "/tmp/whisper.cpp/samples/jfk.wav";
+  it.skipIf(!process.env.WHISPER_MODELO || !existsSync(amostra))("com o modelo de verdade transcreve o áudio de exemplo", async () => {
     const srt = await transcrever(amostra, { binario: process.env.WHISPER_BIN || "whisper-cli", modelo: process.env.WHISPER_MODELO! });
     expect(srt && srtValido(srt)).toBe(true);
   }, 300_000);

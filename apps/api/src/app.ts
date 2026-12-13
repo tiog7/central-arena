@@ -1,4 +1,5 @@
 import { rotasPush } from "./push";
+import { rotasSlack, type EnvioSlack } from "./slack";
 import Fastify, { FastifyReply, FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
@@ -31,7 +32,7 @@ declare module "@fastify/jwt" {
 
 const COOKIE = "arena_sessao";
 
-export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date; pastaVideos?: string; syncJogoMs?: number; chavePush?: () => string | null }) {
+export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date; pastaVideos?: string; syncJogoMs?: number; chavePush?: () => string | null; enviarSlack?: EnvioSlack }) {
   const app = Fastify({ logger: opts.logger ?? false });
   const agora = opts.agora ?? (() => new Date());
 
@@ -183,6 +184,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   rotasAgentes(app, { autenticar, soDono, registrar, agora });
   rotasJogo(app, { autenticar, registrar, agora, intervaloSyncMs: opts.syncJogoMs });
   rotasPush(app, { autenticar, chave: opts.chavePush });
+  rotasSlack(app, { autenticar, soDono, registrar, agora, enviar: opts.enviarSlack });
   await rotasConteudo(app, { autenticar, soDono, registrar, agora, pasta: opts.pastaVideos });
 
   // ---------- Base da Arena (CRUD genérico) ----------

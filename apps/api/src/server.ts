@@ -2,6 +2,7 @@ import { buildApp } from "./app";
 import { prisma } from "@arena/db";
 import { iniciarVigiaServicos } from "./vigiaServicos";
 import { iniciarAvisosPush } from "./push";
+import { iniciarAvisosSlack } from "./slack";
 
 const secret = process.env.JWT_SECRET;
 if (!secret || secret.length < 32) {
@@ -14,10 +15,11 @@ const port = Number(process.env.PORT ?? 3001);
 
 const pararVigia = iniciarVigiaServicos(app);
 const pararPush = iniciarAvisosPush(app);
+const pararSlack = iniciarAvisosSlack(app);
 
 const desligar = async () => {
   pararVigia();
-  pararPush();
+  pararPush(); pararSlack();
   await app.close();
   await prisma.$disconnect();
   process.exit(0);

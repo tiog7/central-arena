@@ -618,3 +618,6 @@ main:focus { outline: none; }
 .tabela-compacta { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .tabela-compacta th, .tabela-compacta td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--borda, rgba(127, 127, 127, 0.25)); }
 .tabela-compacta thead th { font-weight: 600; }
+
+/* Rascunho da mensagem do Slack, para o Fabiano ler antes de aprovar */
+.rascunho-slack { white-space: pre-wrap; font-family: inherit; font-size: var(--t-sm, .9rem); background: var(--superficie-2, rgba(127,127,127,.08)); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; margin: 6px 0 10px; }
