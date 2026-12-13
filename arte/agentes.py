@@ -200,6 +200,12 @@ mundo.use_nodes = True
 mundo.node_tree.nodes["Background"].inputs["Color"].default_value = cor("#e8f2fc")
 mundo.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
 
+RETRATO = os.environ.get("RETRATO") == "1"
+if RETRATO:
+    cena.render.resolution_x = ALT
+    cena.render.resolution_y = ALT
+    POSES = ["ativo", "dormindo"]
+
 for aid in AGENTES:
     for pose in POSES:
         limpar()
@@ -212,18 +218,22 @@ for aid in AGENTES:
         cena.collection.objects.link(s)
         cd = bpy.data.cameras.new("cam")
         cd.type = "ORTHO"
-        cd.ortho_scale = 1.75
+        cd.ortho_scale = 0.78 if RETRATO else 1.75
         cam = bpy.data.objects.new("cam", cd)
         cena.collection.objects.link(cam)
         cena.camera = cam
         # mesmo ângulo do mapa: olhando de (+x, +y) a 30° de altura; o personagem olha para a câmera
-        d = (Vector((1, 1, 0)).normalized() * math.cos(math.radians(30)) + Vector((0, 0, math.sin(math.radians(30))))).normalized()
+        alt_cam = 12 if RETRATO else 30
+        d = (Vector((1, 1, 0)).normalized() * math.cos(math.radians(alt_cam)) + Vector((0, 0, math.sin(math.radians(alt_cam))))).normalized()
         for o in cena.objects:
             if o.type == "MESH":
                 o.rotation_euler = (0, 0, math.radians(45))
-        alvo = Vector((0, 0, 0.62))
+        alvo = Vector((0, 0, 0.98)) if RETRATO else Vector((0, 0, 0.62))
         cam.location = alvo + d * 10
         cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+        if RETRATO:
+            for o in [o for o in cena.objects if o.name.startswith("sombra")]:
+                bpy.data.objects.remove(o, do_unlink=True)
         cena.render.filepath = os.path.join(SAIDA, f"{aid}-{pose}.png")
         bpy.ops.render.render(write_still=True)
 print("pronto")

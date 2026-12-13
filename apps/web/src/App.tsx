@@ -19,6 +19,7 @@ const Painel = lazy(() => import("./paginas/Painel").then((m) => ({ default: m.P
 const Estoque = lazy(() => import("./paginas/Estoque").then((m) => ({ default: m.Estoque })));
 import { Conexao, hora, TempoRealProvider } from "./tempoReal";
 import { Icone } from "./visual/Icone";
+import { BotaoComando, Comando, type ItemComando } from "./visual/Comando";
 import { Tutorial } from "./jogo/Tutorial";
 import { limparDadosOffline, useInstalar, useOnline } from "./pwa";
 
@@ -169,6 +170,7 @@ export function App() {
         <header className="topo">
           <Relogio />
           <div className="topo-dir">
+            <BotaoComando />
             <Placar />
             <Conexao />
             <BotaoTema tema={tema} proximo={proximo} />
@@ -210,6 +212,11 @@ export function App() {
           </div>
         )}
       </div>
+      <Comando itens={[
+        ...PAGINAS.map((p): ItemComando => ({ id: p.id, nome: p.nome, icone: p.icone, dica: "Tela", fazer: () => { location.hash = p.id; setTimeout(() => document.getElementById("conteudo")?.focus(), 60); } })),
+        { id: "tema", nome: "Trocar tema (claro, escuro ou do aparelho)", icone: tema === "escuro" ? "lua" : "sol", dica: "Ação", fazer: proximo },
+        { id: "sair", nome: "Sair da conta", icone: "sair", dica: "Ação", fazer: sair },
+      ]} />
       <Tutorial />
       </JogoProvider>
     </TempoRealProvider>

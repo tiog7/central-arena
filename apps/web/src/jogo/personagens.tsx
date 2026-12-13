@@ -42,7 +42,8 @@ const OBJETOS: Record<string, string[]> = {
   lupa: [".kk.", "kwwk", ".kk.", "...k"],
 };
 
-export function Retrato({ agente, tamanho = 44, dormindo = false, titulo }: { agente: string; tamanho?: number; dormindo?: boolean; titulo?: string }) {
+/** Retrato em pixel art (usado quando o mapa está no estilo clássico). */
+export function RetratoPixel({ agente, tamanho = 44, dormindo = false, titulo }: { agente: string; tamanho?: number; dormindo?: boolean; titulo?: string }) {
   const id: AgenteId = ehAgente(agente) ? agente : "gerente";
   const v = VISUAL[id];
   const paleta: Record<string, string> = { k: "#1d2633", h: v.cabelo, s: v.pele, e: "#1d2633", c: v.cor, d: v.escura, o: v.escura, w: "#ffffff" };
@@ -60,5 +61,17 @@ export function Retrato({ agente, tamanho = 44, dormindo = false, titulo }: { ag
       {dormindo && <rect x={3} y={4} width={6} height={1} fill="#1d2633" opacity={0.7} />}
       {obj.flatMap((linha, y) => [...linha].map((ch, x) => (paleta[ch] ? <rect key={`o${x}-${y}`} x={8 + x} y={h - 5 + y} width={1} height={1} fill={paleta[ch]} /> : null)))}
     </svg>
+  );
+}
+
+/** Retrato do agente: o busto em 3D feito no Blender (arte/agentes.py), com o mesmo nome acessível. */
+export function Retrato({ agente, tamanho = 44, dormindo = false, titulo }: { agente: string; tamanho?: number; dormindo?: boolean; titulo?: string }) {
+  const id: AgenteId = ehAgente(agente) ? agente : "gerente";
+  const v = VISUAL[id];
+  return (
+    <span className={`retrato retrato-3d ${dormindo ? "dormindo" : ""}`} style={{ width: tamanho, height: tamanho, ["--cor-agente" as string]: v.cor }}
+      role={titulo ? "img" : undefined} aria-label={titulo} aria-hidden={titulo ? undefined : true}>
+      <img src={`/arte/retratos/${id}-${dormindo ? "dormindo" : "ativo"}.webp`} alt="" width={tamanho} height={tamanho} loading="lazy" decoding="async" />
+    </span>
   );
 }
