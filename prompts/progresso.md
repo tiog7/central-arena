@@ -1,11 +1,17 @@
 # Progresso (ler primeiro ao voltar)
 
-Pedido do Fabiano em 13/12/2026: ferramentas (etapa A), visual com Meshy (etapa B) e entrega (etapa C).
+Pedido do Fabiano em 13/12/2026: ferramentas (etapa A), visual (etapa B) e entrega (etapa C). **Concluído**, exceto o que depende dele.
 
 ## Feito
-- **Etapa A** completa (veja `etapa-a-ferramentas.md`). **Depende do Fabiano:** webhook do Slack e aprovar a 1ª mensagem; `gh auth login` mais `deploy/pc/github-organizar.ps1`.
-- **B0.** Vitrine: `deploy/pc/vitrine.ps1` (dados inventados, localhost:8090).
-- **B1.** Auditoria (Playwright e axe, 14 telas × PC/celular × claro/escuro). Foi de 32 telas com problema para 0. Prints em `C:\CentralArena\prints\visual\antes`, `rodada2` e `rodada3`. O script de auditoria fica no scratchpad da sessão; copiar para `deploy/pc/auditar-visual.mjs` na etapa C.
+- **A.** Inventário, Slack (canal de aviso com aprovação), GitHub (CI, modelos e script de issues), legendas com whisper.cpp local, Gmail explicado, GUIA "Ferramentas".
+- **B.** Vitrine com dados inventados (`deploy/pc/vitrine.ps1`). Auditoria AA de 57 telas: de 32 com problema para 0. Painel "Como a Arena está". Compressão no servidor. Lighthouse no celular: acessibilidade 100 em todas e desempenho 91–93 (Piscina 82). Direção de arte escrita.
+- **C.** Prints finais em `C:\CentralArena\prints\visual\depois` (vitrine: PC e celular, claro e escuro); Lighthouse em `...\lighthouse`.
 
-## Próximo passo exato
-B2: escrever `prompts/direcao-de-arte.md` e testar o Meshy (login e créditos) antes de gerar qualquer arte.
+## Depende do Fabiano
+1. Slack: criar o webhook (GUIA, Ferramentas > Slack) e aprovar a 1ª mensagem em Minha conta.
+2. GitHub: `gh auth login` e depois `deploy/pc/github-organizar.ps1`.
+3. Meshy: o login funciona, mas o plano grátis não gera pela API. Só com plano pago (decisão dele).
+4. Atendimento: tom, respostas e roteiros (WhatsApp e Instagram).
+
+## Próximo passo técnico (opcional)
+Piscina ao vivo: levar o desenho do cenário (~450 ms) para um Worker com OffscreenCanvas, para passar de 90 no Lighthouse.

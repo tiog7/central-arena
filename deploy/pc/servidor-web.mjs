@@ -1,7 +1,8 @@
 // Modo PC sem Docker: faz o papel do nginx. Serve o app (apps/web/dist) e repassa /api/ para a API.
 // Só escuta neste PC (127.0.0.1:8080). Sem dependências: só o Node.
 import http from "node:http";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
+import { brotliCompressSync, gzipSync, constants as zc } from "node:zlib";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +18,21 @@ const TIPOS = {
   ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain; charset=utf-8",
   ".mp3": "audio/mpeg", ".mp4": "video/mp4", ".vtt": "text/vtt",
 };
+
+// Texto (JS, CSS, HTML, SVG, JSON) sai comprimido: brotli ou gzip, guardado em memória até o arquivo mudar.
+const COMPRIMIVEL = new Set([".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".svg", ".txt", ".vtt"]);
+const cacheComprimido = new Map();
+function comprimido(caminho, st, tipo) {
+  const chave = `${caminho}|${st.mtimeMs}|${tipo}`;
+  let b = cacheComprimido.get(chave);
+  if (!b) {
+    const bruto = readFileSync(caminho);
+    b = tipo === "br" ? brotliCompressSync(bruto, { params: { [zc.BROTLI_PARAM_QUALITY]: 9 } }) : gzipSync(bruto, { level: 9 });
+    if (cacheComprimido.size > 200) cacheComprimido.clear();
+    cacheComprimido.set(chave, b);
+  }
+  return b;
+}
 
 function arquivo(caminho) {
   try { const s = statSync(caminho); return s.isFile() ? s : null; } catch { return null; }
@@ -35,6 +51,14 @@ function servirEstatico(req, res) {
     "x-content-type-options": "nosniff", "referrer-policy": "same-origin" };
   if (rel === "/sw.js" || caminho.endsWith("index.html")) cab["cache-control"] = "no-cache";
   else if (rel.startsWith("/assets/")) cab["cache-control"] = "public, max-age=31536000, immutable";
+  const aceita = String(req.headers["accept-encoding"] ?? "");
+  const tipo = COMPRIMIVEL.has(extname(caminho).toLowerCase()) && st.size > 1024 ? (/\bbr\b/.test(aceita) ? "br" : /\bgzip\b/.test(aceita) ? "gzip" : null) : null;
+  if (tipo) {
+    const corpo = comprimido(caminho, st, tipo);
+    res.writeHead(200, { ...cab, "content-encoding": tipo, "content-length": corpo.length, vary: "Accept-Encoding" });
+    res.end(req.method === "HEAD" ? undefined : corpo);
+    return;
+  }
   res.writeHead(200, cab);
   if (req.method === "HEAD") { res.end(); return; }
   createReadStream(caminho).pipe(res);

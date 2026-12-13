@@ -43,6 +43,7 @@ O instalador também deixa tudo pronto para o dia a dia:
 | Quero | Faço |
 | --- | --- |
 | Abrir o app | Atalho "Central Arena" na área de trabalho |
+| Ver a Arena num olhar | Menu **Como a Arena está** (aulas, entradas, mensalidades, estoque, tarefas e agentes) |
 | Ver se está tudo bem | `deploy\pc\status.cmd` (app, serviços, robô e último backup) |
 | Desligar tudo (não apaga nada) | `deploy\pc\parar.cmd` |
 | Ligar de novo | `deploy\pc\iniciar.cmd` (ou reinicie o PC) |
@@ -55,6 +56,11 @@ O instalador também deixa tudo pronto para o dia a dia:
 - Quando algo muda, a Central mostra em segundos. Na página **Agentes** aparecem o estado dele (lendo, de olho, esperando login, com erro, parado), a última leitura de cada parte e quantas leituras deram certo hoje (só números, nunca nomes). No mapa, ele fica na Recepção.
 - **O Next Fit pediu login:** o Next Fit tem uma verificação da Cloudflare que o robô não pode (nem deve) passar sozinho. Quando a Central mostrar "Esperando login no Next Fit" (ou o `status.cmd` avisar em amarelo), rode `deploy\pc\entrar-nextfit.cmd`: abre o Chrome do robô, você entra no Next Fit normalmente e fecha a janela. O robô volta a ler sozinho.
 - Se as leituras pararem por mais de 10 minutos com a Arena aberta, chega o aviso "Leituras do Next Fit parado" no app e no ntfy.
+
+**Vitrine (para ver e mostrar a Central sem dados reais):**
+- Rode `deploy\pc\vitrine.ps1` e abra http://localhost:8090. É uma cópia da Central só com alunos, aulas e pagamentos inventados. Entre com `dono@vitrine.local` ou `recepcao@vitrine.local` e a senha `vitrine-arena`.
+- Use a vitrine para prints que vão para fora (GitHub, Slack, apresentações). A Central de verdade continua em http://localhost:8080.
+- Para conferir a qualidade (acessibilidade e velocidade no celular), veja `deploy\pc\qualidade`.
 
 **Algo parou:**
 - Rode `status.cmd`. Se o robô aparecer parado, rode `iniciar.cmd`. Se ainda assim parar, veja as últimas linhas do log em `C:\CentralArena\logs`. Na maioria das vezes, a senha do Next Fit mudou. Corrija `NEXTFIT_SENHA` no `.env` e rode `iniciar.cmd`.
@@ -113,6 +119,7 @@ Para que serve cada ferramenta ligada à conta do Claude e como usar. Em nenhuma
 
 **Meshy (arte 3D)**
 - Para quê: criar a arte original da Arena (piscina, recepção, personagens dos agentes). A Central usa só imagens prontas e leves. Os créditos usados são só os da sua assinatura.
+- Hoje a conta do Meshy está no plano grátis, que **não permite** gerar modelos pelo Claude (a API pede um plano pago). A arte da Central continua sendo a pixel art própria. Se um dia você assinar um plano do Meshy, os modelos podem ser gerados seguindo `prompts/direcao-de-arte.md`.
 
 **Gmail**
 - A conexão está incompleta. Para terminar: no claude.ai, abra **Configurações > Conectores > Gmail**, clique em **Conectar**, entre com a conta Google da Arena e aceite as permissões. A Central não lê nem envia e-mails; o Gmail serve só para você pedir ajuda ao Claude quando quiser.

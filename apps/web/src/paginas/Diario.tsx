@@ -12,7 +12,7 @@ export function Diario() {
       <h1>Diário do time</h1>
       <p className="suave">Toda ação de pessoa ou agente fica registrada com data, hora e motivo.</p>
       {erro && <div className="erro">{erro}</div>}
-      <div className="cartao rolar">
+      <div className="cartao rolar" tabIndex={0} role="region" aria-label="Registros do diário">
         {lista === null ? <p className="suave">Carregando…</p> : lista.length === 0 ? <p className="suave">Nada registrado ainda.</p> : (
           <table className="tabela">
             <thead><tr><th>Quando</th><th>Quem</th><th>O quê</th></tr></thead>
