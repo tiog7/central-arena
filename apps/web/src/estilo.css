@@ -22,11 +22,11 @@ hr { border: 0; border-top: 1px solid var(--borda); margin: var(--e-2) 0; }
 button, input, textarea, select { font: inherit; font-size: 16px; }
 button {
   min-height: 44px; padding: 0 var(--e-5); border-radius: var(--r-md); border: 0;
-  background: var(--marca); color: var(--texto-sobre-marca); font-weight: 600; cursor: pointer;
+  background: var(--marca-forte); color: var(--texto-sobre-marca); font-weight: 600; cursor: pointer;
   transition: background var(--m-rapido), transform var(--m-rapido), box-shadow var(--m-rapido);
   box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, var(--sombra-1);
 }
-button:hover:not(:disabled) { background: var(--marca-forte); }
+button:hover:not(:disabled) { background: var(--marca-profunda); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button.sec { background: var(--superficie); color: var(--marca-forte); box-shadow: inset 0 0 0 2px var(--marca); }
 button.sec:hover:not(:disabled) { background: var(--superficie-2); }

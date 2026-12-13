@@ -15,11 +15,11 @@
   --destaque: #f3b546; /* amarelo dos posts do Instagram (ex.: "SÁBADO") */
 
   /* Estados (sempre acompanhados de ícone e texto) */
-  --cor-ok: light-dark(#1f8f7a, #4fd1b5);
+  --cor-ok: light-dark(#136b5b, #4fd1b5);
   --cor-ok-fundo: light-dark(#dff5ef, #12352f);
-  --cor-aviso: light-dark(#a86a00, #f3b546);
+  --cor-aviso: light-dark(#875400, #f3b546);
   --cor-aviso-fundo: light-dark(#fff1d4, #3a2c10);
-  --cor-alerta: light-dark(#c8432b, #ff8a73);
+  --cor-alerta: light-dark(#b23a24, #ff8a73);
   --cor-alerta-fundo: light-dark(#fde6e1, #3d1c17);
 
   /* Superfícies e texto */
@@ -30,7 +30,7 @@
   --borda: light-dark(#dbe6f1, #22405f);
   --texto: light-dark(#10243a, #e8f1fa);
   --texto-2: light-dark(#4c5f74, #a9bdd2);
-  --texto-3: light-dark(#6b7a8c, #7f95ad);
+  --texto-3: light-dark(#5b6878, #8ea3ba);
   --texto-sobre-marca: #ffffff;
   --menu-1: light-dark(#4a8fd0, #12385e);
   --menu-2: light-dark(#2f6fae, #0b2440);

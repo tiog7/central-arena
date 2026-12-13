@@ -42,6 +42,9 @@ export function useMapaCalor(versao: unknown) {
     const hoje = fmtDia.format(new Date());
     const dias = Array.from({ length: SEMANAS * 7 }, (_, k) => fmtDia.format(new Date(Date.now() - (k + 1) * 86400_000)));
     (async () => {
+      // espera a tela principal aparecer antes de buscar o histórico
+      await new Promise((ok) => setTimeout(ok, 1200));
+      if (!vivo) return;
       const soma = DIAS.map(() => new Array(24).fill(0) as number[]);
       const conta = new Array(7).fill(0) as number[];
       // 4 pedidos por vez, para não sobrecarregar o servidor
@@ -86,7 +89,7 @@ export function MapaCalor({ mapa, tabela }: { mapa: Mapa; tabela: boolean }) {
   const f = foco ? mapa.media[foco.d][foco.h] : 0;
   return (
     <div className="mapa-calor" onMouseLeave={() => setFoco(null)}>
-      <div className="mapa-grade" role="img" aria-label={`Média de entradas por dia da semana e hora nas últimas ${SEMANAS} semanas. Use "Ver tabela" para os números.`}>
+      <div className="mapa-grade" role="group" aria-label={`Média de entradas por dia da semana e hora nas últimas ${SEMANAS} semanas. Use "Ver tabela" para os números.`}>
         <span />
         {HORAS.map((h) => <span key={h} className="mapa-hora">{h % 2 === 0 ? `${h}h` : ""}</span>)}
         {DIAS.map((d, w) => (
@@ -98,6 +101,7 @@ export function MapaCalor({ mapa, tabela }: { mapa: Mapa; tabela: boolean }) {
               return (
                 <i
                   key={h}
+                  role="img"
                   className={`mapa-celula f${faixa(v, mapa.max)}${ativo ? " ativa" : ""}`}
                   tabIndex={0}
                   aria-label={`${DIAS_LONGOS[w]}, ${h}h: média de ${fmt(v)} entradas`}
