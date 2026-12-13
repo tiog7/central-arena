@@ -5,6 +5,13 @@ import { App } from "./App";
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("App", () => {
+  it("não quebra quando o servidor devolve dados inesperados", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(JSON.stringify({ usuario: { id: "1", nome: "Fabiano", papel: "dono" } }), { status: 200 }));
+    render(<App />);
+    expect(await screen.findByText("Leitura do Next Fit")).toBeTruthy();
+  });
+
   it("mostra a tela de login quando não há sessão", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ erro: "Faça login" }), { status: 401 }));
     render(<App />);
@@ -18,7 +25,10 @@ describe("App", () => {
   });
 
   it("abre o painel com o menu quando há sessão", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ usuario: { id: "1", nome: "Fabiano", papel: "dono" } }), { status: 200 }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      String(url).includes("/auth/eu")
+        ? new Response(JSON.stringify({ usuario: { id: "1", nome: "Fabiano", papel: "dono" } }), { status: 200 })
+        : new Response(JSON.stringify([]), { status: 200 }));
     render(<App />);
     expect(await screen.findByText("Lei da Arena")).toBeTruthy();
     expect(screen.getByText("Fabiano")).toBeTruthy();

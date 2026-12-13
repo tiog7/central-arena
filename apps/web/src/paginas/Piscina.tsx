@@ -7,7 +7,7 @@ const NOMES: Record<string, string> = { aulas: "Agenda e aulas", mensalidades: "
 export function Piscina() {
   const [status, setStatus] = useState<Status[] | null>(null);
   useEffect(() => {
-    const carregar = () => api<Status[]>("/nextfit/status").then(setStatus).catch(() => {});
+    const carregar = () => api<Status[]>("/nextfit/status").then((r) => setStatus(Array.isArray(r) ? r : [])).catch(() => {});
     carregar();
     const t = setInterval(carregar, 60_000);
     return () => clearInterval(t);

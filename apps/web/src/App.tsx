@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Component, ReactNode, useEffect, useState } from "react";
 import { api, ErroApi, Usuario } from "./api";
 import { Entrar } from "./paginas/Entrar";
 import { Lei } from "./paginas/Lei";
@@ -21,6 +21,18 @@ const paginaDoHash = () => {
   const h = location.hash.slice(1);
   return PAGINAS.some((p) => p.id === h) ? h : "piscina";
 };
+
+/** Se uma tela tiver um erro inesperado, só ela mostra o aviso; o resto do app continua funcionando. */
+class Protecao extends Component<{ children: ReactNode }, { erro: boolean }> {
+  state = { erro: false };
+  static getDerivedStateFromError() { return { erro: true }; }
+  componentDidCatch(e: unknown) { console.error(e); }
+  render() {
+    return this.state.erro
+      ? <div className="erro">Esta tela teve um problema ao mostrar os dados. Recarregue a página; se continuar, o erro já ficou registrado.</div>
+      : this.props.children;
+  }
+}
 
 export function App() {
   const [usuario, setUsuario] = useState<Usuario | null | undefined>(undefined);
@@ -57,7 +69,7 @@ export function App() {
         </div>
       </nav>
       <main>
-        <atual.C usuario={usuario} />
+        <Protecao key={atual.id}><atual.C usuario={usuario} /></Protecao>
       </main>
     </div>
   );
