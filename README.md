@@ -2,7 +2,7 @@
 
 Sistema de agentes de IA e painel da **Arena Petrovale** (natação e hidroginástica). Usado só pelo Fabiano e pela Jaqueline.
 
-## Estado atual: fase 1 (fundação)
+## Fase 1: fundação
 
 - Login do Fabiano (dono) e da Jaqueline (recepção), com troca de senha e proteção contra tentativas repetidas.
 - **Lei da Arena** com versões: todos leem, só o Fabiano publica uma versão nova, com motivo e histórico.
@@ -32,7 +32,20 @@ Garantias:
 
 **Calibração (primeira vez no servidor):** com `NEXTFIT_CALIBRAR=1`, rode `pnpm robo:uma-vez`. O robô grava as respostas em `amostras/` (só no servidor, nunca no GitHub) e mostra no log apenas a forma dos dados, para ajustar os nomes dos campos se preciso. Depois volte para `NEXTFIT_CALIBRAR=0`.
 
-Próximas fases: 3 piscina ao vivo e painéis · 4 agentes de gestão · 5 WhatsApp e Instagram · 6 fábrica de conteúdo · 7 implantação.
+## Fase 3: piscina ao vivo e painéis
+
+- **Piscina ao vivo** (tela principal): desenho original em pixel art isométrica, animado. Mostra os alunos da aula atual na água, cada um com o nome (natação nas raias, hidroginástica se exercitando junto com a professora), quem chegou mais cedo esperando na borda com o horário de chegada, o placar "X de Y alunos" do Next Fit, a turma e o professor. Quem passa na catraca entra pela porta. Entradas negadas aparecem em vermelho. Sem aula agora, mostra a próxima e um botão "Ver um exemplo".
+- **Mensalidades**: recebidas, vencendo em 7 dias e atrasadas (com dias de atraso).
+- **Acessos**: entradas por hora comparadas com o mesmo dia da semana passada, negadas na catraca e alunos sumidos há mais de 14 dias.
+- **Estoque**: quantidade, alerta de repor e mínimo editável por produto.
+- **Jiu-jitsu fica de fora** de todos os painéis (aulas, acessos e contas com "jiu" ou "bjj" no nome).
+- **Horários** sempre em America/Sao_Paulo, em qualquer aparelho.
+
+Como a entrada vira "aula": vale a aula de início mais próximo, entre as que começaram até 20 minutos antes da entrada (atraso) e as que começam até 90 minutos depois. Se o contrato diz a modalidade (natação ou hidro), só aulas dela contam.
+
+**Tempo real:** o app abre um canal com o servidor (`/tempo-real`, Server-Sent Events). A cada 5 segundos o servidor confere se o robô terminou uma leitura nova e avisa só os painéis que mudaram; mudanças feitas no app (estoque mínimo) chegam na hora para os dois. O canal manda uma batida a cada 20 s; se ela parar, o app reabre sozinho. Ao reconectar, tudo é recarregado. O indicador "Ao vivo" / "Reconectando…" fica no menu.
+
+Próximas fases: 4 agentes de gestão · 5 WhatsApp e Instagram · 6 fábrica de conteúdo · 7 implantação.
 
 ## Estrutura
 

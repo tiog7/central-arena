@@ -7,9 +7,16 @@ import { Agentes } from "./paginas/Agentes";
 import { Diario } from "./paginas/Diario";
 import { Conta } from "./paginas/Conta";
 import { Piscina } from "./paginas/Piscina";
+import { Mensalidades } from "./paginas/Mensalidades";
+import { Acessos } from "./paginas/Acessos";
+import { Estoque } from "./paginas/Estoque";
+import { Conexao, TempoRealProvider } from "./tempoReal";
 
 const PAGINAS = [
   { id: "piscina", nome: "Piscina ao vivo", C: Piscina },
+  { id: "mensalidades", nome: "Mensalidades", C: Mensalidades },
+  { id: "acessos", nome: "Acessos", C: Acessos },
+  { id: "estoque", nome: "Estoque", C: Estoque },
   { id: "lei", nome: "Lei da Arena", C: Lei },
   { id: "base", nome: "Base da Arena", C: Base },
   { id: "agentes", nome: "Agentes", C: Agentes },
@@ -57,6 +64,7 @@ export function App() {
   };
 
   return (
+    <TempoRealProvider>
     <div className="casca">
       <nav className="lateral">
         <img src="/logo.jpg" alt="Arena Petrovale" />
@@ -64,6 +72,7 @@ export function App() {
           <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""}>{p.nome}</a>
         ))}
         <div className="rodape">
+          <Conexao />
           <span>{usuario.nome}</span>
           <button onClick={sair}>Sair</button>
         </div>
@@ -72,5 +81,6 @@ export function App() {
         <Protecao key={atual.id}><atual.C usuario={usuario} /></Protecao>
       </main>
     </div>
+    </TempoRealProvider>
   );
 }

@@ -7,8 +7,15 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma, Prisma } from "@arena/db";
 import { AGENTES, LEI_INICIAL, Regra, validarLei } from "@arena/lei";
+import { diaArena, horaLocal } from "./hora";
+import { ehJiuJitsu, montarPainelAcessos, montarPiscina } from "./aoVivo";
+import { criarTempoReal, TempoReal } from "./tempoReal";
 
 type Sessao = { id: string; nome: string; papel: "dono" | "recepcao" };
+
+declare module "fastify" {
+  interface FastifyInstance { tempoReal: TempoReal }
+}
 
 declare module "@fastify/jwt" {
   interface FastifyJWT {
@@ -19,8 +26,22 @@ declare module "@fastify/jwt" {
 
 const COOKIE = "arena_sessao";
 
-export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number }) {
+export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; logger?: boolean; loginsPorMinuto?: number; vigiaMs?: number; agora?: () => Date }) {
   const app = Fastify({ logger: opts.logger ?? false });
+  const agora = opts.agora ?? (() => new Date());
+
+  const tempoReal = criarTempoReal({
+    intervaloMs: opts.vigiaMs,
+    ultimasLeituras: async () => {
+      const linhas = await prisma.leitura.groupBy({ by: ["fonte"], where: { ok: true }, _max: { fim: true } });
+      return Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim]));
+    },
+    onErro: (e) => app.log.warn({ err: e }, "vigia do tempo real falhou; tenta de novo"),
+  });
+  // Ao desligar, fecha os canais abertos primeiro; senão o servidor ficaria esperando por eles para sempre.
+  // Os apps percebem e reconectam sozinhos no servidor novo.
+  app.addHook("preClose", async () => tempoReal.parar());
+  app.decorate("tempoReal", tempoReal);
 
   await app.register(cors, { origin: opts.origemWeb ?? true, credentials: true });
   await app.register(cookie);
@@ -215,15 +236,16 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   });
 
   app.get("/dados/mensalidades", { preHandler: autenticar }, async () => {
-    const lista = await prisma.mensalidade.findMany({ orderBy: { vencimento: "asc" } });
-    const daqui7 = Date.now() + 7 * 86400_000;
+    const lista = (await prisma.mensalidade.findMany({ orderBy: { vencimento: "asc" } })).filter((m) => !ehJiuJitsu(m.descricao));
+    const agoraMs = agora().getTime();
+    const daqui7 = agoraMs + 7 * 86400_000;
     const soma = (xs: typeof lista) => xs.reduce((s, m) => s + m.valorCentavos, 0);
     const atrasadas = lista.filter((m) => m.situacao === "atrasado");
     const aVencer = lista.filter((m) => m.situacao === "em_aberto" && m.vencimento.getTime() <= daqui7);
     const recebidas = lista.filter((m) => m.situacao === "recebido");
     return {
       resumo: { recebidas: recebidas.length, recebidoCentavos: recebidas.reduce((s, m) => s + m.recebidoCentavos, 0), aVencer7Dias: aVencer.length, aVencerCentavos: soma(aVencer), atrasadas: atrasadas.length, atrasadoCentavos: soma(atrasadas) },
-      atrasadas: atrasadas.map((m) => ({ ...m, diasAtraso: Math.floor((Date.now() - m.vencimento.getTime()) / 86400_000) })),
+      atrasadas: atrasadas.map((m) => ({ ...m, diasAtraso: Math.floor((agoraMs - m.vencimento.getTime()) / 86400_000) })),
       aVencer,
     };
   });
@@ -238,28 +260,58 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     const { minimo } = z.object({ minimo: z.number().int().min(0).max(10000) }).parse(req.body);
     const p = await prisma.produto.update({ where: { id }, data: { minimo } });
     await registrar(req, `definiu estoque mínimo de ${p.descricao} em ${minimo}`);
+    tempoReal.avisar(["estoque"]);
     return p;
   });
 
-  const diaArena = (dia?: string) => {
-    const base = dia ?? new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-    const inicio = new Date(`${base}T00:00:00-03:00`);
-    return { inicio, fim: new Date(inicio.getTime() + 86400_000) };
-  };
+  const Dia = z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+  // Contrato vazio conta; contrato de jiu-jitsu fica de fora.
+  const semJiu = { OR: [{ contrato: null }, { NOT: { contrato: { contains: "jiu", mode: "insensitive" as const } } }] };
 
   app.get("/dados/acessos", { preHandler: autenticar }, async (req) => {
-    const { dia } = z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).parse(req.query);
-    const { inicio, fim } = diaArena(dia);
-    const lista = await prisma.acesso.findMany({ where: { dataHora: { gte: inicio, lt: fim } }, orderBy: { dataHora: "asc" } });
+    const { inicio, fim } = diaArena(Dia.parse(req.query).dia, agora());
+    const lista = (await prisma.acesso.findMany({ where: { dataHora: { gte: inicio, lt: fim } }, orderBy: { dataHora: "asc" } })).filter((a) => !ehJiuJitsu(a.contrato));
     return { liberados: lista.filter((a) => a.liberado).length, negados: lista.filter((a) => !a.liberado).length, acessos: lista };
   });
 
+  app.get("/dados/acessos/painel", { preHandler: autenticar }, async (req) => {
+    const agoraJa = agora();
+    const { dia, inicio, fim } = diaArena(Dia.parse(req.query).dia, agoraJa);
+    const semana = 7 * 86400_000;
+    const [hoje, semanaPassada, ultimas, primeiro] = await Promise.all([
+      prisma.acesso.findMany({ where: { dataHora: { gte: inicio, lt: fim } } }),
+      prisma.acesso.findMany({ where: { dataHora: { gte: new Date(+inicio - semana), lt: new Date(+fim - semana) } } }),
+      prisma.acesso.groupBy({ by: ["clienteNome"], where: { liberado: true, ...semJiu }, _max: { dataHora: true } }),
+      prisma.acesso.findFirst({ orderBy: { dataHora: "asc" }, select: { dataHora: true } }),
+    ]);
+    return montarPainelAcessos({
+      dia, hoje, semanaPassada,
+      ultimas: ultimas.filter((u) => u._max.dataHora).map((u) => ({ clienteNome: u.clienteNome, ultima: u._max.dataHora! })),
+      historicoDesde: primeiro?.dataHora ?? null,
+      agora: agoraJa,
+      horaDe: horaLocal,
+    });
+  });
+
   app.get("/dados/aulas", { preHandler: autenticar }, async (req) => {
-    const { dia } = z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).parse(req.query);
-    const base = dia ?? new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-    const inicio = new Date(`${base}T00:00:00-03:00`);
-    const fim = new Date(inicio.getTime() + 86400_000);
-    return prisma.aula.findMany({ where: { inicio: { gte: inicio, lt: fim } }, orderBy: { inicio: "asc" } });
+    const { inicio, fim } = diaArena(Dia.parse(req.query).dia, agora());
+    const aulas = await prisma.aula.findMany({ where: { inicio: { gte: inicio, lt: fim } }, orderBy: { inicio: "asc" } });
+    return aulas.filter((a) => !ehJiuJitsu(a.nome));
+  });
+
+  // ---------- Ao vivo ----------
+  app.get("/ao-vivo/piscina", { preHandler: autenticar }, async () => {
+    const t = agora();
+    const { inicio, fim } = diaArena(undefined, t);
+    const [aulas, acessos] = await Promise.all([
+      prisma.aula.findMany({ where: { fim: { gt: new Date(+t - 3 * 3600_000) }, inicio: { lt: fim } } }),
+      prisma.acesso.findMany({ where: { dataHora: { gte: new Date(Math.max(+inicio, +t - 4 * 3600_000)), lte: t } } }),
+    ]);
+    return montarPiscina(aulas, acessos, t);
+  });
+
+  app.get("/tempo-real", { preHandler: autenticar }, async (_req, reply) => {
+    tempoReal.conectar(reply);
   });
 
   return app;
