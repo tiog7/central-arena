@@ -42,10 +42,12 @@ if ($modo -eq "nativo" -and -not $PgBin) {
   $PgBin = Get-ChildItem "$env:ProgramFiles\PostgreSQL\*\bin\pg_dump.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 | ForEach-Object { $_.DirectoryName }
   if (-not $PgBin) { throw "A instalação do PostgreSQL falhou." }
 }
+# FFmpeg: os agentes editam os vídeos com ele (no Docker ele já vem na imagem).
+if ($modo -eq "nativo" -and -not (Tem ffmpeg)) { Instalar "Gyan.FFmpeg" "FFmpeg" }
 if (-not (Tem pnpm)) {
   & corepack enable
   Recarregar-Path
-  if (-not (Tem pnpm)) { & npm install -g pnpm@10.28.0; Recarregar-Path }
+  if (-not (Tem pnpm)) { & npm install -g --prefix (Join-Path $Base "ferramentas") pnpm@10.28.0; Recarregar-Path }
 }
 
 # 2. Pastas

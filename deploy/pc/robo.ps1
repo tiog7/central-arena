@@ -12,7 +12,7 @@ while ($true) {
   $log = Join-Path $Logs ("robo-{0:yyyy-MM-dd}.log" -f (Get-Date))
   "[$(Get-Date -Format s)] robô iniciando" | Out-File -Append -Encoding utf8 $log
   Push-Location $Repo
-  try { & cmd.exe /d /c "pnpm --filter @arena/nextfit start >> `"$log`" 2>&1" } finally { Pop-Location }
+  try { & cmd.exe /d /c "pnpm --filter @arena/nextfit exec tsx `"$(Join-Path $PSScriptRoot 'robo-windows.mjs')`" >> `"$log`" 2>&1" } finally { Pop-Location }
   "[$(Get-Date -Format s)] robô parou (código $LASTEXITCODE); reinicia em 30 s" | Out-File -Append -Encoding utf8 $log
   # guarda só 14 dias de log
   Get-ChildItem $Logs -Filter "robo-*.log" | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -ErrorAction SilentlyContinue

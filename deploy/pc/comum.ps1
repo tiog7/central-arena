@@ -36,8 +36,10 @@ function Esperar-Docker {
 }
 
 # Programas instalados pelo winget e o pnpm (npm -g) entram no PATH mesmo sem reabrir o Windows.
+# C:\CentralArena\ferramentas guarda o pnpm e o FFmpeg fora do AppData (que alguns apps enxergam numa cópia só deles).
 function Recarregar-Path {
-  $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") + ";" + (Join-Path $env:APPDATA "npm")
+  $ferr = Join-Path $Base "ferramentas"
+  $env:Path = "$ferr;$(Join-Path $ferr 'ffmpeg');" + [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") + ";" + (Join-Path $env:APPDATA "npm")
 }
 Recarregar-Path
 
