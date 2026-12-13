@@ -37,8 +37,8 @@ function Conversa({ usuario }: { usuario: Usuario }) {
     <section className="cartao conversa">
       <h2>Recados</h2>
       {(erro || falha) && <div className="erro">{falha || erro}</div>}
-      {!dados && !erro && <Esqueleto linhas={4} />}
       <div className="mensagens" aria-live="polite">
+        {!dados && !erro && <Esqueleto linhas={4} />}
         {dados?.length === 0 && <Vazio desenho="ondas" titulo="Nenhum recado ainda" texto="Escreva abaixo. O Gerente lê, anota as tarefas e lembra os prazos." />}
         {dados?.map((r) => {
           const d = dia(r.criadoEm);
@@ -59,7 +59,7 @@ function Conversa({ usuario }: { usuario: Usuario }) {
       </div>
       <form className="escrever" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <label className="suave" htmlFor="recado-para">Para</label>
-        <select id="recado-para" value={para} onChange={(e) => setPara(e.target.value as Recado["para"])}>
+        <select id="recado-para" aria-label="Para quem vai o recado" value={para} onChange={(e) => setPara(e.target.value as Recado["para"])}>
           <option value="todos">Todos</option>
           <option value="dono">Fabiano</option>
           <option value="recepcao">Recepção</option>

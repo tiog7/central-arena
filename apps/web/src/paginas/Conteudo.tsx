@@ -392,6 +392,7 @@ export function Conteudo({ usuario }: { usuario: Usuario }) {
           </button>
         ))}
       </div>
+      <h2 className="sr-only">{ABAS.find(([id]) => id === aba)?.[1]}</h2>
       {erro && <div className="erro">{erro}</div>}
       {(aba === "pautas" || aba === "producao") && !dados && !erro && <Esqueleto linhas={5} />}
       {aba === "pautas" && dados && <Pautas pautas={dados} aoMudar={recarregar} />}

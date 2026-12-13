@@ -8,7 +8,14 @@ const tomDe = (pct: number | null) => (pct === null ? "vazio" : pct >= 80 ? "ok"
 
 export function BarrasSaude({ compacta = false }: { compacta?: boolean }) {
   const { dados } = useDados<Barra[]>("/jogo/saude", ["mensalidades", "aulas", "estoque", "agentes", "jogo"], { validar: ehBarras, recarregarMs: 5 * 60_000 });
-  if (!dados) return null;
+  // enquanto carrega, guarda o lugar das quatro barras (a tela não pula quando os números chegam)
+  if (!dados) return (
+    <ul className={`saude${compacta ? " compacta" : ""}`} aria-hidden="true">
+      {["Caixa", "Casa cheia", "Despensa", "Vitrine"].map((n) => (
+        <li key={n} className="saude-vazio"><div className="saude-topo"><b>{n}</b><span>–</span></div><div className="saude-barra"><i style={{ width: 0 }} /></div><span className="saude-texto">Carregando…</span></li>
+      ))}
+    </ul>
+  );
   return (
     <ul className={`saude${compacta ? " compacta" : ""}`} aria-label="Saúde da Arena">
       {dados.map((b) => (

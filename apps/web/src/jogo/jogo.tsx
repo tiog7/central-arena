@@ -32,7 +32,7 @@ export function Placar() {
   if (!prefs.modoJogo || !estado) return null;
   const pct = Math.round((estado.noNivel / estado.paraProximo) * 100);
   return (
-    <a href="#missoes" className="placar" aria-label={`Arena nível ${estado.nivel}, ${estado.pontos} pontos, ${estado.pontosHoje} hoje, sequência de ${estado.sequencia} dias com a fila zerada`}>
+    <a href="#missoes" className="placar" aria-label={`Nv ${estado.nivel}, ${estado.pontosHoje > 0 ? `+${estado.pontosHoje} hoje` : `${estado.pontos} pts`}. Arena nível ${estado.nivel}, ${estado.pontos} pontos no total, sequência de ${estado.sequencia} dias com a fila zerada`}>
       <span className="placar-nivel"><b>Nv {estado.nivel}</b><i style={{ width: `${pct}%` }} /></span>
       <span className="placar-moeda" aria-hidden>●</span><span>{estado.pontosHoje > 0 ? `+${estado.pontosHoje} hoje` : `${estado.pontos} pts`}</span>
       {estado.sequencia > 0 && <span className="placar-seq" title="Dias seguidos com a fila de aprovação zerada">◆ {estado.sequencia}</span>}

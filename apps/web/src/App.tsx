@@ -1,21 +1,21 @@
-import { Component, ReactNode, useEffect, useState } from "react";
+import { Component, lazy, ReactNode, Suspense, useEffect, useState } from "react";
 import { api, ErroApi, Usuario } from "./api";
 import { Entrar } from "./paginas/Entrar";
-import { Lei } from "./paginas/Lei";
-import { Base } from "./paginas/Base";
-import { Agentes } from "./paginas/Agentes";
-import { Recados } from "./paginas/Recados";
-import { Conteudo } from "./paginas/Conteudo";
-import { Missoes } from "./paginas/Missoes";
+const Lei = lazy(() => import("./paginas/Lei").then((m) => ({ default: m.Lei })));
+const Base = lazy(() => import("./paginas/Base").then((m) => ({ default: m.Base })));
+const Agentes = lazy(() => import("./paginas/Agentes").then((m) => ({ default: m.Agentes })));
+const Recados = lazy(() => import("./paginas/Recados").then((m) => ({ default: m.Recados })));
+const Conteudo = lazy(() => import("./paginas/Conteudo").then((m) => ({ default: m.Conteudo })));
+const Missoes = lazy(() => import("./paginas/Missoes").then((m) => ({ default: m.Missoes })));
 import { Arena } from "./paginas/Arena";
-import { Progresso } from "./paginas/Progresso";
+const Progresso = lazy(() => import("./paginas/Progresso").then((m) => ({ default: m.Progresso })));
 import { JogoProvider, Placar, useJogo } from "./jogo/jogo";
-import { Diario } from "./paginas/Diario";
-import { Conta } from "./paginas/Conta";
-import { Piscina } from "./paginas/Piscina";
-import { Mensalidades } from "./paginas/Mensalidades";
-import { Acessos } from "./paginas/Acessos";
-import { Estoque } from "./paginas/Estoque";
+const Diario = lazy(() => import("./paginas/Diario").then((m) => ({ default: m.Diario })));
+const Conta = lazy(() => import("./paginas/Conta").then((m) => ({ default: m.Conta })));
+const Piscina = lazy(() => import("./paginas/Piscina").then((m) => ({ default: m.Piscina })));
+const Mensalidades = lazy(() => import("./paginas/Mensalidades").then((m) => ({ default: m.Mensalidades })));
+const Acessos = lazy(() => import("./paginas/Acessos").then((m) => ({ default: m.Acessos })));
+const Estoque = lazy(() => import("./paginas/Estoque").then((m) => ({ default: m.Estoque })));
 import { Conexao, hora, TempoRealProvider } from "./tempoReal";
 import { Icone } from "./visual/Icone";
 import { Tutorial } from "./jogo/Tutorial";
@@ -130,7 +130,7 @@ export function App() {
 
   useEffect(() => { gravarLocal("arena-menu", recolhido ? "recolhido" : "aberto"); }, [recolhido]);
 
-  if (usuario === undefined) return <div className="carregando-app"><img src="/logo.jpg" alt="" /><span>Carregando…</span></div>;
+  if (usuario === undefined) return <div className="carregando-app"><img src="/logo-256.jpg" width="251" height="256" alt="" /><span>Carregando…</span></div>;
   if (usuario === null) return <Entrar aoEntrar={(u) => { setUsuario(u); lembrarUsuario(u); }} />;
 
   const atual = PAGINAS.find((p) => p.id === pagina) ?? PAGINAS[0];
@@ -145,9 +145,10 @@ export function App() {
     <TempoRealProvider>
       <JogoProvider>
       <div className={`casca ${recolhido ? "recolhido" : ""}`}>
+        <button type="button" className="pular" onClick={() => document.getElementById("conteudo")?.focus()}>Pular para o conteúdo</button>
         <nav className="lateral" aria-label="Menu principal">
           <a href="#arena" className="marca" aria-label="Central Arena, início">
-            <img src="/logo.jpg" alt="" />
+            <img src="/logo-256.jpg" width="251" height="256" alt="" />
             <span><b>Central</b> Arena</span>
           </a>
           <div className="lateral-links">
@@ -178,8 +179,8 @@ export function App() {
         </header>
 
         <FaixaOffline />
-        <main id="conteudo" key={atual.id}>
-          <Protecao key={atual.id}><atual.C usuario={usuario} /></Protecao>
+        <main id="conteudo" key={atual.id} tabIndex={-1}>
+          <Protecao key={atual.id}><Suspense fallback={<div className="carregando-tela" aria-busy="true"><span className="sr-only">Carregando…</span></div>}><atual.C usuario={usuario} /></Suspense></Protecao>
         </main>
 
         <nav className="barra-celular" aria-label="Atalhos">

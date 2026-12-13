@@ -5,11 +5,11 @@
  *   Ações (aprovar, editar…) nunca ficam numa fila offline: precisam de internet.
  * - Notificações (Web Push): só contagens; tocar abre a tela certa.
  */
-const VERSAO = "arena-v1";
+const VERSAO = "arena-v2";
 const CASCA = `${VERSAO}-casca`;
 const DADOS = "arena-dados";
 const VALIDADE_DADOS_MS = 24 * 3600 * 1000;
-const ARQUIVOS_CASCA = ["/", "/manifest.webmanifest", "/icone-192.png", "/icone-512.png", "/logo.jpg"];
+const ARQUIVOS_CASCA = ["/", "/manifest.webmanifest", "/icone-192.png", "/icone-512.png", "/logo-256.jpg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CASCA).then((c) => c.addAll(ARQUIVOS_CASCA)).then(() => self.skipWaiting()));

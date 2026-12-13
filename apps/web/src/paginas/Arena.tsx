@@ -103,15 +103,15 @@ export function Arena() {
     <div className="pagina-arena">
       <Cabecalho titulo={prefs.modoJogo ? "A Arena agora" : "Visão geral"} sub={prefs.modoJogo ? "Toque numa sala para entrar nela." : "Cada área da Arena e o que está pendente."} />
       {exemplo && <p className="aviso-faixa" role="status"><Icone nome="info" /> Exemplo para visualizar o mapa. Não são os números de agora.</p>}
-      {semLeitura && (
-        <p className="aviso-faixa" role="status"><Icone nome="aviso" /> Voltamos já: a última leitura do NextFit tem mais de uma hora. Os números de aulas e acessos podem estar parados.</p>
-      )}
       <BarrasSaude compacta />
       {erro && !dados && <p className="erro">Não deu para buscar o estado da Arena agora. As telas de cada área continuam funcionando.</p>}
       {prefs.modoJogo && (
         <Suspense fallback={<div className="mapa-arena carregando" aria-hidden />}>
           <MapaArena mundo={mundo} agentes={estados} nivel={exemplo ? 5 : estado?.nivel ?? 1} botoes={!pequena} />
         </Suspense>
+      )}
+      {semLeitura && (
+        <p className="aviso-faixa" role="status"><Icone nome="aviso" /> Voltamos já: a última leitura do NextFit tem mais de uma hora. Os números de aulas e acessos podem estar parados.</p>
       )}
       {(!prefs.modoJogo || pequena) && <ListaSalas mundo={mundo} />}
       <EquipeAgora pessoal={pessoal} modoJogo={prefs.modoJogo} />
