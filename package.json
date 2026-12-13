@@ -1,0 +1,17 @@
+{
+  "name": "central-arena",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @arena/db migrate",
+    "db:seed": "pnpm --filter @arena/db seed",
+    "typecheck": "pnpm -r exec tsc -p . --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.6",
+    "typescript": "5.9.3"
+  }
+}

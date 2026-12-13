@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+  --azul: #4a8fd0;
+  --azul-claro: #8ccff5;
+  --cinza: #6b7a8c;
+  --alerta: #e8573c;
+  --bg: light-dark(#ffffff, #0c1724);
+  --painel: light-dark(#f2f7fc, #132336);
+  --ink: light-dark(#12263a, #e8f1fa);
+  --suave: light-dark(#5b6b7c, #9fb2c6);
+  --linha: light-dark(#d6e3ef, #23384f);
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body, #raiz { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Exo 2", system-ui, sans-serif; }
+h1, h2 { font-style: italic; font-weight: 800; line-height: 1.05; margin: 0 0 12px; }
+h1 { font-size: clamp(28px, 4vw, 40px); }
+h2 { font-size: 22px; }
+button, input, textarea, select { font: inherit; font-size: 16px; }
+button { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--azul); color: #fff; font-weight: 600; cursor: pointer; }
+button.sec { background: transparent; color: var(--azul); border: 2px solid var(--azul); }
+button.perigo { background: transparent; color: var(--alerta); border: 2px solid var(--alerta); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--azul-claro); outline-offset: 2px; }
+input, textarea, select { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--linha); background: var(--bg); color: var(--ink); }
+textarea { min-height: 90px; resize: vertical; }
+label { display: grid; gap: 4px; font-weight: 600; color: var(--suave); font-size: 14px; }
+
+.casca { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100%; }
+.lateral { background: var(--azul); color: #fff; padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; }
+.lateral img { width: 96px; border-radius: 50%; margin: 0 auto 12px; display: block; }
+.lateral a { color: #fff; text-decoration: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; }
+.lateral a.ativo, .lateral a:hover { background: rgba(255,255,255,.18); }
+.lateral .rodape { margin-top: auto; font-size: 14px; opacity: .9; }
+.lateral .rodape button { background: rgba(255,255,255,.15); width: 100%; margin-top: 8px; }
+main { padding: clamp(16px, 4vw, 40px); max-width: 1100px; width: 100%; }
+
+.cartao { background: var(--painel); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.suave { color: var(--suave); font-size: 14px; }
+.erro { background: color-mix(in srgb, var(--alerta) 14%, transparent); color: var(--alerta); padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+.ok { background: color-mix(in srgb, var(--azul) 14%, transparent); padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+.abas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.abas button { background: var(--painel); color: var(--ink); }
+.abas button.ativa { background: var(--azul); color: #fff; }
+.regra { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.regra .n { font-style: italic; font-weight: 800; font-size: 28px; color: var(--azul); }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; background: var(--azul-claro); color: #0c2a44; }
+.chip.off { background: var(--linha); color: var(--suave); }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th, .tabela td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.rolar { overflow-x: auto; }
+
+.entrar { min-height: 100%; display: grid; place-items: center; background: linear-gradient(160deg, var(--azul), #2f6fae); padding: 16px; }
+.entrar form { background: var(--bg); border-radius: 18px; padding: 28px; width: min(400px, 100%); display: grid; gap: 14px; }
+.entrar img { width: 120px; margin: 0 auto; border-radius: 50%; }
+
+@media (max-width: 760px) {
+  .casca { grid-template-columns: minmax(0, 1fr); }
+  .lateral { flex-direction: row; flex-wrap: wrap; padding: 10px; }
+  .lateral img { width: 40px; margin: 0; }
+  .lateral .rodape { margin: 0 0 0 auto; display: flex; gap: 8px; align-items: center; }
+  .lateral .rodape button { width: auto; margin: 0; }
+}

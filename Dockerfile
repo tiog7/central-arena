@@ -1,0 +1,27 @@
+# Uma imagem para a API (e, nas próximas fases, os robôs e agentes).
+FROM node:22-bookworm-slim AS base
+RUN corepack enable && apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/db/package.json packages/db/
+COPY packages/db/prisma packages/db/prisma
+COPY packages/lei/package.json packages/lei/
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm --filter @arena/db generate
+
+FROM base AS api
+ENV NODE_ENV=production
+EXPOSE 3001
+# Aplica migrações pendentes e o seed (idempotente) antes de subir.
+CMD ["sh", "-c", "pnpm --filter @arena/db migrate && pnpm --filter @arena/db seed && pnpm --filter @arena/api start"]
+
+FROM base AS web-build
+RUN pnpm --filter @arena/web build
+
+FROM nginx:1.27-alpine AS web
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=web-build /app/apps/web/dist /usr/share/nginx/html
+EXPOSE 80

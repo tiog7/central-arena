@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Papel {
+  dono        // Fabiano: pode tudo, inclusive editar a Lei
+  recepcao    // Jaqueline
+}
+
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  papel     Papel
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+  leis      LeiVersao[]
+  registros Diario[]
+}
+
+/// Cada publicação da Lei é uma versão nova. A vigente é a de maior número.
+model LeiVersao {
+  id        String   @id @default(cuid())
+  versao    Int      @unique
+  regras    Json
+  motivo    String
+  autorId   String
+  autor     Usuario  @relation(fields: [autorId], references: [id])
+  criadaEm  DateTime @default(now())
+}
+
+/// Base da Arena: tudo que os agentes podem afirmar para um cliente.
+model Turma {
+  id          String   @id @default(cuid())
+  nome        String
+  modalidade  String   // natação infantil, natação adulto, hidroginástica...
+  diasSemana  String   // ex.: "seg,qua,sex"
+  horario     String   // ex.: "19:00"
+  duracaoMin  Int      @default(45)
+  professor   String?
+  vagas       Int?
+  ativa       Boolean  @default(true)
+  atualizadoEm DateTime @updatedAt
+}
+
+model Preco {
+  id          String   @id @default(cuid())
+  plano       String
+  modalidade  String
+  valorCentavos Int
+  periodicidade String  // mensal, trimestral...
+  observacao  String?
+  ativo       Boolean  @default(true)
+  atualizadoEm DateTime @updatedAt
+}
+
+enum CategoriaBase {
+  regra_piscina
+  faq
+  tom_de_voz
+  outro
+}
+
+model ItemBase {
+  id         String        @id @default(cuid())
+  categoria  CategoriaBase
+  titulo     String
+  conteudo   String
+  atualizadoEm DateTime    @updatedAt
+}
+
+/// Ficha do cliente (memória central). Preenchida a partir do Next Fit na fase 2.
+model Cliente {
+  id           String   @id @default(cuid())
+  nextfitId    String?  @unique
+  nome         String
+  telefone     String?
+  instagram    String?
+  objetivo     String?
+  preferencias String?
+  observacoes  String?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+/// Diário do time: toda ação de pessoa ou agente fica registrada com data, hora e motivo.
+model Diario {
+  id        String   @id @default(cuid())
+  ator      String   // "usuario" ou id do agente
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  acao      String
+  motivo    String?
+  dados     Json?
+  criadoEm  DateTime @default(now())
+
+  @@index([criadoEm])
+}
+
+/// Permissões de cada agente: tudo começa exigindo aprovação.
+model PermissaoAgente {
+  agenteId          String  @id
+  exigeAprovacao    Boolean @default(true)
+  ativo             Boolean @default(true)
+  atualizadoEm      DateTime @updatedAt
+}
