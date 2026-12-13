@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { hora, horaNumero, useDados } from "../tempoReal";
 import { PiscinaPixel } from "../piscina/PiscinaPixel";
 import type { DadosCena } from "../piscina/cena";
+import { Cabecalho } from "../visual/componentes";
 
 type Pessoa = { nome: string; chegada: string };
 type Aula = { id: string; nome: string; inicio: string; fim: string; ocupadas: number; vagas: number; professor: string | null; alunos: Pessoa[] };
@@ -53,10 +54,9 @@ export function Piscina() {
 
   return (
     <>
-      <div className="titulo-linha">
-        <h1>Piscina ao vivo</h1>
+      <Cabecalho titulo="Piscina ao vivo" quando={vivo.carregadoEm}>
         {exemplo && <span className="chip aviso">Exemplo: não são dados reais</span>}
-      </div>
+      </Cabecalho>
       {vivo.erro && <div className="erro">{vivo.erro} Mostrando a última leitura.</div>}
 
       <div className="piscina-layout">

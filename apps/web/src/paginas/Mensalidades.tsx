@@ -1,5 +1,7 @@
 import { reais } from "../api";
 import { dataBr, useDados } from "../tempoReal";
+import { Cabecalho, Esqueleto, Etiqueta, NumeroAnimado, Tabela, Vazio } from "../visual/componentes";
+import { Icone } from "../visual/Icone";
 
 type Conta = { id: string; clienteNome: string; descricao: string | null; vencimento: string; valorCentavos: number };
 type Resposta = {
@@ -8,47 +10,47 @@ type Resposta = {
   aVencer: Conta[];
 };
 const valida = (x: unknown): x is Resposta => !!x && typeof x === "object" && "resumo" in x && Array.isArray((x as Resposta).atrasadas) && Array.isArray((x as Resposta).aVencer);
+const nomeEDescricao = (m: Conta) => <><strong>{m.clienteNome}</strong>{m.descricao && <span className="suave">{m.descricao}</span>}</>;
 
 export function Mensalidades() {
-  const { dados, erro } = useDados<Resposta>("/dados/mensalidades", ["mensalidades"], { validar: valida });
+  const { dados, erro, carregadoEm } = useDados<Resposta>("/dados/mensalidades", ["mensalidades"], { validar: valida });
   const r = dados?.resumo;
   return (
     <>
-      <h1>Mensalidades</h1>
-      <p className="suave">Natação e hidroginástica, lidas do Next Fit (contas a receber a partir de 01/11/2026).</p>
+      <Cabecalho titulo="Mensalidades" sub="Natação e hidroginástica, lidas do Next Fit (a partir de 01/11/2026)." quando={carregadoEm} />
       {erro && <div className="erro">{erro}{dados ? " Mostrando a última leitura." : ""}</div>}
-      {!dados && !erro && <p className="suave">Aguardando leitura.</p>}
-      {r && (
-        <div className="numeros">
-          <div className="numero ok-n"><span>Recebidas</span><b>{r.recebidas}</b><small>{reais(r.recebidoCentavos)}</small></div>
-          <div className="numero"><span>Vencem em 7 dias</span><b>{r.aVencer7Dias}</b><small>{reais(r.aVencerCentavos)}</small></div>
-          <div className="numero alerta-n"><span>Atrasadas</span><b>{r.atrasadas}</b><small>{reais(r.atrasadoCentavos)}</small></div>
-        </div>
-      )}
-      {dados && (
+      {!dados && !erro && <Esqueleto numeros={3} linhas={5} />}
+      {r && dados && (
         <>
+          <div className="numeros">
+            <div className="numero ok-n"><span><Icone nome="ok" tamanho={16} />Recebidas</span><b><NumeroAnimado valor={r.recebidas} /></b><small>{reais(r.recebidoCentavos)}</small></div>
+            <div className="numero aviso-n"><span><Icone nome="aviso" tamanho={16} />Vencem em 7 dias</span><b><NumeroAnimado valor={r.aVencer7Dias} /></b><small>{reais(r.aVencerCentavos)}</small></div>
+            <div className={`numero ${r.atrasadas ? "alerta-n" : "ok-n"}`}><span><Icone nome="alerta" tamanho={16} />Atrasadas</span><b><NumeroAnimado valor={r.atrasadas} /></b><small>{reais(r.atrasadoCentavos)}</small></div>
+          </div>
           <section className="cartao">
             <h2>Atrasadas</h2>
-            {dados.atrasadas.length ? (
-              <div className="rolar"><table className="tabela">
-                <thead><tr><th>Aluno</th><th>Venceu em</th><th>Atraso</th><th>Valor</th></tr></thead>
-                <tbody>{[...dados.atrasadas].sort((a, b) => b.diasAtraso - a.diasAtraso).map((m) => (
-                  <tr key={m.id}><td>{m.clienteNome}<div className="suave">{m.descricao}</div></td><td>{dataBr(m.vencimento)}</td>
-                    <td><span className={`chip ${m.diasAtraso > 15 ? "alerta" : "aviso"}`}>{m.diasAtraso} {m.diasAtraso === 1 ? "dia" : "dias"}</span></td><td>{reais(m.valorCentavos)}</td></tr>
-                ))}</tbody>
-              </table></div>
-            ) : <p className="suave">Nenhuma mensalidade atrasada. 🎉</p>}
+            <Tabela
+              linhas={dados.atrasadas} chave={(m) => m.id} busca={(m) => m.clienteNome} ordemInicial={{ coluna: 2, desc: true }}
+              vazio={<Vazio titulo="Nada atrasado" texto="Todo mundo em dia por aqui." />}
+              colunas={[
+                { titulo: "Aluno", valor: (m) => m.clienteNome, render: nomeEDescricao },
+                { titulo: "Venceu em", valor: (m) => m.vencimento, render: (m) => dataBr(m.vencimento) },
+                { titulo: "Atraso", valor: (m) => m.diasAtraso, render: (m) => <Etiqueta tom={m.diasAtraso > 15 ? "alerta" : "aviso"}>{m.diasAtraso} {m.diasAtraso === 1 ? "dia" : "dias"}</Etiqueta> },
+                { titulo: "Valor", valor: (m) => m.valorCentavos, alinhar: "direita", render: (m) => reais(m.valorCentavos) },
+              ]}
+            />
           </section>
           <section className="cartao">
             <h2>Vencem nos próximos 7 dias</h2>
-            {dados.aVencer.length ? (
-              <div className="rolar"><table className="tabela">
-                <thead><tr><th>Aluno</th><th>Vence em</th><th>Valor</th></tr></thead>
-                <tbody>{dados.aVencer.map((m) => (
-                  <tr key={m.id}><td>{m.clienteNome}<div className="suave">{m.descricao}</div></td><td>{dataBr(m.vencimento)}</td><td>{reais(m.valorCentavos)}</td></tr>
-                ))}</tbody>
-              </table></div>
-            ) : <p className="suave">Nada vencendo nesta semana.</p>}
+            <Tabela
+              linhas={dados.aVencer} chave={(m) => m.id} busca={(m) => m.clienteNome}
+              vazio={<Vazio desenho="ondas" titulo="Nada vencendo nesta semana" />}
+              colunas={[
+                { titulo: "Aluno", valor: (m) => m.clienteNome, render: nomeEDescricao },
+                { titulo: "Vence em", valor: (m) => m.vencimento, render: (m) => dataBr(m.vencimento) },
+                { titulo: "Valor", valor: (m) => m.valorCentavos, alinhar: "direita", render: (m) => reais(m.valorCentavos) },
+              ]}
+            />
           </section>
           <p className="suave">Os lembretes gentis para aprovar (sem envio automático) chegam com o agente Financeiro, na fase 4.</p>
         </>

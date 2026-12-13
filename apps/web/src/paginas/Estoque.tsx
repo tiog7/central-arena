@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { api, ErroApi, reais } from "../api";
 import { useDados } from "../tempoReal";
+import { Cabecalho, Esqueleto, Etiqueta, NumeroAnimado, Tabela, Vazio } from "../visual/componentes";
+import { Icone } from "../visual/Icone";
 
 type Produto = { id: string; descricao: string; quantidade: number; minimo: number; precoCentavos: number | null; abaixoDoMinimo: boolean };
 
@@ -25,37 +27,36 @@ function Minimo({ p, aoSalvar }: { p: Produto; aoSalvar: (erro?: string) => void
 }
 
 export function Estoque() {
-  const { dados, erro, recarregar } = useDados<Produto[]>("/dados/estoque", ["estoque"], { validar: (x): x is Produto[] => Array.isArray(x) });
+  const { dados, erro, recarregar, carregadoEm } = useDados<Produto[]>("/dados/estoque", ["estoque"], { validar: (x): x is Produto[] => Array.isArray(x) });
   const [aviso, setAviso] = useState("");
   const lista = [...(dados ?? [])].sort((a, b) => Number(b.abaixoDoMinimo) - Number(a.abaixoDoMinimo) || a.descricao.localeCompare(b.descricao));
   const baixos = lista.filter((p) => p.abaixoDoMinimo).length;
   return (
     <>
-      <h1>Estoque</h1>
+      <Cabecalho titulo="Estoque" sub="Quantidade lida do Next Fit. O mínimo é da Central e vale na hora para os dois." quando={carregadoEm} />
       {erro && <div className="erro">{erro}</div>}
       {aviso && <div className="erro">{aviso}</div>}
-      {!dados && !erro && <p className="suave">Aguardando leitura.</p>}
+      {!dados && !erro && <Esqueleto numeros={2} linhas={5} />}
       {dados && (
         <>
           <div className="numeros">
-            <div className="numero"><span>Produtos</span><b>{lista.length}</b></div>
-            <div className={`numero ${baixos ? "alerta-n" : "ok-n"}`}><span>Abaixo do mínimo</span><b>{baixos}</b></div>
+            <div className="numero"><span><Icone nome="estoque" tamanho={16} />Produtos</span><b><NumeroAnimado valor={lista.length} /></b></div>
+            <div className={`numero ${baixos ? "alerta-n" : "ok-n"}`}><span><Icone nome={baixos ? "alerta" : "ok"} tamanho={16} />Abaixo do mínimo</span><b><NumeroAnimado valor={baixos} /></b></div>
           </div>
-          <div className="cartao rolar">
-            <table className="tabela">
-              <thead><tr><th>Produto</th><th>Em estoque</th><th>Mínimo</th><th>Preço</th></tr></thead>
-              <tbody>{lista.map((p) => (
-                <tr key={p.id} className={p.abaixoDoMinimo ? "linha-alerta" : ""}>
-                  <td>{p.descricao} {p.abaixoDoMinimo && <span className="chip alerta">⚠ Repor</span>}</td>
-                  <td><b>{p.quantidade}</b></td>
-                  <td><Minimo key={p.minimo} p={p} aoSalvar={(e) => { setAviso(e ?? ""); if (!e) recarregar(); }} /></td>
-                  <td>{p.precoCentavos != null ? reais(p.precoCentavos) : "-"}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-            {!lista.length && <p className="suave">Nenhum produto lido ainda.</p>}
+          <div className="cartao">
+            <Tabela
+              linhas={lista} chave={(p) => p.id} busca={(p) => p.descricao}
+              classeLinha={(p) => (p.abaixoDoMinimo ? "linha-alerta" : "")}
+              vazio={<Vazio desenho="caixa" titulo="Nenhum produto lido ainda" />}
+              colunas={[
+                { titulo: "Produto", valor: (p) => p.descricao, render: (p) => <strong>{p.descricao}</strong> },
+                { titulo: "Situação", valor: (p) => Number(p.abaixoDoMinimo), render: (p) => p.abaixoDoMinimo ? <Etiqueta tom="alerta">Repor</Etiqueta> : <Etiqueta tom="ok">Ok</Etiqueta> },
+                { titulo: "Em estoque", valor: (p) => p.quantidade, alinhar: "direita", render: (p) => <b>{p.quantidade}</b> },
+                { titulo: "Mínimo", valor: (p) => p.minimo, render: (p) => <Minimo key={p.minimo} p={p} aoSalvar={(e) => { setAviso(e ?? ""); if (!e) recarregar(); }} /> },
+                { titulo: "Preço", valor: (p) => p.precoCentavos ?? 0, alinhar: "direita", render: (p) => (p.precoCentavos != null ? reais(p.precoCentavos) : "-") },
+              ]}
+            />
           </div>
-          <p className="suave">A quantidade vem do Next Fit. O mínimo é da Central: ajuste e salve; o alerta muda na hora para os dois.</p>
         </>
       )}
     </>

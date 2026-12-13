@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { dataBr, useDados } from "../tempoReal";
+import { Cabecalho, Esqueleto, NumeroAnimado, Vazio } from "../visual/componentes";
+import { Icone } from "../visual/Icone";
 
 type Painel = {
   dia: string; total: number; negados: number; totalSemanaPassada: number;
@@ -58,23 +60,22 @@ function GraficoHoras({ dados }: { dados: Painel["porHora"] }) {
 }
 
 export function Acessos() {
-  const { dados, erro } = useDados<Painel>("/dados/acessos/painel", ["acessos"], { recarregarMs: 5 * 60_000, validar: valido });
+  const { dados, erro, carregadoEm } = useDados<Painel>("/dados/acessos/painel", ["acessos"], { recarregarMs: 5 * 60_000, validar: valido });
   const [tabela, setTabela] = useState(false);
   const diff = dados ? dados.total - dados.totalSemanaPassada : 0;
   const diasHistorico = dados?.historicoDesde ? Math.floor((Date.now() - new Date(dados.historicoDesde).getTime()) / 86400_000) : 0;
   return (
     <>
-      <h1>Acessos</h1>
-      <p className="suave">Entradas na catraca (natação e hidroginástica), lidas de Relatórios &gt; Clientes &gt; Acessos.</p>
+      <Cabecalho titulo="Acessos" sub="Entradas na catraca (natação e hidroginástica), lidas de Relatórios > Clientes > Acessos." quando={carregadoEm} />
       {erro && <div className="erro">{erro}</div>}
-      {!dados && !erro && <p className="suave">Aguardando leitura.</p>}
+      {!dados && !erro && <Esqueleto numeros={3} linhas={6} />}
       {dados && (
         <>
           <div className="numeros">
-            <div className="numero"><span>Entradas hoje</span><b>{dados.total}</b>
+            <div className="numero"><span><Icone nome="acessos" tamanho={16} />Entradas hoje</span><b><NumeroAnimado valor={dados.total} /></b>
               <small>{diff === 0 ? "igual à semana passada" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)} vs. semana passada (${dados.totalSemanaPassada})`}</small></div>
-            <div className={`numero ${dados.negados ? "alerta-n" : ""}`}><span>Negadas na catraca</span><b>{dados.negados}</b></div>
-            <div className="numero"><span>Sumidos há +14 dias</span><b>{dados.sumidos.length}</b></div>
+            <div className={`numero ${dados.negados ? "alerta-n" : ""}`}><span><Icone nome="alerta" tamanho={16} />Negadas na catraca</span><b><NumeroAnimado valor={dados.negados} /></b></div>
+            <div className={`numero ${dados.sumidos.length ? "aviso-n" : "ok-n"}`}><span><Icone nome="aviso" tamanho={16} />Sumidos há +14 dias</span><b><NumeroAnimado valor={dados.sumidos.length} /></b></div>
           </div>
           <section className="cartao">
             <div className="linha" style={{ justifyContent: "space-between" }}>
@@ -97,7 +98,7 @@ export function Acessos() {
               <ul className="lista-pessoas">
                 {dados.sumidos.map((s) => <li key={s.nome}><span>{s.nome}</span><span className="suave">{s.dias} dias · última entrada {dataBr(s.ultimaEntrada)}</span></li>)}
               </ul>
-            ) : diasHistorico >= 14 && <p className="suave">Ninguém sumido. 👏</p>}
+            ) : diasHistorico >= 14 && <Vazio titulo="Ninguém sumido" texto="Todos os alunos entraram nos últimos 14 dias." />}
           </section>
         </>
       )}

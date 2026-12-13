@@ -1,0 +1,91 @@
+/*
+ * Tokens de design da Central Arena. Todo componente usa só estas variáveis.
+ * Cores do logo da Arena Petrovale: azul #4A8FD0, azul claro #8CCFF5, cinza #6B7A8C e branco.
+ * O tema segue o aparelho; "data-tema" no <html> força claro ou escuro.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Marca */
+  --marca: #4a8fd0;
+  --marca-forte: #2f6fae;
+  --marca-profunda: #1d4f82;
+  --marca-clara: #8ccff5;
+  --marca-cinza: #6b7a8c;
+  --destaque: #f3b546; /* amarelo dos posts do Instagram (ex.: "SÁBADO") */
+
+  /* Estados (sempre acompanhados de ícone e texto) */
+  --cor-ok: light-dark(#1f8f7a, #4fd1b5);
+  --cor-ok-fundo: light-dark(#dff5ef, #12352f);
+  --cor-aviso: light-dark(#a86a00, #f3b546);
+  --cor-aviso-fundo: light-dark(#fff1d4, #3a2c10);
+  --cor-alerta: light-dark(#c8432b, #ff8a73);
+  --cor-alerta-fundo: light-dark(#fde6e1, #3d1c17);
+
+  /* Superfícies e texto */
+  --fundo: light-dark(#f3f7fb, #0a1420);
+  --superficie: light-dark(#ffffff, #112033);
+  --superficie-2: light-dark(#eef4fa, #162a41);
+  --superficie-3: light-dark(#e2ecf6, #1d3550);
+  --borda: light-dark(#dbe6f1, #22405f);
+  --texto: light-dark(#10243a, #e8f1fa);
+  --texto-2: light-dark(#4c5f74, #a9bdd2);
+  --texto-3: light-dark(#6b7a8c, #7f95ad);
+  --texto-sobre-marca: #ffffff;
+  --menu-1: light-dark(#4a8fd0, #12385e);
+  --menu-2: light-dark(#2f6fae, #0b2440);
+  --borda-menu: light-dark(transparent, #1d3a5a);
+  --foco: light-dark(#1d4f82, #8ccff5);
+
+  /* Tipografia */
+  --fonte-titulo: "Exo 2", system-ui, sans-serif;
+  --fonte-texto: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-md: 15px;
+  --t-lg: 18px;
+  --t-xl: 22px;
+  --t-2xl: clamp(26px, 3.2vw, 34px);
+  --t-num: clamp(34px, 4vw, 46px);
+  --t-hero: clamp(48px, 6vw, 72px);
+
+  /* Espaços (base 4) */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 20px;
+  --e-6: 24px;
+  --e-8: 32px;
+  --e-10: 40px;
+
+  /* Raios */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pilula: 999px;
+
+  /* Sombras (leve profundidade, mais suaves no escuro) */
+  --sombra-1: light-dark(0 1px 2px rgba(16, 36, 58, .06), 0 1px 2px rgba(0, 0, 0, .4));
+  --sombra-2: light-dark(0 2px 6px rgba(16, 36, 58, .06), 0 8px 24px rgba(16, 36, 58, .07), 0 2px 8px rgba(0, 0, 0, .35));
+  --sombra-3: light-dark(0 12px 40px rgba(16, 36, 58, .16), 0 16px 48px rgba(0, 0, 0, .5));
+
+  /* Movimento */
+  --m-rapido: 150ms;
+  --m-medio: 220ms;
+  --m-curva: cubic-bezier(.2, .8, .2, 1);
+
+  /* Layout */
+  --menu-largo: 248px;
+  --menu-estreito: 76px;
+  --topo: 64px;
+  --barra-celular: 68px;
+}
+
+:root[data-tema="claro"] { color-scheme: light; }
+:root[data-tema="escuro"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-rapido: 0ms; --m-medio: 0ms; }
+}

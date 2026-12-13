@@ -1,5 +1,5 @@
 import { Component, ReactNode, useEffect, useState } from "react";
-import { api, ErroApi, Usuario } from "./api";
+import { api, Usuario } from "./api";
 import { Entrar } from "./paginas/Entrar";
 import { Lei } from "./paginas/Lei";
 import { Base } from "./paginas/Base";
@@ -10,22 +10,23 @@ import { Piscina } from "./paginas/Piscina";
 import { Mensalidades } from "./paginas/Mensalidades";
 import { Acessos } from "./paginas/Acessos";
 import { Estoque } from "./paginas/Estoque";
-import { Conexao, TempoRealProvider } from "./tempoReal";
+import { Conexao, hora, TempoRealProvider } from "./tempoReal";
+import { Icone } from "./visual/Icone";
 
 const PAGINAS = [
-  { id: "piscina", nome: "Piscina ao vivo", C: Piscina },
-  { id: "mensalidades", nome: "Mensalidades", C: Mensalidades },
-  { id: "acessos", nome: "Acessos", C: Acessos },
-  { id: "estoque", nome: "Estoque", C: Estoque },
-  { id: "lei", nome: "Lei da Arena", C: Lei },
-  { id: "base", nome: "Base da Arena", C: Base },
-  { id: "agentes", nome: "Agentes", C: Agentes },
-  { id: "diario", nome: "Diário", C: Diario },
-  { id: "conta", nome: "Minha conta", C: Conta },
+  { id: "piscina", nome: "Piscina ao vivo", curto: "Piscina", icone: "piscina", C: Piscina, principal: true },
+  { id: "mensalidades", nome: "Mensalidades", curto: "Mensal.", icone: "mensalidades", C: Mensalidades, principal: true },
+  { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: true },
+  { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: true },
+  { id: "agentes", nome: "Agentes", curto: "Agentes", icone: "agentes", C: Agentes, principal: false },
+  { id: "diario", nome: "Diário", curto: "Diário", icone: "diario", C: Diario, principal: false },
+  { id: "lei", nome: "Lei da Arena", curto: "Lei", icone: "lei", C: Lei, principal: false },
+  { id: "base", nome: "Base da Arena", curto: "Base", icone: "base", C: Base, principal: false },
+  { id: "conta", nome: "Minha conta", curto: "Conta", icone: "conta", C: Conta, principal: false },
 ] as const;
 
 const paginaDoHash = () => {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1).split("?")[0];
   return PAGINAS.some((p) => p.id === h) ? h : "piscina";
 };
 
@@ -41,20 +42,56 @@ class Protecao extends Component<{ children: ReactNode }, { erro: boolean }> {
   }
 }
 
+type Tema = "auto" | "claro" | "escuro";
+const lerLocal = (k: string, padrao: string) => { try { return localStorage.getItem(k) ?? padrao; } catch { return padrao; } };
+const gravarLocal = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* modo privado */ } };
+
+function useTema() {
+  const [tema, setTema] = useState<Tema>(() => lerLocal("arena-tema", "auto") as Tema);
+  useEffect(() => {
+    if (tema === "auto") document.documentElement.removeAttribute("data-tema");
+    else document.documentElement.setAttribute("data-tema", tema);
+    gravarLocal("arena-tema", tema);
+  }, [tema]);
+  const proximo = () => setTema((t) => (t === "auto" ? "claro" : t === "claro" ? "escuro" : "auto"));
+  return { tema, proximo };
+}
+
+function BotaoTema({ tema, proximo, rotulo }: { tema: Tema; proximo: () => void; rotulo?: boolean }) {
+  const nome = { auto: "Tema do aparelho", claro: "Tema claro", escuro: "Tema escuro" }[tema];
+  return (
+    <button className="botao-icone" onClick={proximo} title={`${nome} (toque para trocar)`} aria-label={`${nome}. Trocar tema`}>
+      <Icone nome={tema === "auto" ? "auto" : tema === "claro" ? "sol" : "lua"} />{rotulo && <span>{nome}</span>}
+    </button>
+  );
+}
+
+function Relogio() {
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setAgora(new Date()), 15_000); return () => clearInterval(t); }, []);
+  const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" }).format(agora);
+  return <div className="relogio"><b>{hora(agora)}</b><span>{dia}</span></div>;
+}
+
 export function App() {
   const [usuario, setUsuario] = useState<Usuario | null | undefined>(undefined);
   const [pagina, setPagina] = useState(paginaDoHash);
+  const [recolhido, setRecolhido] = useState(() => lerLocal("arena-menu", "aberto") === "recolhido");
+  const [mais, setMais] = useState(false);
+  const { tema, proximo } = useTema();
 
   useEffect(() => {
     api<{ usuario: Usuario }>("/auth/eu")
-      .then((r) => setUsuario(r.usuario))
-      .catch((e: ErroApi) => setUsuario(e.status === 401 ? null : null));
-    const aoMudar = () => setPagina(paginaDoHash());
+      .then((r) => setUsuario(r?.usuario ?? null))
+      .catch(() => setUsuario(null));
+    const aoMudar = () => { setPagina(paginaDoHash()); setMais(false); };
     addEventListener("hashchange", aoMudar);
     return () => removeEventListener("hashchange", aoMudar);
   }, []);
 
-  if (usuario === undefined) return <div className="entrar"><p style={{ color: "#fff" }}>Carregando…</p></div>;
+  useEffect(() => { gravarLocal("arena-menu", recolhido ? "recolhido" : "aberto"); }, [recolhido]);
+
+  if (usuario === undefined) return <div className="carregando-app"><img src="/logo.jpg" alt="" /><span>Carregando…</span></div>;
   if (usuario === null) return <Entrar aoEntrar={setUsuario} />;
 
   const atual = PAGINAS.find((p) => p.id === pagina) ?? PAGINAS[0];
@@ -65,22 +102,66 @@ export function App() {
 
   return (
     <TempoRealProvider>
-    <div className="casca">
-      <nav className="lateral">
-        <img src="/logo.jpg" alt="Arena Petrovale" />
-        {PAGINAS.map((p) => (
-          <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""}>{p.nome}</a>
-        ))}
-        <div className="rodape">
-          <Conexao />
-          <span>{usuario.nome}</span>
-          <button onClick={sair}>Sair</button>
-        </div>
-      </nav>
-      <main>
-        <Protecao key={atual.id}><atual.C usuario={usuario} /></Protecao>
-      </main>
-    </div>
+      <div className={`casca ${recolhido ? "recolhido" : ""}`}>
+        <nav className="lateral" aria-label="Menu principal">
+          <a href="#piscina" className="marca" aria-label="Central Arena, início">
+            <img src="/logo.jpg" alt="" />
+            <span><b>Central</b> Arena</span>
+          </a>
+          <div className="lateral-links">
+            {PAGINAS.map((p, i) => (
+              <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""} aria-current={p.id === atual.id ? "page" : undefined} title={recolhido ? p.nome : undefined}>
+                {i === 4 && <hr />}
+                <Icone nome={p.icone} /><span>{p.nome}</span>
+              </a>
+            ))}
+          </div>
+          <button className="recolher" onClick={() => setRecolhido((r) => !r)} aria-label={recolhido ? "Abrir menu" : "Recolher menu"}>
+            <Icone nome={recolhido ? "expandir" : "recolher"} /><span>Recolher</span>
+          </button>
+        </nav>
+
+        <header className="topo">
+          <Relogio />
+          <div className="topo-dir">
+            <Conexao />
+            <BotaoTema tema={tema} proximo={proximo} />
+            <div className="usuario">
+              <span className="avatar" aria-hidden>{usuario.nome.slice(0, 1)}</span>
+              <span className="usuario-nome">{usuario.nome}</span>
+            </div>
+            <button className="botao-icone" onClick={sair} aria-label="Sair" title="Sair"><Icone nome="sair" /></button>
+          </div>
+        </header>
+
+        <main id="conteudo" key={atual.id}>
+          <Protecao key={atual.id}><atual.C usuario={usuario} /></Protecao>
+        </main>
+
+        <nav className="barra-celular" aria-label="Atalhos">
+          {PAGINAS.filter((p) => p.principal).map((p) => (
+            <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""} aria-current={p.id === atual.id ? "page" : undefined}>
+              <Icone nome={p.icone} /><span>{p.curto}</span>
+            </a>
+          ))}
+          <button className={!atual.principal || mais ? "ativo" : ""} onClick={() => setMais((m) => !m)} aria-expanded={mais}>
+            <Icone nome="mais" /><span>Mais</span>
+          </button>
+        </nav>
+        {mais && (
+          <div className="folha-fundo" onClick={() => setMais(false)}>
+            <div className="folha" role="dialog" aria-label="Mais opções" onClick={(e) => e.stopPropagation()}>
+              <div className="folha-alca" />
+              {PAGINAS.filter((p) => !p.principal).map((p) => (
+                <a key={p.id} href={`#${p.id}`} className={p.id === atual.id ? "ativo" : ""}><Icone nome={p.icone} /><span>{p.nome}</span></a>
+              ))}
+              <hr />
+              <BotaoTema tema={tema} proximo={proximo} rotulo />
+              <button className="botao-icone" onClick={sair}><Icone nome="sair" /><span>Sair ({usuario.nome})</span></button>
+            </div>
+          </div>
+        )}
+      </div>
     </TempoRealProvider>
   );
 }
