@@ -2,6 +2,7 @@ import { useState } from "react";
 import { dataBr, useDados } from "../tempoReal";
 import { Cabecalho, Esqueleto, NumeroAnimado, Vazio } from "../visual/componentes";
 import { Icone } from "../visual/Icone";
+import { MapaCalor, useMapaCalor } from "../visual/MapaCalor";
 
 type Painel = {
   dia: string; total: number; negados: number; totalSemanaPassada: number;
@@ -62,6 +63,8 @@ function GraficoHoras({ dados }: { dados: Painel["porHora"] }) {
 export function Acessos() {
   const { dados, erro, carregadoEm } = useDados<Painel>("/dados/acessos/painel", ["acessos"], { recarregarMs: 5 * 60_000, validar: valido });
   const [tabela, setTabela] = useState(false);
+  const [tabelaMapa, setTabelaMapa] = useState(false);
+  const mapa = useMapaCalor(dados?.dia ?? null);
   const diff = dados ? dados.total - dados.totalSemanaPassada : 0;
   const diasHistorico = dados?.historicoDesde ? Math.floor((Date.now() - new Date(dados.historicoDesde).getTime()) / 86400_000) : 0;
   return (
@@ -88,6 +91,17 @@ export function Acessos() {
                 <tbody>{dados.porHora.map((h) => <tr key={h.hora}><td>{h.hora}h</td><td>{h.hoje}</td><td>{h.semanaPassada}</td></tr>)}</tbody>
               </table></div>
             ) : <GraficoHoras dados={dados.porHora} />}
+          </section>
+          <section className="cartao">
+            <div className="linha" style={{ justifyContent: "space-between" }}>
+              <h2 style={{ margin: 0 }}>Movimento da semana</h2>
+              <button className="sec pequeno" onClick={() => setTabelaMapa((t) => !t)}>{tabelaMapa ? "Ver mapa" : "Ver tabela"}</button>
+            </div>
+            {mapa.erro && <div className="erro">{mapa.erro}</div>}
+            {!mapa.mapa && !mapa.erro && <Esqueleto linhas={4} />}
+            {mapa.mapa && (mapa.mapa.max > 0
+              ? <MapaCalor mapa={mapa.mapa} tabela={tabelaMapa} />
+              : <Vazio titulo="Ainda sem histórico" texto="O mapa aparece depois dos primeiros dias de leituras de acessos." />)}
           </section>
           <section className="cartao">
             <h2>Alunos sumidos (mais de 14 dias sem entrar)</h2>

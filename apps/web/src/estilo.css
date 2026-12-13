@@ -265,6 +265,26 @@ details.cartao[open] summary::after { transform: rotate(180deg); }
 .minimo input { width: 84px; min-height: 38px; }
 .minimo button { min-height: 38px; padding: 0 var(--e-3); }
 
+/* Mapa de calor */
+.mapa-calor { --calor: light-dark(#1f5f9e, #9fd8fa); --calor-0: var(--superficie-2); margin-top: var(--e-3); }
+.mapa-grade { display: grid; grid-template-columns: 36px repeat(17, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.mapa-hora { font-size: 11px; color: var(--texto-3); text-align: left; white-space: nowrap; overflow: visible; }
+.mapa-dia { font-size: var(--t-xs); color: var(--texto-2); font-weight: 600; }
+.mapa-celula { display: block; aspect-ratio: 1.7; border-radius: 4px; background: var(--calor-0); transition: transform var(--m-rapido), box-shadow var(--m-rapido); outline: none; }
+.mapa-celula.f1 { background: color-mix(in srgb, var(--calor) 16%, var(--calor-0)); }
+.mapa-celula.f2 { background: color-mix(in srgb, var(--calor) 34%, var(--calor-0)); }
+.mapa-celula.f3 { background: color-mix(in srgb, var(--calor) 54%, var(--calor-0)); }
+.mapa-celula.f4 { background: color-mix(in srgb, var(--calor) 76%, var(--calor-0)); }
+.mapa-celula.f5 { background: var(--calor); }
+.mapa-grade .mapa-celula { cursor: pointer; }
+.mapa-grade .mapa-celula:hover, .mapa-grade .mapa-celula.ativa, .mapa-grade .mapa-celula:focus-visible { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--texto); }
+.mapa-rodape { display: flex; flex-wrap: wrap; gap: var(--e-3) var(--e-5); align-items: center; margin-top: var(--e-3); font-size: var(--t-sm); color: var(--texto-2); }
+.mapa-escala { display: flex; align-items: center; gap: 3px; }
+.mapa-escala .mapa-celula { width: 16px; aspect-ratio: 1; }
+.mapa-escala span { margin: 0 4px; font-size: var(--t-xs); color: var(--texto-3); }
+.mapa-dica b { color: var(--texto); display: inline-block; }
+.mapa-dica b::first-letter { text-transform: uppercase; }
+
 /* ---------- Celular ---------- */
 @media (max-width: 1100px) { .piscina-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
@@ -297,14 +317,19 @@ details.cartao[open] summary::after { transform: rotate(180deg); }
   .numeros > .numero:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Tabelas viram cartões empilhados no celular */
   .rolar { max-height: none; overflow: visible; }
-  .tabela thead { display: none; }
-  .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
-  .tabela tr { padding: var(--e-3) 0; border-bottom: 1px solid var(--borda); }
-  .tabela td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); text-align: right; }
-  .tabela td.dir { text-align: right; }
-  .tabela td::before { content: attr(data-rotulo); color: var(--texto-3); font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; text-align: left; }
-  .tabela td:first-child { display: block; text-align: left; padding-bottom: var(--e-1); }
-  .tabela td:first-child::before { content: none; }
+  .tabela:not(.tabela-mapa) thead { display: none; }
+  .tabela:not(.tabela-mapa), .tabela:not(.tabela-mapa) tbody, .tabela:not(.tabela-mapa) tr, .tabela:not(.tabela-mapa) td { display: block; width: 100%; }
+  .mapa-hora { font-size: 9px; }
+  .mapa-grade .mapa-celula { aspect-ratio: 1; border-radius: 3px; }
+  .rolar:has(.tabela-mapa) { overflow-x: auto; }
+  .tabela-mapa td, .tabela-mapa th { padding: 6px 8px; }
+  .mapa-grade { gap: 2px; grid-template-columns: 30px repeat(17, minmax(0, 1fr)); }
+  .tabela:not(.tabela-mapa) tr { padding: var(--e-3) 0; border-bottom: 1px solid var(--borda); }
+  .tabela:not(.tabela-mapa) td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); text-align: right; }
+  .tabela:not(.tabela-mapa) td.dir { text-align: right; }
+  .tabela:not(.tabela-mapa) td::before { content: attr(data-rotulo); color: var(--texto-3); font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; text-align: left; }
+  .tabela:not(.tabela-mapa) td:first-child { display: block; text-align: left; padding-bottom: var(--e-1); }
+  .tabela:not(.tabela-mapa) td:first-child::before { content: none; }
   .tabela td .suave { display: block; }
   .linha-alerta td { background: transparent; }
   .linha-alerta { box-shadow: inset 3px 0 0 var(--cor-alerta); padding-left: var(--e-3) !important; }

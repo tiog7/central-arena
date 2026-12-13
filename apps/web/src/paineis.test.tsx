@@ -135,3 +135,15 @@ describe("cena da piscina", () => {
     }
   });
 });
+
+describe("mapa de calor", () => {
+  it("mostra 7 dias x 17 horas e a tabela com os mesmos números", async () => {
+    const { MapaCalor } = await import("./visual/MapaCalor");
+    const media = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h === 19 && d === 0 ? 10.8 : h % 3)));
+    const { container, rerender } = render(<MapaCalor mapa={{ media, max: 10.8, dias: 28 }} tabela={false} />);
+    expect(container.querySelectorAll(".mapa-grade .mapa-celula").length).toBe(7 * 17);
+    expect(screen.getByLabelText("segunda, 19h: média de 10,8 entradas").className).toContain("f5");
+    rerender(<MapaCalor mapa={{ media, max: 10.8, dias: 28 }} tabela />);
+    expect(screen.getByText("10,8")).toBeTruthy();
+  });
+});
