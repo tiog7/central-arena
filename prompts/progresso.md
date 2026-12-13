@@ -11,6 +11,16 @@ Pedido do Fabiano: usar o melhor e mais novo do Meshy (pasta ARENA), seguir no B
 - Maquete do mapa com as 6 salas do Meshy (recepção, vestiário, almoxarifado, financeiro, equipe, estúdio) e piso de pedra em toda a Arena; dia e noite renderizados.
 - Piscina ao vivo: dia e noite feitos no Blender (mesma regra do mapa: noite das 18h36 às 6h); cópias em 2x para o celular; a luz não é mais misturada no navegador; a água em pixel não é mais montada quando a arte 3D está ligada.
 
+### Conferido (21h)
+- Auditoria visual: 0 problemas em 57 telas. Testes 41 ok, typecheck e build ok, JS da tela inicial igual (87 KB gzip).
+- Lighthouse celular: acessibilidade 100 em todas. Desempenho 92 a 93 na maioria; Piscina ao vivo foi de 61 para 67 a 90 (varia entre rodadas; o resto é o carregamento da página, igual no modo sem 3D).
+- Abaixo de 90 por causa de cartões que pulam quando os dados chegam (CLS), não da arte: Agentes (76, CLS 0,35 na fila de aprovação) e Base da Arena (72, CLS 0,55 no formulário). Arena e Painel ficaram em 87 e 88 nesta rodada.
+
+### Pendências da Etapa E
+1. Reservar a altura da fila de aprovação (Agentes) e do formulário (Base) para não pularem; rodar Lighthouse de novo.
+2. Alunos do Meshy (crawl, hidro, criança com prancha, bebê) quando chegarem: rig, loops e maquete com e sem pessoas.
+3. Arte nova também em Progresso e nas telas vazias (hoje usam os objetos 3D já feitos).
+
 ## Etapa D: Arena realista e hub atual (13/12/2026, desde 19h06)
 Prompt: `prompts/arena-realista.md` e `prompts/etapa-d-arena-realista.md`.
 
