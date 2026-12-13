@@ -1,12 +1,13 @@
 import { prisma } from "@arena/db";
 import { ROTAS, type Fonte } from "./config";
 import { Coletor } from "./coletor";
-import { comTentativas, proximaLeituraMin } from "./agendador";
-import { normalizarAulas, normalizarEstoque, normalizarMensalidades } from "./normalizar";
+import { comTentativas, fontesVencidas, proximaLeituraMin } from "./agendador";
+import { normalizarAcessos, normalizarAulas, normalizarEstoque, normalizarMensalidades } from "./normalizar";
 import { registrarLeitura, salvar } from "./salvar";
 
-const NORMALIZAR: Record<Fonte, (json: unknown) => { itens: any[]; descartados: number }> = {
+const NORMALIZAR: Record<Fonte, (json: unknown) => { itens: any[]; descartados: number; ignorados?: number }> = {
   aulas: normalizarAulas,
+  acessos: normalizarAcessos,
   mensalidades: (j) => normalizarMensalidades(j),
   estoque: normalizarEstoque,
 };
@@ -18,21 +19,23 @@ const coletor = new Coletor({
   calibrar: process.env.NEXTFIT_CALIBRAR === "1",
 });
 
-/** Faz uma rodada completa. Uma fonte com erro não impede as outras. */
-export async function rodada(): Promise<boolean> {
+const ultimaOk: Partial<Record<Fonte, Date>> = {};
+
+/** Faz uma rodada com as fontes que estão no horário (ou todas). Uma fonte com erro não impede as outras. */
+export async function rodada(todas = false): Promise<boolean> {
   let tudoOk = true;
-  for (const rota of ROTAS) {
+  const vencidas = todas ? ROTAS.map((r) => r.fonte) : fontesVencidas(ROTAS, ultimaOk, new Date());
+  for (const rota of ROTAS.filter((r) => vencidas.includes(r.fonte))) {
     const fechar = await registrarLeitura(rota.fonte);
     try {
       const respostas = await comTentativas(() => coletor.ler(rota));
-      const juntas = respostas.flatMap((r) => {
-        const n = NORMALIZAR[rota.fonte](r);
-        return [n];
-      });
+      const juntas = respostas.map((r) => NORMALIZAR[rota.fonte](r));
       const total = { itens: juntas.flatMap((j) => j.itens), descartados: juntas.reduce((s, j) => s + j.descartados, 0) };
+      const ignorados = juntas.reduce((s, j) => s + (j.ignorados ?? 0), 0);
       const itens = await salvar(rota.fonte, total);
       await fechar({ ok: true, itens });
-      console.log(`[nextfit] ${rota.fonte}: ${itens} lidos, ${total.descartados} descartados`);
+      ultimaOk[rota.fonte] = new Date();
+      console.log(`[nextfit] ${rota.fonte}: ${itens} lidos, ${total.descartados} descartados, ${ignorados} fora do período`);
     } catch (e) {
       tudoOk = false;
       const erro = e instanceof Error ? e.message : String(e);
@@ -46,7 +49,7 @@ export async function rodada(): Promise<boolean> {
 
 async function principal() {
   if (process.argv.includes("--uma-vez")) {
-    const ok = await rodada();
+    const ok = await rodada(true);
     await coletor.fechar();
     await prisma.$disconnect();
     process.exit(ok ? 0 : 1);

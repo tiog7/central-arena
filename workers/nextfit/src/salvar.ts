@@ -1,6 +1,6 @@
 import { prisma } from "@arena/db";
 import type { Fonte } from "./config";
-import type { AulaLida, MensalidadeLida, ProdutoLido, Resultado } from "./normalizar";
+import type { AcessoLido, AulaLida, MensalidadeLida, ProdutoLido, Resultado } from "./normalizar";
 
 export class LeituraSuspeita extends Error {}
 
@@ -10,7 +10,7 @@ export class LeituraSuspeita extends Error {}
  *  - Se veio registro mas nenhum pôde ser entendido, a tela mudou: nada é gravado e a leitura é marcada como erro.
  *  - Tudo numa transação: ou grava tudo, ou nada.
  */
-export async function salvar(fonte: Fonte, r: Resultado<AulaLida | MensalidadeLida | ProdutoLido>): Promise<number> {
+export async function salvar(fonte: Fonte, r: Resultado<AulaLida | AcessoLido | MensalidadeLida | ProdutoLido>): Promise<number> {
   if (r.itens.length === 0 && r.descartados > 0) {
     throw new LeituraSuspeita(`${fonte}: ${r.descartados} registros chegaram, mas nenhum pôde ser lido. A tela do Next Fit pode ter mudado.`);
   }
@@ -19,6 +19,9 @@ export async function salvar(fonte: Fonte, r: Resultado<AulaLida | MensalidadeLi
       if (fonte === "aulas") {
         const a = item as AulaLida;
         await tx.aula.upsert({ where: { nextfitId: a.nextfitId }, create: a, update: a });
+      } else if (fonte === "acessos") {
+        const a = item as AcessoLido;
+        await tx.acesso.upsert({ where: { nextfitId: a.nextfitId }, create: a, update: a });
       } else if (fonte === "mensalidades") {
         const m = item as MensalidadeLida;
         await tx.mensalidade.upsert({ where: { nextfitId: m.nextfitId }, create: m, update: m });

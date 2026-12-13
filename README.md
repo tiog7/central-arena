@@ -15,21 +15,22 @@ Sistema de agentes de IA e painel da **Arena Petrovale** (natação e hidroginá
 
 O robô (`workers/nextfit`) abre o Next Fit num navegador sem janela, com o login da Arena, e lê o que as próprias telas carregam:
 
-| Tela | O que lê |
-| --- | --- |
-| Agenda (`/agenda`) | Aulas da semana com ocupação "X de Y" |
-| Contas a receber (`/financeiro/receber`) | Mensalidades do mês: recebidas, a vencer e atrasadas |
-| Estoque (`/produtos`) | Produtos e quantidade em estoque |
+| Tela | O que lê | Frequência (aberto) |
+| --- | --- | --- |
+| Agenda (`/agenda`) | Aulas da semana com ocupação "X de Y" | 4 min |
+| Relatórios > Clientes > Acessos | Entradas de hoje (liberadas e negadas), com horário | 4 min |
+| Contas a receber (`/financeiro/receber`) | Mensalidades com vencimento a partir de 01/11/2026 | 30 min |
+| Estoque (`/produtos`) | Produtos e quantidade em estoque | 30 min |
+
+Contas a receber com vencimento antes de novembro de 2026 são ignoradas (ajustável em `MENSALIDADES_DESDE`).
 
 Garantias:
 - **Só leitura.** Depois do login, todo pedido ao Next Fit que não seja consulta é bloqueado no próprio navegador.
 - **Nunca apaga.** O que some da tela continua no banco. Se a tela mudar e nada puder ser lido, nada é gravado e o app mostra o alerta.
-- Lê a cada 4 minutos das 6h às 22h e a cada 30 minutos fora disso. Se falhar, tenta de novo em 1, 2 e 4 minutos.
+- Fora do horário (22h às 6h) tudo é lido a cada 30 minutos. Se falhar, tenta de novo em 1, 2 e 4 minutos.
 - Tudo que depende das telas do Next Fit fica em `workers/nextfit/src/config.ts`.
 
 **Calibração (primeira vez no servidor):** com `NEXTFIT_CALIBRAR=1`, rode `pnpm robo:uma-vez`. O robô grava as respostas em `amostras/` (só no servidor, nunca no GitHub) e mostra no log apenas a forma dos dados, para ajustar os nomes dos campos se preciso. Depois volte para `NEXTFIT_CALIBRAR=0`.
-
-Ainda em aberto: em qual tela do Next Fit aparecem os horários de check-in de cada aluno (necessário para "quem chegou mais cedo" na fase 3).
 
 Próximas fases: 3 piscina ao vivo e painéis · 4 agentes de gestão · 5 WhatsApp e Instagram · 6 fábrica de conteúdo · 7 implantação.
 
@@ -44,6 +45,12 @@ workers/nextfit  robô de leitura do Next Fit (fase 2)
 workers/agentes  agentes (fases 4 a 6)
 deploy/          configuração do servidor web
 ```
+
+## Onde roda
+
+Nada roda no computador do Fabiano nem no notebook da recepção: servidor, banco e robô ficam na nuvem, ligados 24 horas.
+Os dois só abrem o app no navegador (Chrome ou Edge) e podem instalá-lo como aplicativo pelo ícone de instalar na barra de endereço.
+No notebook da recepção (Samsung), basta abrir o endereço do app e entrar com o login da Jaqueline.
 
 ## Colocar no ar (servidor com Docker)
 

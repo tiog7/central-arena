@@ -168,3 +168,16 @@ model Leitura {
 
   @@index([fonte, inicio])
 }
+
+/// Acesso (entrada) de um aluno, lido de Relatórios > Clientes > Acessos. Alimenta "quem chegou" na piscina.
+model Acesso {
+  id           String   @id @default(cuid())
+  nextfitId    String   @unique
+  clienteNome  String
+  dataHora     DateTime
+  liberado     Boolean
+  contrato     String?
+  atualizadoEm DateTime @updatedAt
+
+  @@index([dataHora])
+}

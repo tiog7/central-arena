@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 
 type Status = { fonte: string; ultimaLeituraOk: string | null; minutosDesdeOk: number | null; itens: number; alerta: string | null };
-const NOMES: Record<string, string> = { aulas: "Agenda e aulas", mensalidades: "Mensalidades", estoque: "Estoque" };
+const NOMES: Record<string, string> = { aulas: "Agenda e aulas", acessos: "Acessos de hoje", mensalidades: "Mensalidades", estoque: "Estoque" };
 
 export function Piscina() {
   const [status, setStatus] = useState<Status[] | null>(null);

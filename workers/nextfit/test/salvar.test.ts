@@ -6,7 +6,7 @@ const mensal = (id: string, valor: number) => ({ nextfitId: id, clienteNome: `Al
 
 beforeEach(async () => {
   if (!process.env.DATABASE_URL?.includes("test")) throw new Error("Use um banco de testes.");
-  await prisma.mensalidade.deleteMany(); await prisma.produto.deleteMany(); await prisma.leitura.deleteMany(); await prisma.aula.deleteMany();
+  await prisma.mensalidade.deleteMany(); await prisma.produto.deleteMany(); await prisma.leitura.deleteMany(); await prisma.aula.deleteMany(); await prisma.acesso.deleteMany();
 });
 afterAll(() => prisma.$disconnect());
 
@@ -35,6 +35,13 @@ describe("salvar", () => {
     await prisma.produto.update({ where: { nextfitId: "p1" }, data: { minimo: 10 } });
     await salvar("estoque", { itens: [{ nextfitId: "p1", descricao: "Touca", quantidade: 2, precoCentavos: 3000 }], descartados: 0 });
     expect(await prisma.produto.findUnique({ where: { nextfitId: "p1" } })).toMatchObject({ quantidade: 2, minimo: 10 });
+  });
+
+  it("grava acessos sem duplicar", async () => {
+    const a = { nextfitId: "a1", clienteNome: "Aluno", dataHora: new Date(), liberado: true, contrato: null };
+    await salvar("acessos", { itens: [a], descartados: 0 });
+    await salvar("acessos", { itens: [a], descartados: 0 });
+    expect(await prisma.acesso.count()).toBe(1);
   });
 
   it("registra cada leitura com resultado", async () => {

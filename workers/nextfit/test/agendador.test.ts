@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arenaAberta, comTentativas, horaLocal, proximaLeituraMin } from "../src/agendador";
+import { arenaAberta, comTentativas, fontesVencidas, horaLocal, proximaLeituraMin } from "../src/agendador";
 
 describe("agendador", () => {
   it("usa o horário de Brasília", () => {
@@ -20,5 +20,15 @@ describe("agendador", () => {
     const r = await comTentativas(async () => { if (++n < 3) throw new Error("falhou"); return "ok"; }, 3, 1);
     expect(r).toBe("ok");
     await expect(comTentativas(async () => { throw new Error("sempre"); }, 2, 1)).rejects.toThrow("sempre");
+  });
+
+  it("lê cada fonte no seu intervalo", () => {
+    const rotas = [{ fonte: "acessos", intervaloMin: 4 }, { fonte: "mensalidades", intervaloMin: 30 }];
+    const aberto = new Date("2026-12-13T12:00:00Z");
+    expect(fontesVencidas(rotas, {}, aberto)).toEqual(["acessos", "mensalidades"]);
+    const ha5min = new Date(aberto.getTime() - 5 * 60_000);
+    expect(fontesVencidas(rotas, { acessos: ha5min, mensalidades: ha5min }, aberto)).toEqual(["acessos"]);
+    const fechado = new Date("2026-12-13T04:00:00Z");
+    expect(fontesVencidas(rotas, { acessos: new Date(fechado.getTime() - 10 * 60_000), mensalidades: new Date(fechado.getTime() - 10 * 60_000) }, fechado)).toEqual([]);
   });
 });

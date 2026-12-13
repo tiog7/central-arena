@@ -10,9 +10,12 @@ import type { Rota } from "../src/config";
  * Simula o Next Fit dentro do navegador do teste: nenhuma conexão real é feita.
  * A tela de lista pede a página 1 da API, tem um botão "Próxima página" e tenta um POST (que deve ser bloqueado).
  */
-const ROTA: Rota = { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/Produto\/Listar/, maxPaginas: 5 };
+const ROTA: Rota = { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/Produto\/Listar/, maxPaginas: 5, intervaloMin: 30 };
 
-function simularNextFit(estado: { logado: boolean; posts: number; paginasServidas: number[] }) {
+type Estado = { logado: boolean; posts: number; paginasServidas: number[]; filtrosServidos: string[] };
+const novoEstado = (logado: boolean): Estado => ({ logado, posts: 0, paginasServidas: [], filtrosServidos: [] });
+
+function simularNextFit(estado: Estado) {
   return async (ctx: BrowserContext) => {
     // Qualquer endereço não simulado é bloqueado: o teste nunca sai para a internet.
     await ctx.route("**/*", (route) => route.abort());
@@ -33,12 +36,27 @@ function simularNextFit(estado: { logado: boolean; posts: number; paginasServida
             document.getElementById('prox').onclick = () => { p++; carregar(); };
           </script></body>` });
       }
+      if (url.pathname === "/relatorio/acessos") {
+        return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><body>
+          <label for="ini">Data inicial</label><input id="ini" value="01/12/2026 00:00">
+          <button id="apl">Aplicar</button>
+          <script>
+            const carregar = () => fetch('https://api.nextfit.com.br/api/v2/RelCliente/RecuperarAcessosContrato?ini=' + encodeURIComponent(document.getElementById('ini').value));
+            carregar();
+            document.getElementById('apl').onclick = carregar;
+          </script></body>` });
+      }
       return route.fulfill({ contentType: "text/html; charset=utf-8", body: "<p>Início</p>" });
     });
     await ctx.route(/api\.nextfit\.com\.br/, async (route) => {
       const req = route.request();
       if (req.method() !== "GET") { estado.posts++; return route.fulfill({ status: 200, body: "{}" }); }
-      const p = Number(new URL(req.url()).searchParams.get("page"));
+      const u = new URL(req.url());
+      if (u.pathname.includes("RecuperarAcessosContrato")) {
+        estado.filtrosServidos.push(u.searchParams.get("ini") ?? "");
+        return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ Content: [{ Id: u.searchParams.get("ini") }] }) });
+      }
+      const p = Number(u.searchParams.get("page"));
       estado.paginasServidas.push(p);
       return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ Content: [{ Id: `p${p}`, Descricao: `Produto ${p}`, QuantidadeEstoque: p }], temMais: p < 3 }) });
     });
@@ -51,7 +69,7 @@ afterEach(async () => { if (pasta) await rm(pasta, { recursive: true, force: tru
 describe("coletor (Next Fit simulado)", () => {
   it("entra quando a sessão expirou, segue a paginação e bloqueia tudo que não é consulta", async () => {
     pasta = await mkdtemp(join(tmpdir(), "sessao-"));
-    const estado = { logado: false, posts: 0, paginasServidas: [] as number[] };
+    const estado = novoEstado(false);
     const c = new Coletor({ pastaSessao: pasta, usuario: "robo@exemplo.com", senha: "senha-exemplo", preparar: simularNextFit(estado), log: () => {} });
     try {
       const respostas = await c.ler(ROTA);
@@ -66,7 +84,7 @@ describe("coletor (Next Fit simulado)", () => {
 
   it("avisa quando a tela não traz os dados esperados", async () => {
     pasta = await mkdtemp(join(tmpdir(), "sessao-"));
-    const estado = { logado: true, posts: 0, paginasServidas: [] as number[] };
+    const estado = novoEstado(true);
     const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
     try {
       await expect(c.ler({ ...ROTA, pagina: "/outra-tela" })).rejects.toThrow("não carregou os dados esperados");
@@ -77,10 +95,33 @@ describe("coletor (Next Fit simulado)", () => {
 
   it("explica quando a sessão expirou e não há senha configurada", async () => {
     pasta = await mkdtemp(join(tmpdir(), "sessao-"));
-    const estado = { logado: false, posts: 0, paginasServidas: [] as number[] };
+    const estado = novoEstado(false);
     const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
     try {
       await expect(c.ler(ROTA)).rejects.toThrow("NEXTFIT_USUARIO");
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("aplica o filtro de data e descarta a leitura do período padrão", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    const estado = novoEstado(true);
+    const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
+    try {
+      const respostas = await c.ler({ fonte: "acessos", pagina: "/relatorio/acessos", resposta: /RecuperarAcessosContrato/, maxPaginas: 1, intervaloMin: 4, filtros: () => [{ rotulo: "Data inicial", valor: "12/12/2026 00:00" }] });
+      expect(estado.filtrosServidos).toEqual(["01/12/2026 00:00", "12/12/2026 00:00"]);
+      expect(respostas).toEqual([{ Content: [{ Id: "12/12/2026 00:00" }] }]);
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("avisa quando o campo de filtro sumiu", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(novoEstado(true)), log: () => {} });
+    try {
+      await expect(c.ler({ fonte: "acessos", pagina: "/relatorio/acessos", resposta: /RecuperarAcessosContrato/, maxPaginas: 1, intervaloMin: 4, filtros: () => [{ rotulo: "Data de início", valor: "x" }] })).rejects.toThrow('campo de filtro "Data de início"');
     } finally {
       await c.fechar();
     }

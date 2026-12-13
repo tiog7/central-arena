@@ -71,6 +71,22 @@ export class Coletor {
       await page.goto(`${NEXTFIT_APP}${rota.pagina}`, { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
 
+      const filtros = rota.filtros?.(new Date()) ?? [];
+      if (filtros.length) {
+        // A tela abre com o período padrão; descarta essa leitura e aplica o período certo.
+        await Promise.all(pendentes);
+        respostas.length = 0;
+        for (const f of filtros) {
+          const campo = page.getByLabel(f.rotulo, { exact: true }).first();
+          if (!(await campo.isVisible().catch(() => false))) throw new Error(`${rota.fonte}: campo de filtro "${f.rotulo}" não encontrado. O Next Fit pode ter mudado.`);
+          await campo.fill(f.valor);
+        }
+        const chegou = page.waitForResponse(casa, { timeout: 30_000 }).catch(() => null);
+        await page.getByRole("button", { name: SELETORES.aplicar }).first().click();
+        if (!(await chegou)) throw new Error(`${rota.fonte}: o filtro foi aplicado, mas a lista não recarregou.`);
+        await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+      }
+
       for (let p = 1; p < rota.maxPaginas; p++) {
         const proxima = page.getByRole("button", { name: SELETORES.proximaPagina }).first();
         if (!(await proxima.isVisible().catch(() => false)) || !(await proxima.isEnabled().catch(() => false))) break;

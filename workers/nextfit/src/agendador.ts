@@ -27,3 +27,19 @@ export async function comTentativas<T>(tarefa: () => Promise<T>, tentativas = IN
   }
   throw ultimo;
 }
+
+/** Quais fontes já passaram do seu intervalo desde a última leitura bem-sucedida (ou falharam da última vez). */
+export function fontesVencidas<T extends string>(
+  rotas: { fonte: T; intervaloMin: number }[],
+  ultimaOk: Partial<Record<T, Date>>,
+  agora: Date,
+): T[] {
+  return rotas
+    .filter((r) => {
+      const ult = ultimaOk[r.fonte];
+      if (!ult) return true;
+      const intervalo = arenaAberta(agora) ? r.intervaloMin : Math.max(r.intervaloMin, INTERVALOS.fechadoMin);
+      return agora.getTime() - ult.getTime() >= intervalo * 60_000 - 5_000;
+    })
+    .map((r) => r.fonte);
+}

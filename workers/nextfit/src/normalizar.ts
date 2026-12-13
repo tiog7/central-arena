@@ -1,4 +1,4 @@
-import { FUSO_OFFSET } from "./config";
+import { FUSO_OFFSET, MENSALIDADES_DESDE } from "./config";
 
 /**
  * Converte o JSON que o Next Fit manda para a tela no formato da Central.
@@ -10,8 +10,10 @@ type Obj = Record<string, unknown>;
 
 export interface AulaLida { nextfitId: string; nome: string; inicio: Date; fim: Date; ocupadas: number; vagas: number; professor: string | null }
 export interface MensalidadeLida { nextfitId: string; clienteNome: string; descricao: string | null; vencimento: Date; valorCentavos: number; recebidoCentavos: number; recebidoEm: Date | null; situacao: "recebido" | "em_aberto" | "atrasado" }
+export interface AcessoLido { nextfitId: string; clienteNome: string; dataHora: Date; liberado: boolean; contrato: string | null }
 export interface ProdutoLido { nextfitId: string; descricao: string; quantidade: number; precoCentavos: number | null }
-export interface Resultado<T> { itens: T[]; descartados: number }
+/** descartados = registros que não puderam ser entendidos; ignorados = fora do período pedido (normal). */
+export interface Resultado<T> { itens: T[]; descartados: number; ignorados?: number }
 
 /** Acha a lista de registros dentro da resposta, seja ela uma lista ou um envelope. */
 export function extrairLista(json: unknown): Obj[] {
@@ -98,20 +100,40 @@ export function normalizarAulas(json: unknown): Resultado<AulaLida> {
   return { itens, descartados };
 }
 
-export function normalizarMensalidades(json: unknown, agora = new Date()): Resultado<MensalidadeLida> {
+export function normalizarMensalidades(json: unknown, agora = new Date(), desde = MENSALIDADES_DESDE): Resultado<MensalidadeLida> {
   const itens: MensalidadeLida[] = [];
   let descartados = 0;
+  let ignorados = 0;
+  const corte = data(desde);
   for (const o of extrairLista(json)) {
     const nextfitId = id(o);
     const clienteNome = texto(pegar(o, ["Cliente.Nome", "NomeCliente", "Pessoa.Nome", "ClienteNome", "Sacado"]));
     const vencimento = data(pegar(o, ["DataVencimento", "Vencimento"]));
     const valorCentavos = centavos(pegar(o, ["Valor", "ValorTotal", "ValorParcela"]));
     if (!nextfitId || !clienteNome || !vencimento || valorCentavos === null) { descartados++; continue; }
+    if (corte && vencimento.getTime() < corte.getTime()) { ignorados++; continue; }
     const recebidoCentavos = centavos(pegar(o, ["ValorRecebido", "ValorPago", "Recebido"])) ?? 0;
     const recebidoEm = data(pegar(o, ["DataRecebimento", "DataPagamento", "Recebimento"]));
     // A situação é calculada pelos valores, não pelo código interno do Next Fit.
     const situacao = recebidoCentavos >= valorCentavos && valorCentavos > 0 ? "recebido" : vencimento.getTime() < inicioDoDia(agora).getTime() ? "atrasado" : "em_aberto";
     itens.push({ nextfitId, clienteNome, descricao: texto(pegar(o, ["Descricao", "Historico"])), vencimento, valorCentavos, recebidoCentavos, recebidoEm, situacao });
+  }
+  return { itens, descartados, ignorados };
+}
+
+export function normalizarAcessos(json: unknown): Resultado<AcessoLido> {
+  const itens: AcessoLido[] = [];
+  let descartados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = id(o);
+    const clienteNome = texto(pegar(o, ["Cliente.Nome", "NomeCliente", "ClienteNome", "Pessoa.Nome", "Descricao", "Nome"])) ?? "Não informado";
+    const dataHora = data(pegar(o, ["DataHora", "DataHoraAcesso", "DataAcesso", "Data", "DataHoraEntrada", "Entrada"]));
+    const liberadoBruto = pegar(o, ["Liberado", "AcessoLiberado", "Permitido", "Sucesso"]);
+    const negadoBruto = pegar(o, ["Negado", "AcessoNegado", "Bloqueado"]);
+    const liberado = typeof liberadoBruto === "boolean" ? liberadoBruto : typeof negadoBruto === "boolean" ? !negadoBruto : null;
+    if (!nextfitId || !dataHora || liberado === null) { descartados++; continue; }
+    const contrato = texto(pegar(o, ["Contrato.Descricao", "DescricaoContrato", "Contrato", "Plano"]));
+    itens.push({ nextfitId, clienteNome, dataHora, liberado, contrato });
   }
   return { itens, descartados };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { data, extrairLista, forma, inicioDoDia, normalizarAulas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
 describe("leitura tolerante", () => {
@@ -64,6 +65,35 @@ describe("mensalidades", () => {
     expect(r.descartados).toBe(1);
     expect(r.itens.map((m) => m.situacao)).toEqual(["recebido", "atrasado", "em_aberto", "em_aberto"]);
     expect(r.itens[1].valorCentavos).toBe(14090);
+  });
+});
+
+describe("mensalidades antigas", () => {
+  it("ignora vencimentos antes de 01/11/2026 sem tratar como erro", () => {
+    const r = normalizarMensalidades([
+      { Id: 1, NomeCliente: "Aluno A", DataVencimento: "2026-10-31T00:00:00", Valor: 100 },
+      { Id: 2, NomeCliente: "Aluno B", DataVencimento: "2026-11-01T00:00:00", Valor: 100 },
+    ], new Date("2026-12-13T15:00:00Z"));
+    expect(r.itens.map((m) => m.nextfitId)).toEqual(["2"]);
+    expect(r).toMatchObject({ descartados: 0, ignorados: 1 });
+  });
+});
+
+describe("acessos", () => {
+  it("lê entradas liberadas e negadas", () => {
+    const r = normalizarAcessos({ Content: [
+      { Id: 7, Cliente: { Nome: "Aluno A" }, DataHora: "2026-12-12T18:42:00", Liberado: true, Contrato: { Descricao: "Hidro 2x" } },
+      { Id: 8, Descricao: "Aluno B", DataHoraAcesso: "12/12/2026 18:50", Negado: true },
+      { Id: 9, DataHora: "2026-12-12T18:55:00" },
+    ] });
+    expect(r.descartados).toBe(1);
+    expect(r.itens[0]).toMatchObject({ nextfitId: "7", clienteNome: "Aluno A", liberado: true, contrato: "Hidro 2x" });
+    expect(r.itens[0].dataHora.toISOString()).toBe("2026-12-12T21:42:00.000Z");
+    expect(r.itens[1]).toMatchObject({ clienteNome: "Aluno B", liberado: false });
+  });
+
+  it("formata a data do filtro no horário da Arena", () => {
+    expect(dataBr(new Date("2026-12-13T01:30:00Z"))).toBe("12/12/2026");
   });
 });
 

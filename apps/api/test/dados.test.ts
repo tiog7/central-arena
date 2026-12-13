@@ -14,7 +14,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await prisma.diario.deleteMany(); await prisma.leiVersao.deleteMany(); await prisma.usuario.deleteMany();
-  await prisma.mensalidade.deleteMany(); await prisma.produto.deleteMany(); await prisma.leitura.deleteMany(); await prisma.aula.deleteMany();
+  await prisma.mensalidade.deleteMany(); await prisma.produto.deleteMany(); await prisma.leitura.deleteMany(); await prisma.aula.deleteMany(); await prisma.acesso.deleteMany();
   await prisma.usuario.create({ data: { nome: "Jaqueline", email: "j@teste.com", papel: "recepcao", senhaHash: await bcrypt.hash("senha-teste", 4) } });
   const r = await app.inject({ method: "POST", url: "/auth/login", payload: { email: "j@teste.com", senha: "senha-teste" } });
   cookie = `arena_sessao=${r.cookies.find((c) => c.name === "arena_sessao")!.value}`;
@@ -69,5 +69,18 @@ describe("aulas", () => {
     ] });
     const r = (await app.inject({ url: "/dados/aulas?dia=2026-12-14", headers: { cookie } })).json();
     expect(r.map((a: any) => a.nextfitId)).toEqual(["a1", "a2"]);
+  });
+});
+
+describe("acessos", () => {
+  it("lista as entradas do dia e conta liberados e negados", async () => {
+    await prisma.acesso.createMany({ data: [
+      { nextfitId: "1", clienteNome: "Aluno A", dataHora: new Date("2026-12-12T21:42:00Z"), liberado: true },
+      { nextfitId: "2", clienteNome: "Aluno B", dataHora: new Date("2026-12-12T21:50:00Z"), liberado: false },
+      { nextfitId: "3", clienteNome: "Aluno C", dataHora: new Date("2026-12-13T12:00:00Z"), liberado: true },
+    ] });
+    const r = (await app.inject({ url: "/dados/acessos?dia=2026-12-12", headers: { cookie } })).json();
+    expect(r).toMatchObject({ liberados: 1, negados: 1 });
+    expect(r.acessos).toHaveLength(2);
   });
 });

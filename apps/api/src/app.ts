@@ -203,7 +203,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Dados lidos do Next Fit ----------
   app.get("/nextfit/status", { preHandler: autenticar }, async () => {
-    const fontes = ["aulas", "mensalidades", "estoque"] as const;
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque"] as const;
     const agora = Date.now();
     return Promise.all(fontes.map(async (fonte) => {
       const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });
@@ -239,6 +239,19 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
     const p = await prisma.produto.update({ where: { id }, data: { minimo } });
     await registrar(req, `definiu estoque mínimo de ${p.descricao} em ${minimo}`);
     return p;
+  });
+
+  const diaArena = (dia?: string) => {
+    const base = dia ?? new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const inicio = new Date(`${base}T00:00:00-03:00`);
+    return { inicio, fim: new Date(inicio.getTime() + 86400_000) };
+  };
+
+  app.get("/dados/acessos", { preHandler: autenticar }, async (req) => {
+    const { dia } = z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).parse(req.query);
+    const { inicio, fim } = diaArena(dia);
+    const lista = await prisma.acesso.findMany({ where: { dataHora: { gte: inicio, lt: fim } }, orderBy: { dataHora: "asc" } });
+    return { liberados: lista.filter((a) => a.liberado).length, negados: lista.filter((a) => !a.liberado).length, acessos: lista };
   });
 
   app.get("/dados/aulas", { preHandler: autenticar }, async (req) => {
