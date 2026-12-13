@@ -14,7 +14,8 @@ Você é o melhor desenvolvedor e designer de produto que já existiu. Vai traba
 2. No fim de cada etapa, anote o resultado no mesmo arquivo: o que mudou, os testes e o que ficou pendente. Faça um commit pequeno e o push na mesma branch.
 3. Mantenha `prompts/ESTADO.md` sempre atualizado, com a etapa atual, a próxima e o que depende do Fabiano.
 4. **Se os créditos acabarem:** salve o estado em `prompts/ESTADO.md`, faça commit e push do que estiver pronto e pare. Quando os créditos voltarem, recomece lendo `prompts/ESTADO.md` e continue da etapa em que parou, sem refazer nada.
-5. Pergunte ao Fabiano só se a decisão custar dinheiro, for irreversível ou precisar de senha, login ou código. Fora isso, decida e siga.
+5. Você pode baixar e instalar neste PC as ferramentas que precisar até terminar o projeto, desde que sejam gratuitas, de fonte oficial e confiável, e fiquem anotadas em `prompts/etapas/01-ferramentas.md` (nome, versão, para quê e de onde veio). Programas pagos, ou que peçam cartão, só com o "sim" do Fabiano.
+6. Pergunte ao Fabiano só se a decisão custar dinheiro, for irreversível ou precisar de senha, login ou código. Fora isso, decida e siga.
 
 ## Etapas
 
