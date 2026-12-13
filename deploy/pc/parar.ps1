@@ -1,8 +1,15 @@
 ﻿# Desliga a Central Arena (os dados ficam guardados; nada é apagado).
+# Atenção: a tarefa "Central Arena" religa tudo em até 15 minutos. Para deixar desligado, desative a tarefa
+# no Agendador de Tarefas (ou rode: parar.cmd -Pausar).
+param([switch]$Pausar)
 . (Join-Path $PSScriptRoot "comum.ps1")
-$robo = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*deploy\pc\robo.ps1*" }
-# /T fecha junto o Node e a aba sem janela do Chrome que o robô abriu.
-foreach ($p in $robo) { & taskkill /PID $p.ProcessId /T /F *> $null }
+if ($Pausar) { Disable-ScheduledTask -TaskName "Central Arena" -ErrorAction SilentlyContinue | Out-Null; Escrever "Tarefa automática pausada (para voltar: iniciar.cmd -Retomar)." }
+Parar-Servico "robo"
 Escrever "Robô do Next Fit parado."
-& docker @Compose --profile celular stop
+if ((Modo-PC) -eq "nativo") {
+  foreach ($s in $ServicosNativos) { Parar-Servico $s }
+  # O PostgreSQL continua ligado como serviço do Windows (gasta pouco e guarda os dados com segurança).
+} else {
+  & docker @Compose --profile celular stop
+}
 Escrever "Serviços parados. Para ligar de novo: deploy\pc\iniciar.cmd"

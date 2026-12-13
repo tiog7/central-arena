@@ -61,7 +61,8 @@ describe("legendas faladas (whisper.cpp)", () => {
     expect(srtValido(srt)).toBe(true);
   });
 
-  it("com áudio gerado na hora: extrai o som, chama o whisper em português e ajusta aos cortes", async () => {
+  // O whisper falso é um script de shell: no Windows (modo PC sem Docker) este teste fica só para o CI no Linux.
+  it.skipIf(process.platform === "win32")("com áudio gerado na hora: extrai o som, chama o whisper em português e ajusta aos cortes", async () => {
     const pasta = await mkdtemp(path.join(tmpdir(), "arena-leg-"));
     const video = await videoDeTeste(pasta);
     const cfg = await whisperFalso(pasta);

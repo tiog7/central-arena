@@ -9,7 +9,15 @@ import path from "node:path";
  */
 
 const rodar = promisify(execFile);
-const FONTE = process.env.FONTE_CAPA ?? "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
+const FONTE = process.env.FONTE_CAPA ?? (process.platform === "win32" ? "C:/Windows/Fonts/arialbd.ttf" : "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf");
+
+/**
+ * Caminho de arquivo dentro de um filtro do FFmpeg, entre aspas simples.
+ * No Windows ("C:\..."), troca as barras e protege os dois-pontos da letra do disco (modo PC sem Docker).
+ */
+export function caminhoNoFiltro(p: string) {
+  return `'${p.replace(/\\/g, "/").replace(/'/g, "").replace(/:/g, "\\:")}'`;
+}
 const LIMITE_MS = 15 * 60_000;
 
 export interface Sonda { duracao: number; largura: number; altura: number; temAudio: boolean }
@@ -152,7 +160,7 @@ export function filtroVideo(s: Sonda, trechos: Trecho[], srt: string | null): { 
   }
   if (srt) {
     const estilo = "FontName=DejaVu Sans,FontSize=11,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=62";
-    partes.push(`[v916]subtitles=filename='${srt.replace(/\\/g, "/").replace(/'/g, "")}':force_style='${estilo}'[vout]`);
+    partes.push(`[v916]subtitles=filename=${caminhoNoFiltro(srt)}:force_style='${estilo}'[vout]`);
   } else {
     partes.push("[v916]null[vout]");
   }
@@ -198,7 +206,7 @@ export async function gerarCapa(video: string, capa: string, titulo: string, seg
   try {
     await rodar("ffmpeg", [
       "-hide_banner", "-y", "-ss", String(segundo), "-i", video, "-frames:v", "1",
-      "-vf", `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.3:color=black@0.45:t=fill,drawtext=fontfile=${FONTE}:textfile=${arqTexto}:fontsize=92:fontcolor=white:line_spacing=18:x=(w-text_w)/2:y=h*0.6:borderw=4:bordercolor=black@0.6`,
+      "-vf", `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.3:color=black@0.45:t=fill,drawtext=fontfile=${caminhoNoFiltro(FONTE)}:textfile=${caminhoNoFiltro(arqTexto)}:fontsize=92:fontcolor=white:line_spacing=18:x=(w-text_w)/2:y=h*0.6:borderw=4:bordercolor=black@0.6`,
       "-q:v", "3", capa,
     ], { timeout: 120_000 });
   } finally {

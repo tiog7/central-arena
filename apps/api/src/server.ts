@@ -25,4 +25,5 @@ const desligar = async () => {
 process.on("SIGTERM", desligar);
 process.on("SIGINT", desligar);
 
-await app.listen({ port, host: "0.0.0.0" });
+// No Docker escuta em todas as interfaces da rede interna; no modo PC sem Docker, HOST=127.0.0.1 (só este PC).
+await app.listen({ port, host: process.env.HOST ?? "0.0.0.0" });

@@ -1,6 +1,7 @@
 ﻿# Liga o acesso pelo celular no Wi-Fi da Arena, com HTTPS local (certificado do próprio PC, gratuito).
 # Nada é aberto no roteador: só aparelhos da mesma rede Wi-Fi alcançam o PC.
 . (Join-Path $PSScriptRoot "comum.ps1")
+if ((Modo-PC) -eq "nativo") { Escrever "O acesso pelo celular ainda só funciona no modo Docker. Por enquanto, use a Central neste PC."; exit 1 }
 $ip = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq "Up" } | Select-Object -First 1).IPv4Address.IPAddress
 if (-not $ip) { throw "Não achei o IP deste PC na rede local." }
 $arq = Join-Path $Repo ".env"

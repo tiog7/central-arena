@@ -20,11 +20,22 @@ Os scripts ficam em `deploy\pc`. No Windows, dê dois cliques no arquivo `.cmd`.
    Salve e aperte Enter na janela do instalador.
 5. Na primeira vez, a montagem demora de 10 a 20 minutos. No fim, aparece o atalho **Central Arena** na área de trabalho.
 
+**Sem Docker (modo nativo, o deste PC):**
+O Docker Desktop só funciona com a virtualização ligada na BIOS. Neste PC ela vem desligada, então a Central roda direto no Windows, sem Docker, e gasta menos memória. O `.env` fica com `MODO_PC=nativo`, e os mesmos `.cmd` (iniciar, parar, status, atualizar, restaurar) funcionam igual.
+- O banco é o **PostgreSQL 16**, instalado como serviço do Windows (`postgresql-arena`), na porta 5433, aceitando só conexões deste PC. Ele liga sozinho com o Windows, mesmo antes de alguém entrar.
+- A API, os agentes, o site (`http://localhost:8080`) e o vigia rodam com o Node.js, em segundo plano, sem janela. Se um cair, volta sozinho em 15 segundos. Os logs ficam em `C:\CentralArena\logs` (14 dias).
+- O **FFmpeg** (gratuito) edita os vídeos da fábrica de conteúdo. As legendas faladas usam o roteiro (o whisper.cpp só vem no modo Docker).
+- O vigia faz o backup do banco às 3h (ou na primeira vez que o PC estiver ligado depois das 3h) e avisa no ntfy se o app parar.
+- Os serviços com Node ligam quando o Windows **entra** no usuário. Se o PC reiniciar sozinho (falta de luz, atualização), entre no Windows para tudo voltar. Para entrar sozinho, use o login automático do Windows (Win+R, `netplwiz`), sabendo que qualquer pessoa no PC entra direto.
+- Para deixar desligado de propósito: `parar.cmd -Pausar`. Para voltar: `iniciar.cmd -Retomar`. Sem o `-Pausar`, a tarefa religa tudo em até 15 minutos.
+- Quem ligar a virtualização na BIOS e quiser o Docker: instale o Docker Desktop, troque para `MODO_PC=docker` no `.env` e rode o `instalar.cmd` de novo.
+- O acesso pelo celular (abaixo) por enquanto só funciona no modo Docker.
+
 O instalador também deixa tudo pronto para o dia a dia:
 - O app abre em `http://localhost:8080`, só neste PC. Nenhuma porta fica aberta para a internet.
 - O Docker Desktop abre junto com o Windows. A tarefa "Central Arena", no Agendador de Tarefas, liga tudo quando você entra no Windows e confere a cada 15 minutos: se algo caiu, liga de novo.
 - O PC não dorme nem hiberna enquanto estiver na tomada.
-- O Windows Update fica com o horário ativo das 6h às 23h, para não reiniciar no meio do expediente.
+- O Windows Update fica com o horário ativo das 6h às 23h, para não reiniciar no meio do expediente. Para conferir ou mudar: Configurações > Windows Update > Opções avançadas > Horário ativo (ajuste manual, 6h às 23h).
 - O robô guarda a sessão do Next Fit em `C:\CentralArena\sessao-nextfit` e o log em `C:\CentralArena\logs`.
 
 **Dia a dia:**
@@ -39,7 +50,7 @@ O instalador também deixa tudo pronto para o dia a dia:
 
 **Algo parou:**
 - Rode `status.cmd`. Se o robô aparecer parado, rode `iniciar.cmd`. Se ainda assim parar, veja as últimas linhas do log em `C:\CentralArena\logs`. Na maioria das vezes, a senha do Next Fit mudou. Corrija `NEXTFIT_SENHA` no `.env` e rode `iniciar.cmd`.
-- Se o app não abre, confira se o Docker Desktop está aberto (ícone da baleia perto do relógio) e rode `iniciar.cmd`.
+- Se o app não abre, confira se o Docker Desktop está aberto (ícone da baleia perto do relógio) e rode `iniciar.cmd`. No modo nativo, rode `status.cmd`: se o banco aparecer parado, reinicie o PC; se for outro serviço, veja o log dele em `C:\CentralArena\logs`.
 - Avisos de parada: se o app, a API, o robô ou os agentes ficarem parados mais de 10 minutos, chega um aviso no app **ntfy** do celular (assine o tópico `NTFY_TOPICO` do `.env`) e uma notificação no app, para quem ligou as notificações em Minha conta.
 - Se o PC ficou desligado, nada se perde. Ao ligar, tudo volta sozinho, e o robô lê de novo o que o Next Fit mostra.
 
