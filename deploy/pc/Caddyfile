@@ -1,0 +1,16 @@
+# HTTPS só na rede Wi-Fi da Arena, com certificado criado pelo próprio PC (gratuito, sem domínio).
+# O celular precisa confiar no certificado uma vez (veja GUIA.md, "Rodar só neste PC").
+https://{$IP_LOCAL}, https://localhost {
+	tls internal
+	encode gzip
+	request_body {
+		max_size 1100MB
+	}
+	reverse_proxy web:80 {
+		flush_interval -1
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+}

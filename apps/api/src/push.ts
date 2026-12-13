@@ -24,7 +24,7 @@ const envioReal: Envio = async (i, corpo) => {
   try {
     const r = await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, corpo, {
       TTL: 6 * 3600,
-      vapidDetails: { subject: process.env.VAPID_CONTATO || "mailto:central@localhost", publicKey: pub, privateKey: priv },
+      vapidDetails: { subject: process.env.VAPID_CONTATO || (process.env.EMAIL_FABIANO ? `mailto:${process.env.EMAIL_FABIANO}` : "mailto:central@localhost"), publicKey: pub, privateKey: priv },
     });
     return r.statusCode;
   } catch (e) {

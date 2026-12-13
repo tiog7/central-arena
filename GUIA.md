@@ -2,7 +2,66 @@
 
 Guia simples para colocar a Central Arena no ar, usar no dia a dia e resolver quando algo parar.
 
-## 1. Colocar no ar (uma vez só)
+## Rodar só neste PC (o jeito da Arena)
+
+A Central roda no PC da Arena, que fica sempre ligado. Não precisa de servidor na nuvem, de domínio nem de nada pago. O robô do Next Fit roda direto no PC, com o Google Chrome instalado e a internet da Arena, numa aba sem janela, e só lê. As seções 1, 3, 4 e 5 mais abaixo são para quem um dia quiser usar um servidor na nuvem.
+
+Os scripts ficam em `deploy\pc`. No Windows, dê dois cliques no arquivo `.cmd`.
+
+**Instalar (uma vez só):**
+1. Baixe o repositório no PC (por exemplo em `C:\central-arena`).
+2. Clique com o botão direito em `deploy\pc\instalar.cmd` e escolha **Executar como administrador**.
+3. O instalador instala o que faltar, todos gratuitos: Google Chrome, Git, Node.js 22 e Docker Desktop. Se o Docker Desktop for instalado agora, reinicie o PC, abra o Docker Desktop uma vez, aceite os termos e rode o `instalar.cmd` de novo.
+4. O instalador cria o `.env` com senhas fortes e abre o arquivo no Bloco de Notas. Preencha:
+   - os e-mails e as senhas iniciais do Fabiano e da Jaqueline;
+   - `NEXTFIT_USUARIO` e `NEXTFIT_SENHA`;
+   - se tiver, a `ANTHROPIC_API_KEY`.
+
+   Salve e aperte Enter na janela do instalador.
+5. Na primeira vez, a montagem demora de 10 a 20 minutos. No fim, aparece o atalho **Central Arena** na área de trabalho.
+
+O instalador também deixa tudo pronto para o dia a dia:
+- O app abre em `http://localhost:8080`, só neste PC. Nenhuma porta fica aberta para a internet.
+- O Docker Desktop abre junto com o Windows. A tarefa "Central Arena", no Agendador de Tarefas, liga tudo quando você entra no Windows e confere a cada 15 minutos: se algo caiu, liga de novo.
+- O PC não dorme nem hiberna enquanto estiver na tomada.
+- O Windows Update fica com o horário ativo das 6h às 23h, para não reiniciar no meio do expediente.
+- O robô guarda a sessão do Next Fit em `C:\CentralArena\sessao-nextfit` e o log em `C:\CentralArena\logs`.
+
+**Dia a dia:**
+
+| Quero | Faço |
+| --- | --- |
+| Abrir o app | Atalho "Central Arena" na área de trabalho |
+| Ver se está tudo bem | `deploy\pc\status.cmd` (app, serviços, robô e último backup) |
+| Desligar tudo (não apaga nada) | `deploy\pc\parar.cmd` |
+| Ligar de novo | `deploy\pc\iniciar.cmd` (ou reinicie o PC) |
+| Atualizar para a versão nova | `deploy\pc\atualizar.cmd` (faz um backup antes) |
+
+**Algo parou:**
+- Rode `status.cmd`. Se o robô aparecer parado, rode `iniciar.cmd`. Se ainda assim parar, veja as últimas linhas do log em `C:\CentralArena\logs`. Na maioria das vezes, a senha do Next Fit mudou. Corrija `NEXTFIT_SENHA` no `.env` e rode `iniciar.cmd`.
+- Se o app não abre, confira se o Docker Desktop está aberto (ícone da baleia perto do relógio) e rode `iniciar.cmd`.
+- Avisos de parada: se o app, a API, o robô ou os agentes ficarem parados mais de 10 minutos, chega um aviso no app **ntfy** do celular (assine o tópico `NTFY_TOPICO` do `.env`) e uma notificação no app, para quem ligou as notificações em Minha conta.
+- Se o PC ficou desligado, nada se perde. Ao ligar, tudo volta sozinho, e o robô lê de novo o que o Next Fit mostra.
+
+**Backups:**
+- Todo dia às 3h o banco é salvo em `C:\CentralArena\backups`, e ficam os últimos 14 dias. Às 3h o PC precisa estar ligado.
+- Para guardar fora do PC, sem pagar nada, escolha um:
+  - **Pendrive:** de vez em quando, copie a pasta `C:\CentralArena\backups` para ele.
+  - **Google Drive:** instale o Google Drive para computador (gratuito) e, nas preferências dele, marque a pasta `C:\CentralArena\backups` para sincronizar. A cópia vai sozinha.
+- Para restaurar, o que troca **todos** os dados atuais pelos do backup: `deploy\pc\restaurar.cmd C:\CentralArena\backups\arena-AAAA-MM-DD.dump`.
+
+**Abrir no celular pelo Wi-Fi da Arena (opcional):**
+1. No PC, rode `deploy\pc\celular.cmd`. Ele liga o HTTPS da rede local, com um certificado criado pelo próprio PC, e libera a porta 8443 só em redes privadas. Nada é aberto no roteador.
+2. O script mostra o endereço, por exemplo `https://192.168.0.10:8443`, e salva o certificado em `C:\CentralArena\certificado-central-arena.crt`.
+3. Passe o certificado para o celular (cabo, WhatsApp para você mesmo ou Google Drive) e instale:
+   - **Android:** Configurações > Segurança > Mais configurações > Criptografia e credenciais > Instalar um certificado > Certificado de CA.
+   - **iPhone:** abra o arquivo, vá em Ajustes > Perfil Transferido > Instalar. Depois, em Ajustes > Geral > Sobre > Ajustes de Confiança de Certificados, ligue a confiança total.
+4. Abra o endereço no celular. Como é HTTPS, dá para instalar como app e ligar as notificações.
+5. No roteador, reserve um IP fixo para o PC (DHCP estático). Assim o endereço não muda.
+
+Fora da Arena, o celular não alcança o PC. Isso é de propósito.
+
+## 1. Colocar no ar num servidor na nuvem (opcional, uma vez só)
 
 **Você precisa de:**
 - **Um servidor na nuvem** com Ubuntu 24.04, 2 processadores e 4 GB de memória. Pode ser Hetzner, Contabo, DigitalOcean ou Hostinger (VPS). O robô do Next Fit e a edição de vídeo precisam dessa memória.
