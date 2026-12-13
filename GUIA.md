@@ -31,6 +31,8 @@ Guia simples para colocar a Central Arena no ar, usar no dia a dia e resolver qu
 3. As notificações dizem só quantidades, nunca nomes de alunos. O ntfy continua como reserva para "serviço parado".
 4. Sem internet, o app abre com a última cópia dos dados (até 24 h). Aprovar e editar só funcionam com internet. Ao sair da conta, a cópia do aparelho é apagada.
 
+**Legendas dos vídeos:** a Produção transcreve a fala do vídeo com o whisper.cpp, que roda no próprio servidor (o áudio não sai da Arena). Na primeira instalação, o modelo de português (cerca de 470 MB) é baixado junto com a imagem. Se ele faltar ou a fala não for entendida, as legendas saem das falas do roteiro, como antes. O Diário diz de onde veio cada legenda, e dá para corrigir o texto na tela Conteúdo antes de aprovar.
+
 **Primeira leitura do Next Fit:** siga a "Calibração" no README (uma vez só).
 
 ## 2. Usar no dia a dia

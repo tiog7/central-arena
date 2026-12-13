@@ -80,6 +80,8 @@ describe("edição: cortes, legendas e capa", () => {
     expect([s.largura, s.altura, s.temAudio]).toEqual([1080, 1920, true]);
     expect(existsSync(path.join(pasta, pronto.capa!))).toBe(true);
     expect((await prisma.recado.findFirstOrThrow()).texto).toContain("está editado");
+    // sem o modelo do whisper neste ambiente: plano B, legendas do roteiro, anotado no Diário
+    expect((await prisma.diario.findFirstOrThrow({ where: { ator: "producao" } })).motivo).toMatch(/Legendas (tiradas do roteiro|transcritas da fala)/);
     expect(await editarMateriais(prisma, pasta, AGORA)).toBe(0); // nada mais na fila
   }, 60_000);
 

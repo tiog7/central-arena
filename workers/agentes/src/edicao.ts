@@ -86,7 +86,7 @@ export function trechosParaManter(duracao: number, sil: Trecho[], opts: { folga?
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const duracaoDe = (t: Trecho[]) => t.reduce((s, x) => s + (x.fim - x.ini), 0);
 
-const tempoSrt = (s: number) => {
+export const tempoSrt = (s: number) => {
   const ms = Math.max(0, Math.round(s * 1000));
   const p = (n: number, l = 2) => String(n).padStart(l, "0");
   return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`;

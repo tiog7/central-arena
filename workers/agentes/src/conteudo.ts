@@ -7,6 +7,7 @@ import { CONFIG_CONTEUDO_PADRAO, NOME_FORMATO, validarConfigConteudo, vagasDoCal
 import { dataLocal, diaSemanaBr, horaBr, semanaIso } from "./comum";
 import type { Redator } from "./ia";
 import { editarFoto, editarVideo, legendasDoRoteiro, planejarCortes, srtValido } from "./edicao";
+import { legendasFaladas } from "./legendas";
 
 /**
  * Fábrica de conteúdo (fase 6): Pesquisa, Produção e Publicação.
@@ -202,6 +203,7 @@ export async function editarMateriais(db: PrismaClient, pasta = PASTA_VIDEOS, ag
   await db.material.update({ where: { id: m.id }, data: { situacao: "editando", erro: null } });
   await mkdir(pasta, { recursive: true });
   const entrada = path.join(pasta, path.basename(m.original));
+  let origemLegendas = "";
   try {
     if (m.tipo === "foto") {
       const saida = `${m.id}-editado.jpg`;
@@ -210,17 +212,24 @@ export async function editarMateriais(db: PrismaClient, pasta = PASTA_VIDEOS, ag
     } else {
       const roteiro = m.pauta.roteiro as Roteiro | null;
       const maximo = m.pauta.formato === "story" ? 60 : 90;
-      // as legendas do roteiro são espalhadas pela duração que fica depois dos cortes
+      // legendas: as que a equipe editou > a fala transcrita pelo whisper > as falas do roteiro
       let srt = m.legendas && srtValido(m.legendas) ? m.legendas : null;
+      let origem = srt ? "editadas pela equipe" : "";
       const saida = `${m.id}-editado.mp4`, capa = `${m.id}-capa.jpg`;
-      if (!srt && roteiro?.cenas.length) {
+      if (!srt) {
         const plano = await planejarCortes(entrada, maximo);
-        srt = legendasDoRoteiro(roteiro.cenas.map((c) => c.fala), plano.duracao) || null;
+        srt = plano.sonda.temAudio ? await legendasFaladas(entrada, plano.trechos) : null;
+        if (srt) origem = "transcritas da fala (whisper)";
+        else if (roteiro?.cenas.length) {
+          srt = legendasDoRoteiro(roteiro.cenas.map((c) => c.fala), plano.duracao) || null;
+          if (srt) origem = "tiradas do roteiro";
+        }
       }
+      origemLegendas = origem;
       const r = await editarVideo({ entrada, saida: path.join(pasta, saida), capa: path.join(pasta, capa), srt, titulo: m.pauta.titulo, maximo });
       await db.material.update({ where: { id: m.id }, data: { situacao: "pronto", editado: saida, capa, legendas: srt, duracaoSeg: r.duracao } });
     }
-    await db.diario.create({ data: { ator: "producao", acao: `editou o ${m.tipo === "foto" ? "material" : "vídeo"} de "${m.pauta.titulo}"`, motivo: "Material enviado pela equipe." } });
+    await db.diario.create({ data: { ator: "producao", acao: `editou o ${m.tipo === "foto" ? "material" : "vídeo"} de "${m.pauta.titulo}"`, motivo: `Material enviado pela equipe.${origemLegendas ? ` Legendas ${origemLegendas}.` : ""}` } });
     await falar(db, "producao", `O ${m.tipo === "foto" ? "material" : "vídeo"} de "${m.pauta.titulo}" está editado. Confira a prévia na tela Conteúdo e aprove ou peça ajuste.`, "dono");
   } catch (e) {
     const erro = String((e as Error)?.message ?? e).split("\n").slice(-3).join(" ").slice(0, 400);
