@@ -46,7 +46,10 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
         prisma.diario.aggregate({ _max: { criadoEm: true } }),
         prisma.pontosArena.aggregate({ _max: { criadoEm: true } }),
       ]);
-      return { ...Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim])), agentes: diario._max.criadoEm, jogo: pontos._max.criadoEm };
+      const por = Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim])) as Record<string, Date | null | undefined>;
+      // a situação dos alunos muda as mensalidades que contam: avisa as telas de mensalidades também
+      const maior = (a?: Date | null, b?: Date | null) => (!a ? b ?? null : !b ? a : a > b ? a : b);
+      return { ...por, mensalidades: maior(por.mensalidades, por.clientes), agentes: diario._max.criadoEm, jogo: pontos._max.criadoEm };
     },
     onErro: (e) => app.log.warn({ err: e }, "vigia do tempo real falhou; tenta de novo"),
   });
@@ -248,13 +251,15 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Dados lidos do Next Fit ----------
   app.get("/nextfit/status", { preHandler: autenticar }, async () => {
-    const fontes = ["aulas", "acessos", "mensalidades", "estoque"] as const;
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas"] as const;
+    // alunos e turmas são lidos de hora em hora: só avisa depois de duas leituras perdidas
+    const limiteMin = (f: string) => (f === "clientes" || f === "turmas" ? 150 : 40);
     const agora = Date.now();
     return Promise.all(fontes.map(async (fonte) => {
       const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });
       const ultimaOk = await prisma.leitura.findFirst({ where: { fonte, ok: true }, orderBy: { inicio: "desc" } });
       const minutosDesdeOk = ultimaOk?.fim ? Math.round((agora - ultimaOk.fim.getTime()) / 60000) : null;
-      const alerta = !ultimaOk ? "Aguardando a primeira leitura." : ultima && !ultima.ok ? `Última leitura falhou: ${ultima.erro ?? "erro desconhecido"}` : minutosDesdeOk !== null && minutosDesdeOk > 40 ? `Sem leitura há ${minutosDesdeOk} minutos.` : null;
+      const alerta = !ultimaOk ? "Aguardando a primeira leitura." : ultima && !ultima.ok ? `Última leitura falhou: ${ultima.erro ?? "erro desconhecido"}` : minutosDesdeOk !== null && minutosDesdeOk > limiteMin(fonte) ? `Sem leitura há ${minutosDesdeOk} minutos.` : null;
       return { fonte, ultimaLeituraOk: ultimaOk?.fim ?? null, minutosDesdeOk, itens: ultimaOk?.itens ?? 0, alerta };
     }));
   });
@@ -289,6 +294,18 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
       select: { recebidoEm: true, recebidoCentavos: true, situacao: true, descricao: true },
     });
     return montarSemanasRecebidas(lista, agora());
+  });
+
+  // Lotação das turmas fixas da semana (grade do Next Fit). Só os horários vistos na última leitura.
+  app.get("/dados/turmas", { preHandler: autenticar }, async () => {
+    const ultima = await prisma.ocupacaoTurma.aggregate({ _max: { atualizadoEm: true } });
+    if (!ultima._max.atualizadoEm) return { lidoEm: null, horarios: [] };
+    const desde = new Date(ultima._max.atualizadoEm.getTime() - 2 * 3600_000);
+    const lista = await prisma.ocupacaoTurma.findMany({ where: { atualizadoEm: { gte: desde } }, orderBy: [{ diaSemana: "asc" }, { inicio: "asc" }] });
+    return {
+      lidoEm: ultima._max.atualizadoEm,
+      horarios: lista.map((t) => ({ id: t.id, turma: t.turma, diaSemana: t.diaSemana, inicio: t.inicio, fim: t.fim, limite: t.limite, matriculados: t.matriculados, vagas: t.limite === null ? null : Math.max(0, t.limite - t.matriculados) })),
+    };
   });
 
   app.get("/dados/estoque", { preHandler: autenticar }, async () => {

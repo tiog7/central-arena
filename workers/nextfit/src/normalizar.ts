@@ -9,6 +9,7 @@ import { FUSO_OFFSET, MENSALIDADES_DESDE } from "./config";
 type Obj = Record<string, unknown>;
 
 export interface AulaLida { nextfitId: string; nome: string; inicio: Date; fim: Date; ocupadas: number; vagas: number; professor: string | null }
+export interface TurmaLida { nextfitId: string; turma: string; diaSemana: number; inicio: string; fim: string; limite: number | null; matriculados: number; professor: string | null }
 export interface ClienteLido { nextfitId: string; nome: string; situacao: "ativo" | "bloqueado" | "inativo" }
 export interface MensalidadeLida { nextfitId: string; clienteNome: string; clienteNextfitId: string | null; descricao: string | null; vencimento: Date; valorCentavos: number; recebidoCentavos: number; recebidoEm: Date | null; situacao: "recebido" | "em_aberto" | "atrasado" }
 export interface AcessoLido { nextfitId: string; clienteNome: string; dataHora: Date; liberado: boolean; contrato: string | null }
@@ -138,6 +139,26 @@ export function normalizarClientes(json: unknown): Resultado<ClienteLido> {
     itens.push({ nextfitId, nome, situacao });
   }
   return { itens, descartados };
+}
+
+const hhmm = (v: unknown) => { const m = typeof v === "string" ? v.match(/(\d{1,2}):(\d{2})/) : null; return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null; };
+
+/** Grade de horários (Ocupação): cada horário de cada turma, com limite e alunos ativos. Jiu-jítsu fica fora. */
+export function normalizarTurmas(json: unknown): Resultado<TurmaLida> {
+  const itens: TurmaLida[] = [];
+  let descartados = 0, ignorados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = texto(pegar(o, ["CodigoGradeHorarioItem", "Id"]));
+    const turma = texto(pegar(o, ["Descricao", "Nome"]));
+    const dia = numero(pegar(o, ["DiaDaSemana"]));
+    const inicio = hhmm(pegar(o, ["HorarioInicial"])), fim = hhmm(pegar(o, ["HorarioFinal"]));
+    const matriculados = numero(pegar(o, ["QtdeAlunos"]));
+    if (!nextfitId || !turma || dia === null || dia < 0 || dia > 6 || !inicio || !fim || matriculados === null) { descartados++; continue; }
+    if (/jiu|jitsu|bjj/i.test(turma)) { ignorados++; continue; }
+    const limite = pegar(o, ["TemLimiteAlunos"]) === false ? null : numero(pegar(o, ["LimiteAlunos"]));
+    itens.push({ nextfitId, turma, diaSemana: dia, inicio, fim, limite: limite && limite > 0 ? limite : null, matriculados, professor: texto(pegar(o, ["NomeInstrutor"])) });
+  }
+  return { itens, descartados, ignorados };
 }
 
 export function normalizarAcessos(json: unknown): Resultado<AcessoLido> {

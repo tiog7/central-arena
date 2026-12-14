@@ -40,7 +40,7 @@ function Avisos() {
   );
 }
 
-const NOME_FONTE: Record<string, string> = { aulas: "Agenda", acessos: "Acessos", mensalidades: "Mensalidades", estoque: "Estoque" };
+const NOME_FONTE: Record<string, string> = { aulas: "Agenda", acessos: "Acessos", mensalidades: "Mensalidades", estoque: "Estoque", clientes: "Alunos", turmas: "Turmas" };
 
 /** Última leitura de cada fonte do Next Fit (só horários e contagens). */
 function LeiturasNextFit({ nf }: { nf: AtividadeNextFit }) {

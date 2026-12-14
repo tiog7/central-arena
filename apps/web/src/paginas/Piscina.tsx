@@ -3,13 +3,14 @@ import { hora, horaNumero, useDados } from "../tempoReal";
 import { PiscinaPixel } from "../piscina/PiscinaPixel";
 import type { DadosCena } from "../piscina/cena";
 import { Cabecalho } from "../visual/componentes";
+import { TurmasSemana } from "./TurmasSemana";
 
 type Pessoa = { nome: string; chegada: string };
 type Aula = { id: string; nome: string; inicio: string; fim: string; ocupadas: number; vagas: number; professor: string | null; alunos: Pessoa[] };
 export type PiscinaVivo = { agora: string; emAndamento: Aula[]; proxima: Aula | null; esperando: (Pessoa & { aula: string; inicioAula: string })[]; negadosRecentes: Pessoa[] };
 type Status = { fonte: string; ultimaLeituraOk: string | null; minutosDesdeOk: number | null; itens: number; alerta: string | null };
 
-const NOMES: Record<string, string> = { aulas: "Agenda e aulas", acessos: "Acessos de hoje", mensalidades: "Mensalidades", estoque: "Estoque" };
+const NOMES: Record<string, string> = { aulas: "Agenda e aulas", acessos: "Acessos de hoje", mensalidades: "Mensalidades", estoque: "Estoque", clientes: "Alunos", turmas: "Turmas da semana" };
 
 const ehPiscina = (x: unknown): x is PiscinaVivo =>
   !!x && typeof x === "object" && Array.isArray((x as PiscinaVivo).emAndamento) && Array.isArray((x as PiscinaVivo).esperando);
@@ -131,6 +132,8 @@ export function Piscina() {
           )}
         </aside>
       </div>
+
+      <TurmasSemana />
 
       <h2 style={{ marginTop: 24 }}>Leitura do Next Fit</h2>
       <div className="grade">

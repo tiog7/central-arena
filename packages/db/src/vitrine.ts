@@ -36,7 +36,7 @@ async function main() {
     prisma.diario.deleteMany(), prisma.aprovacao.deleteMany(), prisma.aviso.deleteMany(), prisma.recado.deleteMany(), prisma.tarefa.deleteMany(),
     prisma.execucao.deleteMany(), prisma.leitura.deleteMany(), prisma.aula.deleteMany(), prisma.acesso.deleteMany(), prisma.mensalidade.deleteMany(),
     prisma.produto.deleteMany(), prisma.missao.deleteMany(), prisma.pontosArena.deleteMany(), prisma.conquista.deleteMany(), prisma.diaArena.deleteMany(),
-    prisma.turma.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
+    prisma.turma.deleteMany(), prisma.ocupacaoTurma.deleteMany(), prisma.cliente.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
     prisma.leiVersao.deleteMany(), prisma.permissaoAgente.deleteMany(), prisma.usuario.deleteMany(),
   ]);
 
@@ -101,6 +101,26 @@ async function main() {
     }
   }
 
+  // Duas mensalidades fora da regra (só alunos ativos): uma de aluno inativo, outra vencida há mais de 30 dias.
+  await prisma.mensalidade.create({ data: { nextfitId: "v-m-inativo", clienteNome: "Aluno que saiu", clienteNextfitId: "v-c-saiu", clienteInativo: true, descricao: "Natação mensal", vencimento: em(-6, 12), valorCentavos: 22000, situacao: "atrasado" } });
+  await prisma.mensalidade.create({ data: { nextfitId: "v-m-antiga", clienteNome: "Aluno antigo", descricao: "Natação mensal", vencimento: em(-45, 12), valorCentavos: 22000, situacao: "atrasado" } });
+  await prisma.cliente.create({ data: { nextfitId: "v-c-saiu", nome: "Aluno que saiu", situacao: "inativo", situacaoEm: new Date() } });
+
+  // Lotação das turmas fixas (como a grade de horários do Next Fit): segunda a sexta + sábado de manhã.
+  let t = 0;
+  for (const dia of [1, 2, 3, 4, 5, 6]) {
+    for (const [i, g] of GRADE.entries()) {
+      if (dia === 6 && g.h > 10) continue;
+      const fim = new Date(Date.UTC(2000, 0, 1, g.h, g.m + 45));
+      const cheia = (dia + i) % 5 === 0;
+      await prisma.ocupacaoTurma.create({ data: {
+        nextfitId: `v-t-${t++}`, turma: g.nome, diaSemana: dia, inicio: `${String(g.h).padStart(2, "0")}:${String(g.m).padStart(2, "0")}`,
+        fim: `${String(fim.getUTCHours()).padStart(2, "0")}:${String(fim.getUTCMinutes()).padStart(2, "0")}`,
+        limite: g.vagas, matriculados: cheia ? g.vagas : Math.max(1, g.vagas - 1 - ((dia * 3 + i) % 5)),
+      } });
+    }
+  }
+
   const produtos = [["Touca de silicone", 14, 4500], ["Óculos de natação", 2, 6500], ["Prendedor de nariz", 0, 1500], ["Protetor de ouvido", 9, 2000], ["Camiseta Arena", 4, 5900], ["Squeeze Arena", 11, 3500]] as const;
   for (const [i, [descricao, quantidade, preco]] of produtos.entries()) await prisma.produto.create({ data: { nextfitId: `v-p-${i}`, descricao, quantidade, precoCentavos: preco, minimo: 3 } });
 
@@ -137,7 +157,7 @@ async function main() {
   }
   await prisma.execucao.create({ data: { chave: "batimento:robo", ultimaEm: agora } });
   await prisma.execucao.create({ data: { chave: "batimento:agentes", ultimaEm: agora } });
-  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11]] as const) {
+  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11], ["clientes", 40, 25], ["turmas", 57, 25]] as const) {
     await prisma.leitura.create({ data: { fonte, inicio: minAtras(min + 0.1), fim: minAtras(min), ok: true, itens } });
   }
   await prisma.pontosArena.createMany({ data: Array.from({ length: 18 }, (_, i) => ({ pontos: 10 + (i % 3) * 5, motivo: "Missão do dia concluída", criadoEm: minAtras(i * 600) })) });

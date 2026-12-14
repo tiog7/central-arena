@@ -11,7 +11,7 @@
  */
 export const NEXTFIT_APP = "https://app.nextfit.com.br";
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes";
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas";
 
 export interface Rota {
   fonte: Fonte;
@@ -87,6 +87,15 @@ export const ROTAS: Rota[] = [
     resposta: /api\.nextfit\.com\.br\/api\/Cliente\/RecuperarPesquisaGeral/i,
     maxPaginas: 1,
     ajustarUrl: (url) => { if (url.searchParams.has("limit")) url.searchParams.set("limit", "2000"); },
+    intervaloMin: 60,
+  },
+  {
+    // Grade de horários: lotação de cada turma fixa da semana (alunos ativos por horário).
+    fonte: "turmas",
+    pagina: "/ocupacao",
+    resposta: /api\.nextfit\.com\.br\/api\/GradeHorario\/ListarOcupacao/i,
+    maxPaginas: 1,
+    ajustarUrl: (url) => { if (url.searchParams.has("limit")) url.searchParams.set("limit", "500"); },
     intervaloMin: 60,
   },
   { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/(Item\/RecuperarListaView|Produto[^?]*\/?Listar)/i, maxPaginas: 10, intervaloMin: 15 },

@@ -132,6 +132,22 @@ model Aula {
 }
 
 /// Conta a receber (mensalidade) lida do Next Fit.
+/// Lotação das turmas fixas da semana (grade de horários do Next Fit): quantos alunos ativos em cada horário.
+model OcupacaoTurma {
+  id           String   @id @default(cuid())
+  nextfitId    String   @unique
+  turma        String
+  diaSemana    Int      // 0 domingo ... 6 sábado
+  inicio       String   // "07:00"
+  fim          String   // "07:45"
+  limite       Int?
+  matriculados Int
+  professor    String?
+  atualizadoEm DateTime @updatedAt
+
+  @@index([diaSemana, inicio])
+}
+
 model Mensalidade {
   id               String    @id @default(cuid())
   nextfitId        String    @unique

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
 import { ajustarPeriodo, dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
@@ -104,6 +104,23 @@ describe("acessos", () => {
 
   it("formata a data do filtro no horário da Arena", () => {
     expect(dataBr(new Date("2026-12-13T01:30:00Z"))).toBe("12/12/2026");
+  });
+});
+
+describe("turmas", () => {
+  it("lê a grade de horários com limite e alunos; ignora jiu-jítsu", () => {
+    const r = normalizarTurmas({ Total: 4, Content: [
+      { CodigoGradeHorarioItem: 11, Descricao: "Natação adulto", DiaDaSemana: 1, HorarioInicial: "07:00:00", HorarioFinal: "07:45:00", TemLimiteAlunos: true, LimiteAlunos: 8, QtdeAlunos: 6 },
+      { CodigoGradeHorarioItem: 12, Descricao: "Hidroginástica", DiaDaSemana: 3, HorarioInicial: "9:00", HorarioFinal: "9:45", TemLimiteAlunos: false, LimiteAlunos: 0, QtdeAlunos: 14 },
+      { CodigoGradeHorarioItem: 13, Descricao: "Jiu-Jitsu kids", DiaDaSemana: 2, HorarioInicial: "18:00", HorarioFinal: "19:00", QtdeAlunos: 9 },
+      { CodigoGradeHorarioItem: 14, Descricao: "Sem horário", DiaDaSemana: 2, QtdeAlunos: 1 },
+    ] });
+    expect(r.itens).toEqual([
+      { nextfitId: "11", turma: "Natação adulto", diaSemana: 1, inicio: "07:00", fim: "07:45", limite: 8, matriculados: 6, professor: null },
+      { nextfitId: "12", turma: "Hidroginástica", diaSemana: 3, inicio: "09:00", fim: "09:45", limite: null, matriculados: 14, professor: null },
+    ]);
+    expect(r.ignorados).toBe(1);
+    expect(r.descartados).toBe(1);
   });
 });
 
