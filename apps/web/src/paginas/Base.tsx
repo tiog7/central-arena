@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, ErroApi, reais } from "../api";
+import { Cabecalho, Esqueleto, Vazio } from "../visual/componentes";
 
 type Campo = { nome: string; rotulo: string; tipo?: "texto" | "numero" | "reais" | "area" | "opcoes"; opcoes?: [string, string][]; opcional?: boolean; dica?: string };
 type Secao = { id: string; nome: string; rota: string; campos: Campo[]; resumo: (x: any) => string };
@@ -48,8 +49,7 @@ export function Base() {
   const [aba, setAba] = useState(SECOES[0]);
   return (
     <>
-      <h1>Base da Arena</h1>
-      <p className="suave">Tudo que os agentes podem afirmar para um cliente. O que não estiver aqui, eles não inventam.</p>
+      <Cabecalho titulo="Base da Arena" sub="Tudo que os agentes podem afirmar para um cliente. O que não estiver aqui, eles não inventam." />
       <div className="abas">
         {SECOES.map((s) => <button key={s.id} className={s.id === aba.id ? "ativa" : ""} onClick={() => setAba(s)}>{s.nome}</button>)}
       </div>
@@ -100,6 +100,8 @@ function Editor({ secao }: { secao: Secao }) {
   };
 
   const remover = async (x: any) => {
+    // apagar da Base não tem volta: pede confirmação
+    if (typeof window !== "undefined" && !window.confirm(`Remover "${titulo(x)}" da Base da Arena? Não dá para desfazer.`)) return;
     try { await api(`/base/${secao.rota}/${x.id}`, { metodo: "DELETE" }); carregar(); }
     catch (e) { setMsg({ tipo: "erro", texto: (e as ErroApi).message }); }
   };
@@ -108,7 +110,7 @@ function Editor({ secao }: { secao: Secao }) {
     <div className="grade">
       <div className="cartao">
         <h2>{secao.nome}</h2>
-        {itens === null ? <p className="suave">Carregando…</p> : itens.length === 0 ? <p className="suave">Nada cadastrado ainda.</p> : itens.map((x) => (
+        {itens === null ? (msg?.tipo === "erro" ? <div className="erro">{msg.texto}</div> : <Esqueleto linhas={4} />) : itens.length === 0 ? <Vazio titulo="Nada cadastrado ainda" texto="Use o formulário para adicionar o primeiro item." /> : itens.map((x) => (
           <div className="regra" key={x.id} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
             <div><strong>{titulo(x)}</strong><div className="suave">{secao.resumo(x)}</div></div>
             <div className="linha">
@@ -118,7 +120,8 @@ function Editor({ secao }: { secao: Secao }) {
           </div>
         ))}
       </div>
-      <form className="cartao" onSubmit={salvar} style={{ display: "grid", gap: 12, alignContent: "start" }}>
+      {/* o formulário só aparece com a lista pronta: assim nada pula de lugar enquanto carrega */}
+      {itens !== null && <form className="cartao" onSubmit={salvar} style={{ display: "grid", gap: 12, alignContent: "start" }}>
         <h2>{editando ? "Editar" : "Adicionar"}</h2>
         {msg && <div className={msg.tipo}>{msg.texto}</div>}
         {secao.campos.map((c) => (
@@ -133,7 +136,7 @@ function Editor({ secao }: { secao: Secao }) {
           <button>{editando ? "Salvar alteração" : "Adicionar"}</button>
           {editando && <button type="button" className="sec" onClick={() => { setEditando(null); setForm(vazio()); }}>Cancelar</button>}
         </div>
-      </form>
+      </form>}
     </div>
   );
 }

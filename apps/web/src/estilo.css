@@ -126,11 +126,12 @@ main:has(.piscina-layout) { max-width: 1520px; }
 .carregando-app img { width: 72px; height: 72px; object-fit: cover; border-radius: 50%; animation: flutuar 2.4s ease-in-out infinite; }
 
 /* ---------- Blocos comuns ---------- */
-.cabecalho { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e-4); flex-wrap: wrap; margin-bottom: var(--e-5); }
+.cabecalho { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e-4); flex-wrap: wrap; margin-bottom: var(--e-5); }
 .cabecalho h1 { margin: 0; }
 .cabecalho .sub { margin: var(--e-1) 0 0; color: var(--texto-2); font-size: var(--t-sm); }
 .cabecalho-acoes { display: flex; align-items: center; gap: var(--e-3); }
-.atualizado { font-size: var(--t-sm); color: var(--cor-ok); font-weight: 600; opacity: 0; transition: opacity var(--m-medio); min-width: 1px; }
+/* "Atualizado agora" fica fora do fluxo (no espaço abaixo do cabeçalho): aparecer e sumir não empurra a página */
+.atualizado { position: absolute; right: 0; top: calc(100% + 2px); font-size: var(--t-sm); color: var(--cor-ok); font-weight: 600; opacity: 0; transition: opacity var(--m-medio); white-space: nowrap; pointer-events: none; }
 .atualizado.on { opacity: 1; }
 
 .cartao { background: var(--superficie); border-radius: var(--r-lg); padding: var(--e-5); margin-bottom: var(--e-4); box-shadow: var(--sombra-2); border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); }
