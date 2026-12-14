@@ -1,5 +1,5 @@
 import * as z from "zod/v4";
-import type { PrismaClient } from "@arena/db";
+import { mensalidadesQueContam, type PrismaClient } from "@arena/db";
 import { diaBr, diasEntre, ehJiuJitsu, primeiroNome, reais } from "./comum";
 import type { Redator } from "./ia";
 
@@ -88,7 +88,8 @@ const motivoDe = (p: Plano) =>
 
 /** Uma rodada do Financeiro. Devolve quantos lembretes novos preparou. */
 export async function rodarFinanceiro(db: PrismaClient, redator: Redator | null, agora: Date) {
-  const lista = await db.mensalidade.findMany({ where: { situacao: { in: ["em_aberto", "atrasado"] } } });
+  // Só alunos ativos: em aberto de inativo ou vencida há mais de 30 dias não recebe lembrete nem aviso.
+  const lista = await db.mensalidade.findMany({ where: { AND: [mensalidadesQueContam(agora), { situacao: { in: ["em_aberto", "atrasado"] } }] } });
   const { lembretes, encaminhar } = planejar(lista, agora);
 
   // Lembretes pendentes de quem já pagou (ou saiu da lista) deixam de valer.

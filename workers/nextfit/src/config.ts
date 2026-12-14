@@ -11,7 +11,7 @@
  */
 export const NEXTFIT_APP = "https://app.nextfit.com.br";
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque";
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes";
 
 export interface Rota {
   fonte: Fonte;
@@ -79,6 +79,15 @@ export const ROTAS: Rota[] = [
       if (url.searchParams.has("limit")) url.searchParams.set("limit", "1000");
     },
     intervaloMin: 15,
+  },
+  {
+    // Lista de clientes: só a situação (ativo, bloqueado, inativo), para a Central considerar só quem está ativo.
+    fonte: "clientes",
+    pagina: "/cliente/lista",
+    resposta: /api\.nextfit\.com\.br\/api\/Cliente\/RecuperarPesquisaGeral/i,
+    maxPaginas: 1,
+    ajustarUrl: (url) => { if (url.searchParams.has("limit")) url.searchParams.set("limit", "2000"); },
+    intervaloMin: 60,
   },
   { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/(Item\/RecuperarListaView|Produto[^?]*\/?Listar)/i, maxPaginas: 10, intervaloMin: 15 },
 ];

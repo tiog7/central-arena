@@ -9,7 +9,8 @@ import { FUSO_OFFSET, MENSALIDADES_DESDE } from "./config";
 type Obj = Record<string, unknown>;
 
 export interface AulaLida { nextfitId: string; nome: string; inicio: Date; fim: Date; ocupadas: number; vagas: number; professor: string | null }
-export interface MensalidadeLida { nextfitId: string; clienteNome: string; descricao: string | null; vencimento: Date; valorCentavos: number; recebidoCentavos: number; recebidoEm: Date | null; situacao: "recebido" | "em_aberto" | "atrasado" }
+export interface ClienteLido { nextfitId: string; nome: string; situacao: "ativo" | "bloqueado" | "inativo" }
+export interface MensalidadeLida { nextfitId: string; clienteNome: string; clienteNextfitId: string | null; descricao: string | null; vencimento: Date; valorCentavos: number; recebidoCentavos: number; recebidoEm: Date | null; situacao: "recebido" | "em_aberto" | "atrasado" }
 export interface AcessoLido { nextfitId: string; clienteNome: string; dataHora: Date; liberado: boolean; contrato: string | null }
 export interface ProdutoLido { nextfitId: string; descricao: string; quantidade: number; precoCentavos: number | null }
 /** descartados = registros que não puderam ser entendidos; ignorados = fora do período pedido (normal). */
@@ -80,7 +81,7 @@ export function data(v: unknown): Date | null {
 }
 
 function id(o: Obj): string | null {
-  return texto(pegar(o, ["Id", "Codigo", "CodigoAgenda", "IdAgenda", "Guid"]));
+  return texto(pegar(o, ["Id", "Codigo", "CodigoAgenda", "IdAgenda", "CodigoContratoClienteAcesso", "Guid"]));
 }
 
 export function normalizarAulas(json: unknown): Resultado<AulaLida> {
@@ -116,9 +117,27 @@ export function normalizarMensalidades(json: unknown, agora = new Date(), desde 
     const recebidoEm = data(pegar(o, ["DataRecebimento", "DataPagamento", "Recebimento"]));
     // A situação é calculada pelos valores, não pelo código interno do Next Fit.
     const situacao = recebidoCentavos >= valorCentavos && valorCentavos > 0 ? "recebido" : vencimento.getTime() < inicioDoDia(agora).getTime() ? "atrasado" : "em_aberto";
-    itens.push({ nextfitId, clienteNome, descricao: texto(pegar(o, ["Descricao", "Historico"])), vencimento, valorCentavos, recebidoCentavos, recebidoEm, situacao });
+    const clienteNextfitId = texto(pegar(o, ["CodigoCliente", "Cliente.Id", "ClienteId"]));
+    itens.push({ nextfitId, clienteNome, clienteNextfitId, descricao: texto(pegar(o, ["Descricao", "Historico"])), vencimento, valorCentavos, recebidoCentavos, recebidoEm, situacao });
   }
   return { itens, descartados, ignorados };
+}
+
+/** Situação do cliente no Next Fit (ClienteParametro.Status): 1 ativo, 2 bloqueado, 3 inativo; "Inativo: true" também vale. */
+export function normalizarClientes(json: unknown): Resultado<ClienteLido> {
+  const itens: ClienteLido[] = [];
+  let descartados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = id(o);
+    const nome = texto(pegar(o, ["Nome", "NomeCliente"]));
+    const status = numero(pegar(o, ["ClienteParametro.Status", "Status"]));
+    const inativo = pegar(o, ["Inativo"]) === true;
+    if (!nextfitId || !nome || (status === null && !inativo)) { descartados++; continue; }
+    const situacao = inativo || status === 3 ? "inativo" : status === 2 ? "bloqueado" : status === 1 ? "ativo" : null;
+    if (!situacao) { descartados++; continue; }
+    itens.push({ nextfitId, nome, situacao });
+  }
+  return { itens, descartados };
 }
 
 export function normalizarAcessos(json: unknown): Resultado<AcessoLido> {

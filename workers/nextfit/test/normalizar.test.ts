@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
 import { ajustarPeriodo, dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
@@ -92,8 +92,32 @@ describe("acessos", () => {
     expect(r.itens[1]).toMatchObject({ clienteNome: "Aluno B", liberado: false });
   });
 
+  it("lê o relatório novo de acessos (código do acesso, sem nome em entradas de não-clientes)", () => {
+    const r = normalizarAcessos({ Total: 2, Content: [
+      { CodigoContratoClienteAcesso: 101, DataHora: "2026-12-14T07:10:00", NomeCliente: "Aluno C", DescricaoContrato: "Natação 2x", AcessoLiberado: true },
+      { CodigoContratoClienteAcesso: 102, DataHora: "2026-12-14T07:12:00", NomeCliente: null, AcessoLiberado: false },
+    ] });
+    expect(r.descartados).toBe(0);
+    expect(r.itens[0]).toMatchObject({ nextfitId: "101", clienteNome: "Aluno C", liberado: true, contrato: "Natação 2x" });
+    expect(r.itens[1]).toMatchObject({ nextfitId: "102", clienteNome: "Não informado", liberado: false });
+  });
+
   it("formata a data do filtro no horário da Arena", () => {
     expect(dataBr(new Date("2026-12-13T01:30:00Z"))).toBe("12/12/2026");
+  });
+});
+
+describe("clientes", () => {
+  it("lê a situação: 1 ativo, 2 bloqueado, 3 inativo", () => {
+    const r = normalizarClientes({ Total: 4, Content: [
+      { Id: 1, Nome: "A", Inativo: false, ClienteParametro: { Status: 1 } },
+      { Id: 2, Nome: "B", Inativo: false, ClienteParametro: { Status: 2 } },
+      { Id: 3, Nome: "C", Inativo: false, ClienteParametro: { Status: 3 } },
+      { Id: 4, Nome: "D", Inativo: true, ClienteParametro: { Status: 1 } },
+      { Id: 5, Nome: "E", ClienteParametro: { Status: 9 } },
+    ] });
+    expect(r.itens.map((c) => c.situacao)).toEqual(["ativo", "bloqueado", "inativo", "inativo"]);
+    expect(r.descartados).toBe(1);
   });
 });
 

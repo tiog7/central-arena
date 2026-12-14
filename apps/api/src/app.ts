@@ -8,7 +8,7 @@ import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma, Prisma } from "@arena/db";
+import { mensalidadesQueContam, prisma, Prisma } from "@arena/db";
 import { AGENTES, LEI_INICIAL, Regra, validarLei } from "@arena/lei";
 import { diaArena, horaLocal } from "./hora";
 import { ehJiuJitsu, montarPainelAcessos, montarPiscina, montarSemanasRecebidas } from "./aoVivo";
@@ -260,14 +260,21 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   });
 
   app.get("/dados/mensalidades", { preHandler: autenticar }, async () => {
-    const lista = (await prisma.mensalidade.findMany({ orderBy: { vencimento: "asc" } })).filter((m) => !ehJiuJitsu(m.descricao));
-    const agoraMs = agora().getTime();
+    // Só alunos ativos (regra do Fabiano, 14/12/2026): em aberto de inativo ou vencida há mais de 30 dias fica fora.
+    const hoje = agora();
+    const [todas, foraDaRegra] = await Promise.all([
+      prisma.mensalidade.findMany({ where: mensalidadesQueContam(hoje), orderBy: { vencimento: "asc" } }),
+      prisma.mensalidade.count({ where: { NOT: mensalidadesQueContam(hoje) } }),
+    ]);
+    const lista = todas.filter((m) => !ehJiuJitsu(m.descricao));
+    const agoraMs = hoje.getTime();
     const daqui7 = agoraMs + 7 * 86400_000;
     const soma = (xs: typeof lista) => xs.reduce((s, m) => s + m.valorCentavos, 0);
     const atrasadas = lista.filter((m) => m.situacao === "atrasado");
     const aVencer = lista.filter((m) => m.situacao === "em_aberto" && m.vencimento.getTime() <= daqui7);
     const recebidas = lista.filter((m) => m.situacao === "recebido");
     return {
+      foraDaRegra,
       resumo: { recebidas: recebidas.length, recebidoCentavos: recebidas.reduce((s, m) => s + m.recebidoCentavos, 0), aVencer7Dias: aVencer.length, aVencerCentavos: soma(aVencer), atrasadas: atrasadas.length, atrasadoCentavos: soma(atrasadas) },
       atrasadas: atrasadas.map((m) => ({ ...m, diasAtraso: Math.floor((agoraMs - m.vencimento.getTime()) / 86400_000) })),
       aVencer,

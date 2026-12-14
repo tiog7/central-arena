@@ -1,5 +1,5 @@
 import * as z from "zod/v4";
-import type { PrismaClient } from "@arena/db";
+import { mensalidadesQueContam, type PrismaClient } from "@arena/db";
 import { dataLocal, diaSemanaBr, ehJiuJitsu, horaBr, reais } from "./comum";
 import type { Redator } from "./ia";
 
@@ -116,7 +116,7 @@ export async function montarResumo(db: PrismaClient, periodo: "manha" | "noite",
     db.aula.findMany({ where: { inicio: { gte: inicio, lt: fim } }, select: { nome: true, inicio: true, ocupadas: true, vagas: true } }),
     db.acesso.findMany({ where: { dataHora: { gte: inicio, lt: periodo === "noite" ? fim : agora }, liberado: true }, select: { contrato: true } }),
     db.acesso.findMany({ where: { dataHora: { gte: semanaPassada(inicio), lt: semanaPassada(periodo === "noite" ? fim : agora) }, liberado: true }, select: { contrato: true } }),
-    db.mensalidade.findMany({ where: { situacao: "atrasado" }, select: { valorCentavos: true, descricao: true } }),
+    db.mensalidade.findMany({ where: { AND: [mensalidadesQueContam(agora), { situacao: "atrasado" }] }, select: { valorCentavos: true, descricao: true } }),
     db.aprovacao.count({ where: { situacao: "pendente" } }),
     db.aprovacao.count({ where: { situacao: "aprovada" } }),
     db.aviso.findMany({ where: { resolvido: false, nivel: { in: ["aviso", "alerta"] } }, orderBy: { criadoEm: "desc" }, take: 6, select: { titulo: true } }),

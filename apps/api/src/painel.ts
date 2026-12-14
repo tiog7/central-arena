@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { prisma } from "@arena/db";
+import { mensalidadeConta, prisma } from "@arena/db";
 import { diaArena, dataLocal, horaLocal } from "./hora";
 
 /**
@@ -40,7 +40,7 @@ export function rotaPainel(app: FastifyInstance, ctx: { autenticar: Guarda; agor
     const [aulas, acessos, mensalidades, produtos, tarefas, diario, leituras] = await Promise.all([
       prisma.aula.findMany({ where: { inicio: { gte: new Date(+hoje.inicio - 7 * DIA), lt: new Date(+hoje.fim + 7 * DIA) } }, select: { nome: true, inicio: true, ocupadas: true, vagas: true } }),
       prisma.acesso.findMany({ where: { dataHora: { gte: inicioPassada, lt: hoje.fim }, liberado: true }, select: { dataHora: true, contrato: true } }),
-      prisma.mensalidade.findMany({ where: { vencimento: { gte: new Date(+inicioMes - 62 * DIA) } }, select: { situacao: true, vencimento: true, valorCentavos: true, recebidoCentavos: true, recebidoEm: true, descricao: true } }),
+      prisma.mensalidade.findMany({ where: { vencimento: { gte: new Date(+inicioMes - 62 * DIA) } }, select: { situacao: true, vencimento: true, valorCentavos: true, recebidoCentavos: true, recebidoEm: true, descricao: true, clienteInativo: true } }),
       prisma.produto.findMany({ select: { quantidade: true, minimo: true } }),
       prisma.tarefa.findMany({ where: { OR: [{ feita: false }, { feitaEm: { gte: inicioSemana } }] }, select: { feita: true, prazo: true, responsavel: true } }),
       prisma.diario.findMany({ where: { criadoEm: { gte: new Date(+agora - 7 * DIA) }, NOT: { ator: { in: ["usuario", "sistema"] } } }, select: { ator: true } }),
@@ -59,7 +59,7 @@ export function rotaPainel(app: FastifyInstance, ctx: { autenticar: Guarda; agor
     const somaPassadaMesmoPeriodo = ateHoje.reduce((s, e) => s + e.semanaPassada, 0);
 
     // Mensalidades do mês (por vencimento), sem jiu-jítsu.
-    const doMes = mensalidades.filter((m) => !ehJiu(m.descricao) && m.vencimento >= inicioMes && m.vencimento < new Date(+inicioMes + 32 * DIA) && dataLocal(m.vencimento).slice(0, 7) === dataLocal(agora).slice(0, 7));
+    const doMes = mensalidades.filter((m) => !ehJiu(m.descricao) && mensalidadeConta(m, agora) && m.vencimento >= inicioMes && m.vencimento < new Date(+inicioMes + 32 * DIA) && dataLocal(m.vencimento).slice(0, 7) === dataLocal(agora).slice(0, 7));
     const grupo = (f: (m: (typeof doMes)[number]) => boolean, campo: "valorCentavos" | "recebidoCentavos") => {
       const xs = doMes.filter(f);
       return { quantidade: xs.length, ...(dono ? { centavos: xs.reduce((s, m) => s + m[campo], 0) } : {}) };

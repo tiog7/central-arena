@@ -1,4 +1,4 @@
-import { prisma } from "@arena/db";
+import { mensalidadesQueContam, prisma } from "@arena/db";
 import { ehJiuJitsu } from "./aoVivo";
 
 /**
@@ -67,7 +67,7 @@ export interface FatosConquista {
   pontos: number; nivel: number; missoesConcluidas: number; sequencia: number;
   entradas7d: number; reelsPublicados: number;
   produtos: { total: number; baixo: number };
-  mensalidadesNoMes: number; atrasadas30: number;
+  mensalidadesNoMes: number; atrasadas7: number;
 }
 
 export interface ItemCatalogo { base: string; titulo: string; criterio: string; icone: string; porMes?: boolean; ok: (f: FatosConquista) => boolean }
@@ -81,7 +81,7 @@ export const CATALOGO: ItemCatalogo[] = [
   { base: "entradas-100", titulo: "Casa movimentada", criterio: "100 entradas liberadas em 7 dias.", icone: "porta", ok: (f) => f.entradas7d >= 100 },
   { base: "primeiro-reel", titulo: "Primeiro reel no ar", criterio: "Publicar o primeiro reel feito pela central.", icone: "claquete", ok: (f) => f.reelsPublicados >= 1 },
   { base: "despensa-cheia", titulo: "Despensa cheia", criterio: "Todos os itens do estoque acima do mínimo (vale uma vez por mês).", icone: "caixa", porMes: true, ok: (f) => f.produtos.total > 0 && f.produtos.baixo === 0 },
-  { base: "sem-atraso-30", titulo: "Mês sem atraso longo", criterio: "Chegar ao dia 25 sem mensalidade atrasada há mais de 30 dias (uma vez por mês).", icone: "escudo", porMes: true, ok: (f) => f.dia >= 25 && f.mensalidadesNoMes > 0 && f.atrasadas30 === 0 },
+  { base: "sem-atraso-7", titulo: "Mês sem atraso longo", criterio: "Chegar ao dia 25 sem mensalidade de aluno ativo atrasada há mais de 7 dias (uma vez por mês).", icone: "escudo", porMes: true, ok: (f) => f.dia >= 25 && f.mensalidadesNoMes > 0 && f.atrasadas7 === 0 },
 ];
 
 export const chaveDe = (c: ItemCatalogo, mes: string) => (c.porMes ? `${c.base}:${mes}` : c.base);
@@ -144,14 +144,15 @@ const diario = (acao: string, motivo: string, agora: Date, dados?: object) =>
 export async function avaliarProgresso(agora: Date, sequenciaAtual: number): Promise<boolean> {
   const mes = mesSP(agora), dia = Number(dataSP(agora).slice(8, 10));
   const ini = inicioDoMes(mes);
-  const [soma, concluidas, acessos, reels, produtos, mensNoMes, atrasadas30, existentes, cfgNivel] = await Promise.all([
+  const [soma, concluidas, acessos, reels, produtos, mensNoMes, atrasadas7, existentes, cfgNivel] = await Promise.all([
     prisma.pontosArena.aggregate({ _sum: { pontos: true } }),
     prisma.missao.count({ where: { situacao: "concluida" } }),
     prisma.acesso.findMany({ where: { liberado: true, dataHora: { gte: new Date(+agora - 7 * 86400_000), lte: agora } }, select: { contrato: true } }),
     prisma.post.count({ where: { formato: "reel", situacao: "publicado" } }),
     prisma.produto.findMany({ select: { quantidade: true, minimo: true } }),
-    prisma.mensalidade.count({ where: { vencimento: { gte: ini, lte: agora }, situacao: { not: "outro" } } }),
-    prisma.mensalidade.count({ where: { situacao: { in: ["em_aberto", "atrasado"] }, vencimento: { lt: new Date(+agora - 30 * 86400_000) } } }),
+    prisma.mensalidade.count({ where: { AND: [mensalidadesQueContam(agora), { vencimento: { gte: ini, lte: agora }, situacao: { not: "outro" } }] } }),
+    // Só alunos ativos: o que venceu há mais de 30 dias já não conta; aqui vale atraso acima de 7 dias.
+    prisma.mensalidade.count({ where: { AND: [mensalidadesQueContam(agora), { situacao: { in: ["em_aberto", "atrasado"] }, vencimento: { lt: new Date(+agora - 7 * 86400_000) } }] } }),
     prisma.conquista.findMany({ select: { chave: true } }),
     prisma.configuracao.findUnique({ where: { chave: "jogo:nivel" } }),
   ]);
@@ -160,7 +161,7 @@ export async function avaliarProgresso(agora: Date, sequenciaAtual: number): Pro
     mes, dia, pontos, nivel, missoesConcluidas: concluidas, sequencia: sequenciaAtual,
     entradas7d: acessos.filter((a) => !ehJiuJitsu(a.contrato)).length, reelsPublicados: reels,
     produtos: { total: produtos.length, baixo: produtos.filter((p) => p.quantidade < p.minimo).length },
-    mensalidadesNoMes: mensNoMes, atrasadas30,
+    mensalidadesNoMes: mensNoMes, atrasadas7,
   };
   let mudou = false;
   const ja = new Set(existentes.map((e) => e.chave));
@@ -200,7 +201,7 @@ export async function avaliarProgresso(agora: Date, sequenciaAtual: number): Pro
 export async function saudeAgora(agora: Date) {
   const mes = mesSP(agora), ini = inicioDoMes(mes);
   const [mensalidades, aulas, produtos, posts] = await Promise.all([
-    prisma.mensalidade.findMany({ where: { vencimento: { gte: ini, lte: agora } }, select: { situacao: true, vencimento: true } }),
+    prisma.mensalidade.findMany({ where: { AND: [mensalidadesQueContam(agora), { vencimento: { gte: ini, lte: agora } }] }, select: { situacao: true, vencimento: true } }),
     prisma.aula.findMany({ where: { inicio: { gte: new Date(+agora - 7 * 86400_000), lte: agora } }, select: { nome: true, inicio: true, ocupadas: true, vagas: true } }),
     prisma.produto.findMany({ select: { quantidade: true, minimo: true } }),
     prisma.post.findMany({ where: { agendadoPara: { gte: ini, lte: agora } }, select: { situacao: true, agendadoPara: true } }),

@@ -52,11 +52,11 @@ describe("saúde da Arena", () => {
 });
 
 describe("conquistas", () => {
-  const base: FatosConquista = { mes: "2026-12", dia: 14, pontos: 0, nivel: 1, missoesConcluidas: 0, sequencia: 0, entradas7d: 0, reelsPublicados: 0, produtos: { total: 0, baixo: 0 }, mensalidadesNoMes: 0, atrasadas30: 0 };
+  const base: FatosConquista = { mes: "2026-12", dia: 14, pontos: 0, nivel: 1, missoesConcluidas: 0, sequencia: 0, entradas7d: 0, reelsPublicados: 0, produtos: { total: 0, baixo: 0 }, mensalidadesNoMes: 0, atrasadas7: 0 };
   it("só marcos reais; as mensais levam o mês na chave", () => {
     expect(avaliarConquistas(base)).toEqual([]);
     const c = avaliarConquistas({ ...base, missoesConcluidas: 1, produtos: { total: 5, baixo: 0 }, dia: 26, mensalidadesNoMes: 40 });
-    expect(c.map((x) => x.chave)).toEqual(["primeira-missao", "despensa-cheia:2026-12", "sem-atraso-30:2026-12"]);
+    expect(c.map((x) => x.chave)).toEqual(["primeira-missao", "despensa-cheia:2026-12", "sem-atraso-7:2026-12"]);
     expect(c[1].titulo).toBe("Despensa cheia (dezembro)");
     expect(avaliarConquistas({ ...base, dia: 20, mensalidadesNoMes: 40 }).some((x) => x.chave.startsWith("sem-atraso"))).toBe(false);
   });

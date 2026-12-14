@@ -71,24 +71,25 @@ describe("Financeiro", () => {
     const { r, pedidos } = redatorFalso(ia);
 
     const res = await rodarFinanceiro(prisma, r, AGORA);
-    expect(res).toMatchObject({ novos: 1, encaminhados: 1, comIa: true });
+    // a de 01/11 venceu há mais de 30 dias: pela regra do Fabiano (14/12/2026) já não conta, nem vira aviso
+    expect(res).toMatchObject({ novos: 1, encaminhados: 0, comIa: true });
     expect(pedidos.join(" ")).not.toMatch(/Rafael|Pedro|189/);
     const ap = await prisma.aprovacao.findFirstOrThrow();
     expect(ap).toMatchObject({ situacao: "pendente", para: "Rafael Souza", telefone: "5511999990000", agenteId: "financeiro" });
     expect(ap.texto).toBe("Olá Rafael! A mensalidade de 10/12 (R$ 189,00) ficou em aberto. Se já pagou, desconsidere. 💙");
-    expect(await prisma.aviso.count({ where: { agenteId: "financeiro", resolvido: false } })).toBe(1);
+    expect(await prisma.aviso.count({ where: { agenteId: "financeiro", resolvido: false } })).toBe(0);
 
     // segunda rodada no mesmo dia não repete
     expect((await rodarFinanceiro(prisma, r, AGORA)).novos).toBe(0);
     expect(await prisma.aprovacao.count()).toBe(1);
 
-    // pagou: o lembrete pendente sai da fila e o aviso de atraso longo se fecha
+    // pagou: o lembrete pendente sai da fila
     await prisma.mensalidade.updateMany({ data: { situacao: "recebido" } });
     const r3 = await rodarFinanceiro(prisma, null, AGORA);
     expect(r3.vencidas).toBe(1);
     expect((await prisma.aprovacao.findFirstOrThrow()).situacao).toBe("vencida");
     expect(await prisma.aviso.count({ where: { resolvido: false } })).toBe(0);
-    expect(await prisma.diario.count({ where: { ator: "financeiro" } })).toBeGreaterThanOrEqual(3);
+    expect(await prisma.diario.count({ where: { ator: "financeiro" } })).toBeGreaterThanOrEqual(2);
   });
 });
 

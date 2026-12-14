@@ -8,6 +8,8 @@ import { FilaAprovacoes } from "./FilaAprovacoes";
 
 type Conta = { id: string; clienteNome: string; descricao: string | null; vencimento: string; valorCentavos: number };
 type Resposta = {
+  /** Em aberto de aluno inativo ou vencidas há mais de 30 dias: não contam (regra de 14/12/2026). */
+  foraDaRegra?: number;
   resumo: { recebidas: number; recebidoCentavos: number; aVencer7Dias: number; aVencerCentavos: number; atrasadas: number; atrasadoCentavos: number };
   atrasadas: (Conta & { diasAtraso: number })[];
   aVencer: Conta[];
@@ -32,6 +34,7 @@ export function Mensalidades() {
             <div className="numero aviso-n"><span><Icone nome="aviso" tamanho={16} />Vencem em 7 dias</span><b><NumeroAnimado valor={r.aVencer7Dias} /></b><small>{reais(r.aVencerCentavos)}</small></div>
             <div className={`numero ${r.atrasadas ? "alerta-n" : "ok-n"}`}><span><Icone nome="alerta" tamanho={16} />Atrasadas</span><b><NumeroAnimado valor={r.atrasadas} /></b><small>{reais(r.atrasadoCentavos)}</small></div>
           </div>
+          <p className="suave nota-regra">Só alunos ativos: em aberto de quem está inativo no Next Fit ou vencidas há mais de 30 dias não entram nas contas{dados.foraDaRegra ? ` (${dados.foraDaRegra} ${dados.foraDaRegra === 1 ? "ficou" : "ficaram"} de fora)` : ""}.</p>
           <section className="cartao">
             <h2>Lembretes prontos para aprovar</h2>
             <p className="suave">O agente Financeiro prepara um lembrete gentil para quem vence logo ou atrasou. Nada é enviado sozinho: aprove, copie e mande pelo WhatsApp da recepção.</p>
