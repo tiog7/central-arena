@@ -41,3 +41,6 @@
 - Mapa e Piscina ao vivo iguais (pedido do Fabiano, 21h01): a Piscina ao vivo sai do mesmo script e dos mesmos blocos da maquete (materiais, peças, logo), recortada só na piscina, em dia e noite como o mapa. `node arte/gerar.mjs` gera os dois juntos sempre.
 - A luz da Piscina ao vivo agora vem pronta do Blender (imagens de dia e de noite) em vez de misturar cores no navegador: fica igual ao mapa e o celular não trava.
 - GLBs do Meshy ficam fora do GitHub (pesados e com licença própria); os scripts procuram em `C:\CentralArena\meshy\lote-1` (ou `$env:MESHY_DIR`). Sem eles, a maquete sai só com as peças do Blender (`$env:SEM_MESHY="1"`).
+
+## Etapa F (14/12/2026): só alunos ativos
+- Pedido do Fabiano: daqui pra frente só contam alunos ativos. Aluno inativo e mensalidade vencida há mais de 30 dias ficam fora de contas, listas, avisos, agentes e telas. Nada é apagado; o filtro fica num lugar só (API) e vale para tudo.
