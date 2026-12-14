@@ -102,7 +102,7 @@ function PreferenciasJogo() {
 
 const TEXTO_PUSH: Record<SituacaoPush, string> = {
   "sem-suporte": "Este navegador não recebe notificações. No iPhone, instale o app na tela inicial primeiro.",
-  "sem-servidor": "As notificações ainda não foram ligadas no servidor (chaves VAPID no .env, veja o GUIA).",
+  "sem-servidor": "As notificações no celular ainda não foram ligadas neste computador. Peça ao Claude para ligar.",
   bloqueado: "As notificações estão bloqueadas nas configurações do navegador para este site.",
   desligado: "Desligadas neste aparelho.",
   ligado: "Ligadas neste aparelho.",

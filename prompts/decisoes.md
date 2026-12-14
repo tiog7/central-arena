@@ -44,3 +44,12 @@
 
 ## Etapa F (14/12/2026): só alunos ativos
 - Pedido do Fabiano: daqui pra frente só contam alunos ativos. Aluno inativo e mensalidade vencida há mais de 30 dias ficam fora de contas, listas, avisos, agentes e telas. Nada é apagado; o filtro fica num lugar só (API) e vale para tudo.
+- Situação do aluno vem da lista de clientes do Next Fit (ClienteParametro.Status: 1 ativo, 2 bloqueado, 3 inativo), lida de hora em hora, só leitura. Bloqueado continua contando: em geral é uma mensalidade recente em aberto, e o que tiver mais de 30 dias já sai pela regra.
+- O que já foi recebido continua contando, mesmo de quem ficou inativo depois: é dinheiro que entrou (gráfico de recebidos e caixa do mês).
+- A regra fica em `packages/db/src/regras.ts` (`mensalidadesQueContam` e `mensalidadeConta`), com teste; API, Painel, Progresso, Financeiro e Gerente usam a mesma.
+- A conquista "Mês sem atraso longo" passou a olhar atraso acima de 7 dias (com a regra, acima de 30 dias seria sempre zero).
+- Efeito no Financeiro: mensalidade com mais de 30 dias sai da Central, então o aviso "conversar com o aluno" (Lei 6, que era depois de 30 dias) não aparece mais. Pergunta ao Fabiano se o aviso deve vir antes (por exemplo, aos 25 dias); não mexi no atendimento.
+- Acessos: o Next Fit mudou o relatório (o código do acesso agora é CodigoContratoClienteAcesso) e a leitura falhava desde 13/12. Consertado.
+- Turmas da semana: lidas da tela Ocupação (grade de horários) de hora em hora; mostram alunos e vagas por horário. Jiu-jítsu fica fora.
+- Next Fit, o que mais dá para ler e ficou para depois: indicadores prontos (evasão, taxa de renovação, clientes em risco, inadimplência, ticket médio, receita e vendas por mês), contratos/planos e caixa.
+

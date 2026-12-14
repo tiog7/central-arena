@@ -134,6 +134,7 @@ main:has(.piscina-layout) { max-width: 1520px; }
 .atualizado { position: absolute; right: 0; top: calc(100% + 2px); font-size: var(--t-sm); color: var(--cor-ok); font-weight: 600; opacity: 0; transition: opacity var(--m-medio); white-space: nowrap; pointer-events: none; }
 .atualizado.on { opacity: 1; }
 
+[hidden] { display: none !important; }
 .cartao { background: var(--superficie); border-radius: var(--r-lg); padding: var(--e-5); margin-bottom: var(--e-4); box-shadow: var(--sombra-2); border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); }
 .cartao > h2:first-child { font-size: var(--t-lg); }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--e-4); }

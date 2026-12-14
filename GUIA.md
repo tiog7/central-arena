@@ -174,13 +174,15 @@ Abra o endereço no Chrome ou no Edge. Para instalar como aplicativo, use o íco
 
 | Tela | Para quê |
 | --- | --- |
-| Piscina ao vivo | Quem está na água, quem chegou e o "X de Y" da aula |
+| Piscina ao vivo | Quem está na água, quem chegou, o "X de Y" da aula e a **lotação das turmas da semana** (vagas e horários lotados) |
 | Mensalidades | Em dia, a vencer, atrasadas e **lembretes prontos para aprovar** |
 | Acessos e Estoque | Movimento por hora, sumidos e o que precisa repor |
 | Recados e tarefas | Conversa entre Fabiano e recepção; o Gerente cria as tarefas e lembra os prazos |
 | Conteúdo | Pautas da semana, roteiro, envio do vídeo gravado, prévia editada e calendário |
 | Agentes | Fila de aprovação, avisos e o que cada agente fez |
 | Diário | Tudo que cada pessoa e cada agente fez, com data, hora e motivo |
+
+**Só alunos ativos (desde 14/12/2026):** a Central lê do Next Fit a situação de cada aluno (ativo, bloqueado ou inativo) de hora em hora. Mensalidade em aberto de aluno inativo, ou vencida há mais de 30 dias, não entra em contas, listas, avisos nem nos agentes. O que já foi recebido continua contando. Nada é apagado: se o aluno voltar a ficar ativo, as mensalidades dele voltam a aparecer. A tela Mensalidades mostra quantas ficaram de fora. Aluno bloqueado continua contando, porque em geral é só uma mensalidade recente em aberto.
 
 **Lembretes de mensalidade:** o Financeiro prepara, alguém aprova (ou edita, ou recusa) e manda pelo WhatsApp da recepção (botão "Abrir no WhatsApp"). Depois toque em "Já enviei". Nada é enviado sozinho.
 

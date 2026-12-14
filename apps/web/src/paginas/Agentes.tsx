@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ErroApi, Usuario } from "../api";
 import { dataBr, hora, horaNumero, useDados } from "../tempoReal";
 import { Cabecalho, Esqueleto, Etiqueta, Tom, Vazio } from "../visual/componentes";
@@ -12,8 +12,10 @@ type Aviso = { id: string; agenteId: string; nivel: "info" | "aviso" | "alerta";
 const TOM_AVISO: Record<Aviso["nivel"], Tom> = { info: "info", aviso: "aviso", alerta: "alerta" };
 const quando = (d: string) => `${dataBr(d) === dataBr(new Date()) ? "hoje" : dataBr(d)} às ${hora(d)}`;
 
-function Avisos() {
-  const { dados, recarregar } = useDados("/avisos", ["agentes"], { validar: (x): x is Aviso[] => Array.isArray(x) });
+function Avisos({ aoCarregar }: { aoCarregar?: () => void }) {
+  const { dados, erro: erroCarga, recarregar } = useDados("/avisos", ["agentes"], { validar: (x): x is Aviso[] => Array.isArray(x) });
+  const carregou = !!(dados || erroCarga);
+  useEffect(() => { if (carregou) aoCarregar?.(); }, [carregou]); // eslint-disable-line react-hooks/exhaustive-deps
   const [erro, setErro] = useState("");
   const resolver = async (a: Aviso) => {
     try { await api(`/avisos/${a.id}`, { metodo: "PATCH", corpo: { resolvido: true } }); setErro(""); recarregar(); }
@@ -71,6 +73,9 @@ export function Agentes({ usuario }: { usuario: Usuario }) {
   const agora = new Date();
   const [erro, setErro] = useState("");
   const dono = usuario.papel === "dono";
+  // cada parte aparece depois da de cima estar pronta: assim nada pula de lugar enquanto a página carrega
+  const [filaPronta, setFilaPronta] = useState(false);
+  const [avisosProntos, setAvisosProntos] = useState(false);
 
   const alternar = async (a: Agente, campo: "exigeAprovacao" | "ativo") => {
     try { await api(`/agentes/${a.id}`, { metodo: "PATCH", corpo: { [campo]: !a[campo] } }); setErro(""); agentes.recarregar(); }
@@ -85,13 +90,15 @@ export function Agentes({ usuario }: { usuario: Usuario }) {
 
       <section className="cartao">
         <h2>Fila de aprovação</h2>
-        <FilaAprovacoes />
+        <FilaAprovacoes aoCarregar={() => setFilaPronta(true)} />
       </section>
 
-      <section className="cartao">
+      <section className="cartao" hidden={!filaPronta}>
         <h2>Avisos dos agentes</h2>
-        <Avisos />
+        <Avisos aoCarregar={() => setAvisosProntos(true)} />
       </section>
+
+      <div hidden={!(filaPronta && avisosProntos)}>
 
       <h2 className="titulo-secao">Equipe de agentes</h2>
       {!agentes.dados && !agentes.erro && <Esqueleto linhas={4} />}
@@ -142,6 +149,7 @@ export function Agentes({ usuario }: { usuario: Usuario }) {
             </div>
           );
         })}
+      </div>
       </div>
     </>
   );

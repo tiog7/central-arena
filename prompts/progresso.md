@@ -1,5 +1,22 @@
 # Progresso (ler primeiro ao voltar)
 
+## Etapa F: Central profissional e só alunos ativos (14/12/2026, desde 13h40)
+Pedido do Fabiano: prompt para aperfeiçoar tudo e tirar o máximo do Next Fit; daqui pra frente só alunos ativos (inativos e mensalidades vencidas há mais de 30 dias não contam). Prompt em `prompts/etapa-f-profissional.md`.
+
+### Feito
+- Robô lê a situação dos alunos (ativo, bloqueado, inativo) e a lotação das turmas da semana, só leitura.
+- Regra única dos ativos (packages/db/src/regras.ts) em Mensalidades, Painel, Progresso, Financeiro e Gerente; Mensalidades diz quantas ficaram de fora.
+- Leitura de acessos consertada (o Next Fit mudou o relatório em 13/12).
+- Piscina ao vivo: seção "Turmas da semana" (alunos, vagas, lotadas).
+- Agentes 76 → 93 e Base 72 → 93 no Lighthouse; Base com esqueleto, tela vazia e confirmação antes de remover; aviso técnico de notificações trocado por texto simples.
+- Contagem no Next Fit hoje (só números): 182 ativos, 103 bloqueados, 319 inativos (todas as modalidades).
+
+### Falta
+1. Ligar na Central de verdade: aplicar as duas migrações no banco real e reiniciar API, robô e agentes (pedi o ok do Fabiano).
+2. Indicadores prontos do Next Fit (evasão, renovação, clientes em risco, inadimplência, ticket médio) em "Como a Arena está".
+3. Resposta do Fabiano: o aviso "conversar com o aluno" (Lei 6) deve vir antes dos 30 dias?
+4. Revisão de textos tela por tela (lista em prompts/revisao-profissional.md).
+
 ## Etapa E: design com o material do Meshy (13/12/2026, desde 20h50)
 Pedido do Fabiano: usar o melhor e mais novo do Meshy (pasta ARENA), seguir no Blender e não perder o sentido da Central (organizar a Arena e entender a empresa). Só design.
 

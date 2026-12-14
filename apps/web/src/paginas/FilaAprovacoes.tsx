@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ErroApi } from "../api";
 import { dataBr, hora, useDados } from "../tempoReal";
 import { Esqueleto, Etiqueta, Vazio } from "../visual/componentes";
@@ -89,8 +89,10 @@ function Item({ a, aoMudar }: { a: Aprovacao; aoMudar: (erro?: string) => void }
 }
 
 /** Fila de aprovações: tudo que um agente quer mandar para cliente passa por aqui antes. */
-export function FilaAprovacoes({ tipo, vazio }: { tipo?: string; vazio?: string }) {
+export function FilaAprovacoes({ tipo, vazio, aoCarregar }: { tipo?: string; vazio?: string; aoCarregar?: () => void }) {
   const pend = useDados("/aprovacoes", ["agentes"], { validar: lista });
+  const carregou = !!(pend.dados || pend.erro);
+  useEffect(() => { if (carregou) aoCarregar?.(); }, [carregou]); // eslint-disable-line react-hooks/exhaustive-deps
   const apr = useDados("/aprovacoes?situacao=aprovada", ["agentes"], { validar: lista });
   const [erro, setErro] = useState("");
   const filtro = (l: Aprovacao[] | null) => (l ?? []).filter((a) => !tipo || a.tipo === tipo);
