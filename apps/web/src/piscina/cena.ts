@@ -201,6 +201,11 @@ export class Cena {
 
   // ---------- Ciclo ----------
 
+  /** Trabalhos pesados do primeiro quadro (fundo com luz e camada de luz), para rodar um de cada vez antes de animar. */
+  aquecimento(): (() => void)[] {
+    return [() => void this.ceu(), () => void this.luz()];
+  }
+
   iniciar() {
     if (this.rodando || typeof requestAnimationFrame === "undefined") return;
     this.rodando = true;

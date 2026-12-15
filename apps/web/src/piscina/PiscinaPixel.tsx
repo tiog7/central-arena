@@ -108,15 +108,23 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
     let desfazer: (() => void) | undefined;
     let cancelado = false;
     const ocioso = (f: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200);
-    ocioso(() => { carregarArte(tela.current?.clientWidth ?? 0, periodoDe(horaAgora()) === "noite").then(async (arte) => [await montarCenarioAosPoucos(12, !!arte), arte] as const).then(([cen, arte]) => { if (!cancelado) desfazer = montar(cen, arte); }).catch(() => { /* sem canvas: só o texto */ }); });
+    ocioso(() => { carregarArte(tela.current?.clientWidth ?? 0, periodoDe(horaAgora()) === "noite").then(async (arte) => [await montarCenarioAosPoucos(12, !!arte), arte] as const).then(async ([cen, arte]) => {
+      // monta em partes, uma por vez, para a página não travar (nenhuma tarefa longa no carregamento)
+      const pausa = () => new Promise<void>((ok) => setTimeout(ok, 0));
+      if (cancelado || !tela.current) return;
+      let c: Cena;
+      try { c = new Cena(tela.current, nomes.current, cen, arte); } catch { return; } // navegador sem canvas: só o texto aparece
+      for (const passo of c.aquecimento()) { await pausa(); if (cancelado) return; passo(); }
+      await pausa();
+      if (!cancelado) desfazer = montar(c, !!arte);
+    }).catch(() => { /* sem canvas: só o texto */ }); });
     return () => { cancelado = true; desfazer?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const montar = (cen: Cenario, arte?: Arte3D) => {
+  const montar = (c: Cena, temArte: boolean) => {
     if (!tela.current) return;
-    let c: Cena;
-    try { c = new Cena(tela.current, nomes.current, cen, arte); if (arte) tela.current.classList.add("arte-3d"); } catch { return; } // navegador sem canvas: só o texto aparece
+    if (temArte) tela.current.classList.add("arte-3d");
     cena.current = c;
     const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
     c.debug = q.get("debug") === "1";
