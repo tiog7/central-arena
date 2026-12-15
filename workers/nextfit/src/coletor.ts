@@ -121,7 +121,7 @@ export class Coletor {
       this.modelos.delete(rota.fonte); // a tela é lida de novo (e confere o login)
       return null;
     }
-    return res.map((r) => r.corpo);
+    return res.map((r, i) => (rota.marcarUrl ? { url: m.pedidos[i]!.url, corpo: r.corpo } : r.corpo));
   }
 
   private async garantirLogin(page: Page) {
@@ -177,7 +177,7 @@ export class Coletor {
       page.on("response", (resp) => {
         if (!casa(resp) || !resp.ok()) return;
         pendentes.push(resp.json().then(async (j) => {
-          respostas.push(j);
+          respostas.push(rota.marcarUrl ? { url: resp.url(), corpo: j } : j);
           const todos = await resp.request().allHeaders().catch(() => ({} as Record<string, string>));
           const u = new URL(resp.url());
           rota.ajustarUrl?.(u, new Date());

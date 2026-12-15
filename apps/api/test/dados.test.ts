@@ -84,3 +84,21 @@ describe("acessos", () => {
     expect(r.acessos).toHaveLength(2);
   });
 });
+
+describe("indicadores do Next Fit", () => {
+  it("mostra o último mês e o anterior, sem valores em reais para a recepção", async () => {
+    await prisma.indicadorNextFit.deleteMany();
+    await prisma.indicadorNextFit.createMany({ data: [
+      { chave: "evasao", competencia: "2026-11", valor: 8 },
+      { chave: "em_risco", competencia: "2026-11", valor: 5 },
+      { chave: "receita", competencia: "2026-11", valor: 30000 },
+      { chave: "receita", competencia: "2026-10", valor: 28000 },
+    ] });
+    const r = (await app.inject({ url: "/dados/indicadores", headers: { cookie } })).json();
+    expect(r.competencia).toBe("2026-11");
+    expect(r.valores).toEqual({ evasao: 8, em_risco: 5 });
+    expect(r.anterior).toEqual({});
+    await prisma.indicadorNextFit.deleteMany();
+    expect((await app.inject({ url: "/dados/indicadores", headers: { cookie } })).json().competencia).toBeNull();
+  });
+});

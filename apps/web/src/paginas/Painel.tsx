@@ -4,6 +4,7 @@ import { useDados } from "../tempoReal";
 import { Cabecalho, Esqueleto, Etiqueta, NumeroAnimado, useLargura } from "../visual/componentes";
 import { Icone } from "../visual/Icone";
 import { VISUAL, ehAgente } from "../jogo/personagens";
+import { IndicadoresMes } from "./IndicadoresMes";
 
 /**
  * "Como a Arena está": a empresa num olhar. Cada gráfico tem uma frase que diz o que ele mostra
@@ -210,6 +211,8 @@ export function Painel({ usuario }: { usuario: Usuario }) {
           </ul>
         </Figura>
       </div>
+
+      <IndicadoresMes />
     </>
   );
 }

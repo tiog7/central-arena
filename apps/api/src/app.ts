@@ -251,9 +251,9 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Dados lidos do Next Fit ----------
   app.get("/nextfit/status", { preHandler: autenticar }, async () => {
-    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas"] as const;
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores"] as const;
     // alunos e turmas são lidos de hora em hora: só avisa depois de duas leituras perdidas
-    const limiteMin = (f: string) => (f === "clientes" || f === "turmas" ? 150 : 40);
+    const limiteMin = (f: string) => (f === "indicadores" ? 15 * 60 : f === "clientes" || f === "turmas" ? 150 : 40);
     const agora = Date.now();
     return Promise.all(fontes.map(async (fonte) => {
       const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });
@@ -306,6 +306,21 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
       lidoEm: ultima._max.atualizadoEm,
       horarios: lista.map((t) => ({ id: t.id, turma: t.turma, diaSemana: t.diaSemana, inicio: t.inicio, fim: t.fim, limite: t.limite, matriculados: t.matriculados, vagas: t.limite === null ? null : Math.max(0, t.limite - t.matriculados) })),
     };
+  });
+
+  // Indicadores prontos do painel gerencial do Next Fit (último mês fechado, academia inteira). Reais só para o dono.
+  app.get("/dados/indicadores", { preHandler: autenticar }, async (req) => {
+    const dono = req.user?.papel === "dono";
+    const todos = await prisma.indicadorNextFit.findMany({ orderBy: { competencia: "desc" } });
+    const doMes = todos.find((i) => i.chave === "evasao") ?? todos[0];
+    if (!doMes) return { competencia: null, lidoEm: null, valores: {}, anterior: {} };
+    const mes = doMes.competencia;
+    const [a, m] = mes.split("-").map(Number);
+    const antes = `${m === 1 ? a - 1 : a}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}`;
+    const DINHEIRO = new Set(["ticket_medio", "receita", "vendas"]);
+    const pegar = (c: string) => Object.fromEntries(todos.filter((i) => i.competencia === c && (dono || !DINHEIRO.has(i.chave))).map((i) => [i.chave, i.valor]));
+    const lidoEm = todos.reduce<Date | null>((x, i) => (!x || i.atualizadoEm > x ? i.atualizadoEm : x), null);
+    return { competencia: mes, lidoEm, valores: pegar(mes), anterior: pegar(antes) };
   });
 
   app.get("/dados/estoque", { preHandler: autenticar }, async () => {

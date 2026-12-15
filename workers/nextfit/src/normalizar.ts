@@ -161,6 +161,65 @@ export function normalizarTurmas(json: unknown): Resultado<TurmaLida> {
   return { itens, descartados, ignorados };
 }
 
+/** Um número do painel gerencial do Next Fit, de um mês (competência "AAAA-MM"). */
+export interface IndicadorLido { chave: ChaveIndicador; competencia: string; valor: number }
+export type ChaveIndicador = "evasao" | "renovacao" | "em_risco" | "tempo_medio_meses" | "ticket_medio" | "receita" | "vendas";
+
+/** Totalizadores (um número do mês) e séries (um número por mês) que valem a pena. Custo de aquisição vem zerado: fica fora. */
+const TOTALIZADORES: Record<string, { chave: ChaveIndicador; campo: "Valor" | "ValorEmPercentual" }> = {
+  TotalizadorEvasao: { chave: "evasao", campo: "ValorEmPercentual" },
+  TotalizadorTaxaRenovacao: { chave: "renovacao", campo: "ValorEmPercentual" },
+  TotalizadorClientesEmRisco: { chave: "em_risco", campo: "Valor" },
+  TotalizadorTempoMedioVidaEmMeses: { chave: "tempo_medio_meses", campo: "Valor" },
+};
+const SERIES: Record<string, ChaveIndicador> = { DadosTicketMedio: "ticket_medio", DadosReceita: "receita", DadosVenda: "vendas" };
+
+/** "30/11/2026" -> "2026-11"; ISO -> "AAAA-MM" no horário da Arena. */
+function competencia(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const br = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}`;
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return null;
+  const local = new Date(d.getTime() - 3 * 3600_000);
+  return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Indicadores do painel gerencial. Cada resposta chega como { url, corpo }: o nome do indicador está na URL.
+ * São números da academia inteira, sem nome de aluno.
+ */
+export function normalizarIndicadores(json: unknown): Resultado<IndicadorLido> {
+  const itens: IndicadorLido[] = [];
+  let descartados = 0, ignorados = 0;
+  const r = json as { url?: unknown; corpo?: { Content?: Record<string, unknown> } } | null;
+  const url = typeof r?.url === "string" ? r.url : "";
+  const nome = url.match(/RecuperarIndicador(\w+)/)?.[1];
+  const conteudo = r?.corpo?.Content;
+  if (!nome || !conteudo) return { itens, descartados: 1 };
+  const tot = TOTALIZADORES[nome], serie = SERIES[nome];
+  if (tot) {
+    const mes = competencia(new URL(url).searchParams.get("CompetenciaStr"));
+    const t = conteudo.Totalizador as Record<string, unknown> | undefined;
+    const valor = numero(t?.[tot.campo]);
+    if (!mes || valor === null) return { itens, descartados: 1 };
+    itens.push({ chave: tot.chave, competencia: mes, valor });
+  } else if (serie) {
+    const vistos = new Set<string>();
+    for (const o of Array.isArray(conteudo.Dados) ? conteudo.Dados : []) {
+      const x = o as Record<string, unknown>;
+      // Ticket médio vem duas vezes por mês (dois modos de ver); fica o primeiro.
+      if (x.TipoVisualizacao !== undefined && x.TipoVisualizacao !== 1) continue;
+      const mes = competencia(x.Competencia), valor = numero(x.ValorTotal ?? x.Valor);
+      if (!mes || valor === null) { descartados++; continue; }
+      if (vistos.has(mes)) continue;
+      vistos.add(mes);
+      itens.push({ chave: serie, competencia: mes, valor });
+    }
+  } else ignorados++;
+  return { itens, descartados, ignorados };
+}
+
 export function normalizarAcessos(json: unknown): Resultado<AcessoLido> {
   const itens: AcessoLido[] = [];
   let descartados = 0;

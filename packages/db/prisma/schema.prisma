@@ -181,6 +181,16 @@ model Produto {
 }
 
 /// Registro de cada leitura do robô: base para alertas de "robô parado".
+/// Indicador pronto do painel gerencial do Next Fit, por mês (academia inteira, sem dados de alunos).
+model IndicadorNextFit {
+  chave        String   // evasao, renovacao, em_risco, tempo_medio_meses, ticket_medio, receita, vendas
+  competencia  String   // "2026-11"
+  valor        Float    // % para evasao e renovacao; reais para ticket_medio, receita e vendas
+  atualizadoEm DateTime @updatedAt
+
+  @@id([chave, competencia])
+}
+
 model Leitura {
   id       String    @id @default(cuid())
   fonte    String    // aulas, mensalidades, estoque

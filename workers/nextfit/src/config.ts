@@ -11,7 +11,7 @@
  */
 export const NEXTFIT_APP = "https://app.nextfit.com.br";
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas";
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas" | "indicadores";
 
 export interface Rota {
   fonte: Fonte;
@@ -27,6 +27,8 @@ export interface Rota {
   ajustarUrl?: (url: URL, agora: Date) => void;
   /** Filtros da tela (campo pelo rótulo + valor) aplicados antes de ler. Só mudam a tela do robô, nunca os dados. */
   filtros?: (agora: Date) => { rotulo: string; valor: string }[];
+  /** Guarda junto de cada resposta a URL que a trouxe (quando várias consultas diferentes casam com a rota). */
+  marcarUrl?: boolean;
   /** Minutos entre leituras com a Arena aberta (pode ser fração: 0.5 = 30 s). Fechada, usa INTERVALOS.fechadoMin. */
   intervaloMin: number;
 }
@@ -97,6 +99,16 @@ export const ROTAS: Rota[] = [
     maxPaginas: 1,
     ajustarUrl: (url) => { if (url.searchParams.has("limit")) url.searchParams.set("limit", "500"); },
     intervaloMin: 60,
+  },
+  {
+    // Painel gerencial: indicadores prontos do Next Fit (evasão, renovação, clientes em risco, ticket médio, receita, vendas).
+    // A tela abre no último mês fechado. São números da academia inteira (o Next Fit não separa por modalidade aqui).
+    fonte: "indicadores",
+    pagina: "/dashboardgerencial",
+    resposta: /api\.nextfit\.com\.br\/api\/Indicador(Pessoa|Venda|Receita)\/RecuperarIndicador/i,
+    maxPaginas: 1,
+    marcarUrl: true,
+    intervaloMin: 360,
   },
   { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/(Item\/RecuperarListaView|Produto[^?]*\/?Listar)/i, maxPaginas: 10, intervaloMin: 15 },
 ];

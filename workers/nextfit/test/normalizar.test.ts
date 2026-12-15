@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarIndicadores, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
 import { ajustarPeriodo, dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
@@ -167,5 +167,28 @@ describe("período das mensalidades na consulta do Next Fit", () => {
     const semFiltro = new URL("https://api.nextfit.com.br/api/Receber/Listar?page=1");
     ajustarPeriodo(semFiltro, new Date(), new Date());
     expect(semFiltro.toString()).toBe("https://api.nextfit.com.br/api/Receber/Listar?page=1");
+  });
+});
+
+describe("indicadores do painel gerencial", () => {
+  const base = "https://api.nextfit.com.br/api/IndicadorPessoa/RecuperarIndicador";
+  const q = "?CompetenciaStr=30%2F11%2F2026&DataInicialStr=01%2F11%2F2026&DataFinalStr=30%2F11%2F2026";
+  it("lê o totalizador do mês pelo nome na URL", () => {
+    const r = normalizarIndicadores({ url: `${base}TotalizadorEvasao${q}`, corpo: { Content: { Totalizador: { Valor: 0.1, ValorEmPercentual: 10, Meta: 0 } } } });
+    expect(r.itens).toEqual([{ chave: "evasao", competencia: "2026-11", valor: 10 }]);
+    const risco = normalizarIndicadores({ url: `${base}TotalizadorClientesEmRisco${q}`, corpo: { Content: { Totalizador: { Valor: 7, ValorEmPercentual: 0 } } } });
+    expect(risco.itens).toEqual([{ chave: "em_risco", competencia: "2026-11", valor: 7 }]);
+  });
+  it("lê as séries por mês, uma vez cada", () => {
+    const r = normalizarIndicadores({ url: `${base}DadosTicketMedio${q}`, corpo: { Content: { Dados: [
+      { Valor: 150, ValorTotal: 150, Competencia: "2026-10-01T03:00:00Z", TipoVisualizacao: 1 },
+      { Valor: 150, ValorTotal: 150, Competencia: "2026-10-01T03:00:00Z", TipoVisualizacao: 2 },
+      { Valor: 160.5, ValorTotal: 160.5, Competencia: "2026-11-01T03:00:00Z", TipoVisualizacao: 1 },
+    ] } } });
+    expect(r.itens).toEqual([{ chave: "ticket_medio", competencia: "2026-10", valor: 150 }, { chave: "ticket_medio", competencia: "2026-11", valor: 160.5 }]);
+  });
+  it("ignora o que não usa e descarta resposta estranha", () => {
+    expect(normalizarIndicadores({ url: `${base}TotalizadorCustoAquisicaoCliente${q}`, corpo: { Content: { Totalizador: { Valor: 0 } } } })).toMatchObject({ itens: [], ignorados: 1 });
+    expect(normalizarIndicadores({ corpo: {} })).toMatchObject({ itens: [], descartados: 1 });
   });
 });

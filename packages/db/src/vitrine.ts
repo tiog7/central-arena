@@ -36,7 +36,7 @@ async function main() {
     prisma.diario.deleteMany(), prisma.aprovacao.deleteMany(), prisma.aviso.deleteMany(), prisma.recado.deleteMany(), prisma.tarefa.deleteMany(),
     prisma.execucao.deleteMany(), prisma.leitura.deleteMany(), prisma.aula.deleteMany(), prisma.acesso.deleteMany(), prisma.mensalidade.deleteMany(),
     prisma.produto.deleteMany(), prisma.missao.deleteMany(), prisma.pontosArena.deleteMany(), prisma.conquista.deleteMany(), prisma.diaArena.deleteMany(),
-    prisma.turma.deleteMany(), prisma.ocupacaoTurma.deleteMany(), prisma.cliente.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
+    prisma.turma.deleteMany(), prisma.ocupacaoTurma.deleteMany(), prisma.indicadorNextFit.deleteMany(), prisma.cliente.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
     prisma.leiVersao.deleteMany(), prisma.permissaoAgente.deleteMany(), prisma.usuario.deleteMany(),
   ]);
 
@@ -121,6 +121,18 @@ async function main() {
     }
   }
 
+  // Indicadores do painel gerencial (números inventados), do último mês fechado e do anterior.
+  const fechado = new Date(Date.now() + SP); fechado.setUTCDate(1); fechado.setUTCMonth(fechado.getUTCMonth() - 1);
+  const mesStr = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const antes = new Date(fechado); antes.setUTCMonth(antes.getUTCMonth() - 1);
+  await prisma.indicadorNextFit.createMany({ data: [
+    { chave: "evasao", competencia: mesStr(fechado), valor: 6.2 }, { chave: "renovacao", competencia: mesStr(fechado), valor: 71.5 },
+    { chave: "em_risco", competencia: mesStr(fechado), valor: 4 }, { chave: "tempo_medio_meses", competencia: mesStr(fechado), valor: 7.3 },
+    { chave: "receita", competencia: mesStr(fechado), valor: 9800 }, { chave: "receita", competencia: mesStr(antes), valor: 9150 },
+    { chave: "vendas", competencia: mesStr(fechado), valor: 10400 }, { chave: "vendas", competencia: mesStr(antes), valor: 9900 },
+    { chave: "ticket_medio", competencia: mesStr(fechado), valor: 196 }, { chave: "ticket_medio", competencia: mesStr(antes), valor: 190 },
+  ] });
+
   const produtos = [["Touca de silicone", 14, 4500], ["Óculos de natação", 2, 6500], ["Prendedor de nariz", 0, 1500], ["Protetor de ouvido", 9, 2000], ["Camiseta Arena", 4, 5900], ["Squeeze Arena", 11, 3500]] as const;
   for (const [i, [descricao, quantidade, preco]] of produtos.entries()) await prisma.produto.create({ data: { nextfitId: `v-p-${i}`, descricao, quantidade, precoCentavos: preco, minimo: 3 } });
 
@@ -157,7 +169,7 @@ async function main() {
   }
   await prisma.execucao.create({ data: { chave: "batimento:robo", ultimaEm: agora } });
   await prisma.execucao.create({ data: { chave: "batimento:agentes", ultimaEm: agora } });
-  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11], ["clientes", 40, 25], ["turmas", 57, 25]] as const) {
+  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11], ["clientes", 40, 25], ["turmas", 57, 25], ["indicadores", 10, 120]] as const) {
     await prisma.leitura.create({ data: { fonte, inicio: minAtras(min + 0.1), fim: minAtras(min), ok: true, itens } });
   }
   await prisma.pontosArena.createMany({ data: Array.from({ length: 18 }, (_, i) => ({ pontos: 10 + (i % 3) * 5, motivo: "Missão do dia concluída", criadoEm: minAtras(i * 600) })) });

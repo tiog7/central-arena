@@ -3,7 +3,7 @@ import { prisma } from "@arena/db";
 import { INTERVALOS, ROTAS, type Fonte, type Rota } from "./config";
 import { Coletor, LimiteNextFit, LoginManual } from "./coletor";
 import { arenaAberta, comTentativas, esperaAposFalhasMin, fontesVencidas, msAteProxima } from "./agendador";
-import { normalizarAcessos, normalizarAulas, normalizarClientes, normalizarEstoque, normalizarMensalidades, normalizarTurmas } from "./normalizar";
+import { normalizarAcessos, normalizarAulas, normalizarClientes, normalizarEstoque, normalizarMensalidades, normalizarIndicadores, normalizarTurmas } from "./normalizar";
 import { registrarLeitura, salvar } from "./salvar";
 
 /**
@@ -20,6 +20,7 @@ const NORMALIZAR: Record<Fonte, (json: unknown) => { itens: any[]; descartados: 
   estoque: normalizarEstoque,
   clientes: normalizarClientes,
   turmas: normalizarTurmas,
+  indicadores: normalizarIndicadores,
 };
 
 const coletor = new Coletor({
