@@ -68,6 +68,9 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
   const tela = useRef<HTMLCanvasElement>(null);
   const nomes = useRef<HTMLCanvasElement>(null);
   const cena = useRef<Cena | null>(null);
+  // os dados mais novos: a cena fica pronta depois deles chegarem e precisa começar já com as pessoas
+  const ultimos = useRef(dados);
+  ultimos.current = dados;
   const cam = useRef({ zoom: 1, x: 0, y: 0, escala: 1, centrado: false });
   const [zoom, setZoom] = useState(1);
   const [cartao, setCartao] = useState<(InfoPessoa & { px: number; py: number }) | null>(null);
@@ -129,7 +132,7 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
     const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
     c.debug = q.get("debug") === "1";
     if (q.has("debug") && q.get("hora")) c.horaFixa = Number(q.get("hora"));
-    c.atualizar(dados);
+    c.atualizar(ultimos.current);
 
     const ajustar = () => {
       const n = nomes.current;
