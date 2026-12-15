@@ -1,5 +1,25 @@
 # Progresso (ler primeiro ao voltar)
 
+## Etapa G: caixa da recepção e Next Fit mais perto (15/12/2026, desde 18h40)
+Pedido do Fabiano: trazer todos os dados importantes do Next Fit e fiscalizar a Arena por completo, inclusive o caixa da recepção (quem pagou, forma de pagamento, quanto tem no caixa), com algum recurso de interação. Prompt em `prompts/etapa-g-caixa.md`.
+
+### Feito
+- Robô lê o caixa da recepção no Next Fit, só leitura: caixa aberto a cada 5 min (lançamentos e resumo) e histórico de caixas de hora em hora. Somas conferidas com o resumo do próprio Next Fit.
+- Cada recebimento é ligado à mensalidade (o código do lançamento é o da conta a receber): a tela mostra quem pagou, a forma e o horário.
+- Tela **Caixa** (menu Mais): caixa aberto, recebimentos por forma de pagamento, lançamentos, pontos de atenção e caixas anteriores. Valores em reais só para o dono; a recepção vê quem pagou e a forma.
+- Conferência: a recepção conta as cédulas e moedas na tela; a Central soma e compara com o dinheiro que o Next Fit diz que está na gaveta. Fica guardado quem contou, quando e quanto. O Fabiano recebe um aviso (alerta se não bateu) e aprova ou comenta. Nada é lançado no Next Fit.
+- Conferências automáticas: abertura diferente do troco deixado no caixa anterior, caixa aberto há mais de 14 h, lançamento que não é recebimento nem retirada (possível estorno) e retiradas do caixa.
+- Vendas do mês (Financeiro > Vendas, a cada 30 min) com desconto; desconto de 25% ou mais (e pelo menos R$ 20) aparece marcado e vira ponto de atenção (só dono).
+- Painel operacional do Next Fit (a cada 6 h): ocupação das turmas, planos a vencer, planos encerrados por motivo (venceram sem renovar ou cancelados: perda de renda, mudança de endereço…), aniversariantes (só a contagem) e avaliações físicas vencidas. Aparecem em "Como a Arena está".
+- Falhas do robô com texto curto para a equipe ("O Next Fit não respondeu agora. O robô tenta de novo sozinho."); o detalhe técnico continua no log.
+- Piscina ao vivo leve no celular: o cenário é montado num Worker (fora da tela principal) e as telas não ligam a aceleração de vídeo na primeira pintura; quadros mais espaçados em aparelho lento. Lighthouse celular ficou entre 89 e 92 em quase todas as rodadas (antes variava de 70 a 88).
+- Consertado: a Piscina ao vivo só mostrava quem estava na água a partir da leitura seguinte; agora começa com as pessoas.
+- Central do PC religada com backup antes (`C:\CentralArena\backups`), nada apagado.
+
+### Ficou para depois
+- Avaliações físicas e treinos: o Next Fit da Arena não usa (contagem zero); a Central mostra só se aparecer.
+- Frequência por professor: o painel do professor do Next Fit não separa por professor; fica para quando houver relatório com esse corte.
+
 ## Etapa F: Central profissional e só alunos ativos (14/12/2026, desde 13h40)
 Pedido do Fabiano: prompt para aperfeiçoar tudo e tirar o máximo do Next Fit; daqui pra frente só alunos ativos (inativos e mensalidades vencidas há mais de 30 dias não contam). Prompt em `prompts/etapa-f-profissional.md`.
 

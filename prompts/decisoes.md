@@ -54,3 +54,15 @@
 - Indicadores do Next Fit (15/12/2026): lidos do painel gerencial a cada 6 horas, do último mês fechado, da academia inteira (o painel não separa modalidade; está escrito na tela). Evasão, renovação, alunos em risco e tempo médio para todos; receita, vendas e ticket médio só para o dono. Custo de aquisição vem zerado e ficou fora.
 - Ficou para depois no Next Fit: inadimplência do painel financeiro (a Central já calcula a sua, com a regra dos ativos), contratos/planos e caixa.
 
+## Etapa G (15/12/2026): caixa da recepção
+- Caixa só leitura no Next Fit: a Central nunca abre, fecha, lança nem estorna nada lá. A conferência da recepção fica só na Central.
+- Formas de pagamento do Next Fit: 1 crédito, 2 débito, 3 dinheiro, 10 PIX ou depósito (conferido com o resumo do caixa). Tipos: 1 entrada, 2 retirada (sangria), 3 abertura.
+- Quem pagou: o lançamento de origem 7 (conta a receber) traz o código da mensalidade; a Central usa o nome do aluno que já tem. Outros lançamentos aparecem como "Retirada do caixa" ou "Outro lançamento".
+- Dinheiro esperado na gaveta: o "saldo em dinheiro" do caixa aberto; se o caixa foi fechado há menos de 3 h, o troco deixado nele.
+- Tolerância da conferência: R$ 1,00 (moedas). Acima disso, o aviso ao Fabiano é alerta.
+- Reais (valores, saldos, diferença e cédulas) só para o dono; a recepção vê quem pagou, a forma, o horário e o próprio total contado.
+- Desconto fora do comum: 25% ou mais do preço cheio e pelo menos R$ 20. Só o dono vê.
+- Aniversariantes: só a contagem; nomes e telefones ficam no Next Fit.
+- Planos encerrados por motivo: "Automático" quer dizer que venceu e não renovou; os outros motivos são cancelamentos.
+- Falhas do robô: a tela mostra uma frase curta; a mensagem técnica fica no log do robô.
+

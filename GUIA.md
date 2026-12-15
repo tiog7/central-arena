@@ -177,6 +177,7 @@ Abra o endereço no Chrome ou no Edge. Para instalar como aplicativo, use o íco
 | Como a Arena está | A semana num olhar e os **indicadores do último mês fechado** lidos do Next Fit (evasão, renovação, alunos em risco, tempo médio; receita, vendas e ticket médio só para o dono) |
 | Piscina ao vivo | Quem está na água, quem chegou, o "X de Y" da aula e a **lotação das turmas da semana** (vagas e horários lotados) |
 | Mensalidades | Em dia, a vencer, atrasadas e **lembretes prontos para aprovar** |
+| Caixa | O **caixa da recepção** lido do Next Fit: caixa aberto, quem pagou e a forma, **conferência das cédulas** pela recepção e revisão do Fabiano; vendas do mês e descontos fora do comum (reais só para o dono) |
 | Acessos e Estoque | Movimento por hora, sumidos e o que precisa repor |
 | Recados e tarefas | Conversa entre Fabiano e recepção; o Gerente cria as tarefas e lembra os prazos |
 | Conteúdo | Pautas da semana, roteiro, envio do vídeo gravado, prévia editada e calendário |
@@ -186,6 +187,8 @@ Abra o endereço no Chrome ou no Edge. Para instalar como aplicativo, use o íco
 **Só alunos ativos (desde 14/12/2026):** a Central lê do Next Fit a situação de cada aluno (ativo, bloqueado ou inativo) de hora em hora. Mensalidade em aberto de aluno inativo, ou vencida há mais de 30 dias, não entra em contas, listas, avisos nem nos agentes. O que já foi recebido continua contando. Nada é apagado: se o aluno voltar a ficar ativo, as mensalidades dele voltam a aparecer. A tela Mensalidades mostra quantas ficaram de fora. Aluno bloqueado continua contando, porque em geral é só uma mensalidade recente em aberto.
 
 **Atraso de 20 dias ou mais:** o Financeiro não prepara mais lembrete; abre um aviso "Conversar com…" na tela Agentes, porque negociação é com uma pessoa (Lei 6). Há 10 dias para isso antes de a mensalidade sair das contas, aos 30 dias.
+
+**Caixa da recepção:** no fim do turno, abra **Caixa** (menu Mais), conte as cédulas e moedas da gaveta e toque em "Registrar contagem". A Central compara com o que o Next Fit diz que está no caixa e avisa o Fabiano (alerta se a diferença passar de R$ 1). O Fabiano aprova ou comenta na mesma tela. Nada é lançado no Next Fit: abrir, fechar e lançar continuam lá, como sempre.
 
 **Lembretes de mensalidade:** o Financeiro prepara, alguém aprova (ou edita, ou recusa) e manda pelo WhatsApp da recepção (botão "Abrir no WhatsApp"). Depois toque em "Já enviei". Nada é enviado sozinho.
 
