@@ -10,7 +10,7 @@ type Aula = { id: string; nome: string; inicio: string; fim: string; ocupadas: n
 export type PiscinaVivo = { agora: string; emAndamento: Aula[]; proxima: Aula | null; esperando: (Pessoa & { aula: string; inicioAula: string })[]; negadosRecentes: Pessoa[] };
 type Status = { fonte: string; ultimaLeituraOk: string | null; minutosDesdeOk: number | null; itens: number; alerta: string | null };
 
-const NOMES: Record<string, string> = { aulas: "Agenda e aulas", acessos: "Acessos de hoje", mensalidades: "Mensalidades", estoque: "Estoque", clientes: "Alunos", turmas: "Turmas da semana", indicadores: "Indicadores do mês" };
+const NOMES: Record<string, string> = { aulas: "Agenda e aulas", acessos: "Acessos de hoje", mensalidades: "Mensalidades", estoque: "Estoque", clientes: "Alunos", turmas: "Turmas da semana", indicadores: "Indicadores do mês", caixa: "Caixa aberto", caixas: "Histórico de caixas" };
 
 const ehPiscina = (x: unknown): x is PiscinaVivo =>
   !!x && typeof x === "object" && Array.isArray((x as PiscinaVivo).emAndamento) && Array.isArray((x as PiscinaVivo).esperando);

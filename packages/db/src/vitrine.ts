@@ -36,7 +36,7 @@ async function main() {
     prisma.diario.deleteMany(), prisma.aprovacao.deleteMany(), prisma.aviso.deleteMany(), prisma.recado.deleteMany(), prisma.tarefa.deleteMany(),
     prisma.execucao.deleteMany(), prisma.leitura.deleteMany(), prisma.aula.deleteMany(), prisma.acesso.deleteMany(), prisma.mensalidade.deleteMany(),
     prisma.produto.deleteMany(), prisma.missao.deleteMany(), prisma.pontosArena.deleteMany(), prisma.conquista.deleteMany(), prisma.diaArena.deleteMany(),
-    prisma.turma.deleteMany(), prisma.ocupacaoTurma.deleteMany(), prisma.indicadorNextFit.deleteMany(), prisma.cliente.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
+    prisma.turma.deleteMany(), prisma.ocupacaoTurma.deleteMany(), prisma.indicadorNextFit.deleteMany(), prisma.caixaMovimento.deleteMany(), prisma.caixaSessao.deleteMany(), prisma.conferenciaCaixa.deleteMany(), prisma.cliente.deleteMany(), prisma.configuracao.deleteMany(), prisma.preferenciasUsuario.deleteMany(), prisma.inscricaoPush.deleteMany(),
     prisma.leiVersao.deleteMany(), prisma.permissaoAgente.deleteMany(), prisma.usuario.deleteMany(),
   ]);
 
@@ -133,6 +133,22 @@ async function main() {
     { chave: "ticket_medio", competencia: mesStr(fechado), valor: 196 }, { chave: "ticket_medio", competencia: mesStr(antes), valor: 190 },
   ] });
 
+  // Caixa da recepção (inventado): dois caixas fechados e o aberto de agora, com recebimentos ligados às mensalidades.
+  const h = (horas: number) => new Date(Date.now() - horas * 3600_000);
+  await prisma.caixaSessao.createMany({ data: [
+    { nextfitId: "v-cx-1", abertura: h(34), fechamento: h(27), aberto: false, abertoPor: "Recepção manhã", fechadoPor: "Recepção manhã", saldoInicialDinheiro: 10000, entradasCentavos: 98000, saidasCentavos: 0, trocoCentavos: 25000 },
+    { nextfitId: "v-cx-2", abertura: h(27), fechamento: h(14), aberto: false, abertoPor: "Recepção tarde", fechadoPor: "Recepção tarde", saldoInicialDinheiro: 25000, entradasCentavos: 132000, saidasCentavos: 40000, trocoCentavos: 15000 },
+    { nextfitId: "v-cx-3", abertura: h(5), aberto: true, abertoPor: "Recepção manhã", saldoInicialDinheiro: 15000, entradasCentavos: 84000, saidasCentavos: 0, saldoDinheiroCentavos: 37000,
+      porForma: { dinheiro: 22000, pix: 40000, debito: 22000, credito: 0, cheque: 0, outro: 0 } },
+  ] });
+  const pagas = await prisma.mensalidade.findMany({ where: { situacao: "recebido" }, take: 4, orderBy: { nextfitId: "asc" } });
+  const formas = ["pix", "dinheiro", "debito", "pix"];
+  await prisma.caixaMovimento.create({ data: { nextfitId: "v-mv-0", caixaNextfitId: "v-cx-3", dataHora: h(5), tipo: "abertura", forma: "dinheiro", valorCentavos: 15000, origem: 136 } });
+  for (const [i, m] of pagas.entries()) {
+    await prisma.caixaMovimento.create({ data: { nextfitId: `v-mv-${i + 1}`, caixaNextfitId: "v-cx-3", dataHora: h(4 - i), tipo: "entrada", forma: formas[i]!, valorCentavos: [20000, 22000, 22000, 20000][i]!, origem: 7, codigoOrigem: m.nextfitId } });
+  }
+  await prisma.conferenciaCaixa.create({ data: { caixaNextfitId: "v-cx-2", contadoPorId: "vitrine", contadoPorNome: "Recepção tarde", contadoEm: h(14), cedulas: { "10000": 1, "2000": 2, "1000": 1 }, contadoCentavos: 15000, esperadoCentavos: 15000, diferencaCentavos: 0, situacao: "aprovada", revisadoEm: h(13) } });
+
   const produtos = [["Touca de silicone", 14, 4500], ["Óculos de natação", 2, 6500], ["Prendedor de nariz", 0, 1500], ["Protetor de ouvido", 9, 2000], ["Camiseta Arena", 4, 5900], ["Squeeze Arena", 11, 3500]] as const;
   for (const [i, [descricao, quantidade, preco]] of produtos.entries()) await prisma.produto.create({ data: { nextfitId: `v-p-${i}`, descricao, quantidade, precoCentavos: preco, minimo: 3 } });
 
@@ -169,7 +185,7 @@ async function main() {
   }
   await prisma.execucao.create({ data: { chave: "batimento:robo", ultimaEm: agora } });
   await prisma.execucao.create({ data: { chave: "batimento:agentes", ultimaEm: agora } });
-  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11], ["clientes", 40, 25], ["turmas", 57, 25], ["indicadores", 10, 120]] as const) {
+  for (const [fonte, itens, min] of [["acessos", 312, 0.4], ["aulas", 64, 0.8], ["mensalidades", 52, 9], ["estoque", 6, 11], ["clientes", 40, 25], ["turmas", 57, 25], ["indicadores", 10, 120], ["caixa", 5, 2], ["caixas", 3, 30]] as const) {
     await prisma.leitura.create({ data: { fonte, inicio: minAtras(min + 0.1), fim: minAtras(min), ok: true, itens } });
   }
   await prisma.pontosArena.createMany({ data: Array.from({ length: 18 }, (_, i) => ({ pontos: 10 + (i % 3) * 5, motivo: "Missão do dia concluída", criadoEm: minAtras(i * 600) })) });

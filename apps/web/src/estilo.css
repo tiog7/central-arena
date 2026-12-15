@@ -149,6 +149,16 @@ main:has(.piscina-layout) { max-width: 1520px; }
 .linha { display: flex; gap: var(--e-3); flex-wrap: wrap; align-items: center; }
 .suave { color: var(--texto-2); font-size: var(--t-sm); }
 .erro { background: var(--cor-alerta-fundo); color: var(--cor-alerta); padding: var(--e-3) var(--e-4); border-radius: var(--r-md); margin-bottom: var(--e-3); font-weight: 500; }
+/* Caixa: contagem de cédulas, pontos de atenção e conferências */
+.contagem-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: var(--e-2); }
+.contagem-item { display: grid; gap: 4px; font-size: var(--t-sm); color: var(--texto-2); font-weight: 600; }
+.contagem-item input { width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.lista-pontos, .lista-conferencias { list-style: none; margin: var(--e-3) 0 0; padding: 0; display: grid; gap: var(--e-3); }
+.lista-pontos li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+.lista-conferencias li { padding-bottom: var(--e-3); border-bottom: 1px solid var(--borda); }
+.lista-conferencias li:last-child { border-bottom: 0; padding-bottom: 0; }
+.revisar-conferencia { display: grid; gap: var(--e-2); margin-top: var(--e-2); }
+.aviso-caixa { background: var(--cor-aviso-fundo); color: var(--cor-aviso); padding: var(--e-3) var(--e-4); border-radius: var(--r-md); }
 .ok { background: var(--cor-ok-fundo); color: var(--cor-ok); padding: var(--e-3) var(--e-4); border-radius: var(--r-md); margin-bottom: var(--e-3); }
 .abas { display: flex; gap: var(--e-2); flex-wrap: wrap; margin-bottom: var(--e-4); }
 .abas button { background: var(--superficie-2); color: var(--texto); box-shadow: none; }
@@ -191,6 +201,8 @@ main:has(.piscina-layout) { max-width: 1520px; }
 .numero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--marca); }
 .numero > span { color: var(--texto-2); font-size: var(--t-sm); font-weight: 600; display: flex; align-items: center; gap: var(--e-2); }
 .numero b { font-family: var(--fonte-titulo); font-size: var(--t-num); font-style: italic; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+/* valores em reais são mais longos: diminuem para caber no cartão do celular */
+.numero.reais b { font-size: min(var(--t-num), 7vw); overflow-wrap: anywhere; }
 .numero small { color: var(--texto-2); font-size: var(--t-sm); }
 .numero.alerta-n::before { background: var(--cor-alerta); }
 .numero.alerta-n b { color: var(--cor-alerta); }

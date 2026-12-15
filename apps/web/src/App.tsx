@@ -17,6 +17,7 @@ const Mensalidades = lazy(() => import("./paginas/Mensalidades").then((m) => ({ 
 const Acessos = lazy(() => import("./paginas/Acessos").then((m) => ({ default: m.Acessos })));
 const Painel = lazy(() => import("./paginas/Painel").then((m) => ({ default: m.Painel })));
 const Estoque = lazy(() => import("./paginas/Estoque").then((m) => ({ default: m.Estoque })));
+const Caixa = lazy(() => import("./paginas/Caixa").then((m) => ({ default: m.Caixa })));
 import { Conexao, hora, TempoRealProvider } from "./tempoReal";
 import { Icone } from "./visual/Icone";
 import { BotaoComando, Comando, type ItemComando } from "./visual/Comando";
@@ -29,6 +30,7 @@ const PAGINAS = [
   { id: "missoes", nome: "Missões do dia", curto: "Missões", icone: "missoes", C: Missoes, principal: true },
   { id: "piscina", nome: "Piscina ao vivo", curto: "Piscina", icone: "piscina", C: Piscina, principal: true },
   { id: "mensalidades", nome: "Mensalidades", curto: "Mensal.", icone: "mensalidades", C: Mensalidades, principal: false },
+  { id: "caixa", nome: "Caixa", curto: "Caixa", icone: "caixa", C: Caixa, principal: false },
   { id: "acessos", nome: "Acessos", curto: "Acessos", icone: "acessos", C: Acessos, principal: false },
   { id: "estoque", nome: "Estoque", curto: "Estoque", icone: "estoque", C: Estoque, principal: false },
   { id: "recados", nome: "Recados e tarefas", curto: "Recados", icone: "recados", C: Recados, principal: false },
