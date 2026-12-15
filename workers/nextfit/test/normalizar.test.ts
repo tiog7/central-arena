@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarIndicadores, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarIndicadores, normalizarCaixa, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
 import { ajustarPeriodo, dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
@@ -190,5 +190,34 @@ describe("indicadores do painel gerencial", () => {
   it("ignora o que não usa e descarta resposta estranha", () => {
     expect(normalizarIndicadores({ url: `${base}TotalizadorCustoAquisicaoCliente${q}`, corpo: { Content: { Totalizador: { Valor: 0 } } } })).toMatchObject({ itens: [], ignorados: 1 });
     expect(normalizarIndicadores({ corpo: {} })).toMatchObject({ itens: [], descartados: 1 });
+  });
+});
+
+describe("caixa da recepção", () => {
+  const api = "https://api.nextfit.com.br/api";
+  it("lê o resumo do caixa aberto por forma de pagamento, em centavos", () => {
+    const r = normalizarCaixa({ url: `${api}/Caixa/RecuperarResumoCaixa?CodigoCaixa=9`, corpo: { Content: { Id: 9, DataAbertura: "2026-12-14T21:33:21Z", Status: 1, UsuarioAbertura: { Nome: "Recepção" },
+      Resumo: { SaldoInicialEmDinheiro: 100, ValorTotalEntrada: 250.5, ValorEntradaDinheiro: 50, ValorEntradaCartaoCredito: 100.5, ValorEntradaCartaoDebito: 0, ValorEntradaCheque: 0, ValorEntradaDepositoBancario: 100, ValorTotalSaida: 20, SaldoEmDinheiro: 130 } } } });
+    expect(r.itens).toEqual([expect.objectContaining({ tipo: "sessao", nextfitId: "9", aberto: true, saldoInicialDinheiro: 10000, entradasCentavos: 25050, saidasCentavos: 2000, saldoDinheiroCentavos: 13000,
+      porForma: { dinheiro: 5000, pix: 10000, debito: 0, credito: 10050, cheque: 0, outro: 0 } })]);
+  });
+  it("lê os lançamentos com a forma de pagamento e o caixa do filtro", () => {
+    const filtro = encodeURIComponent(JSON.stringify([{ property: "CodigoCaixa", operator: "equal", value: 9 }]));
+    const r = normalizarCaixa({ url: `${api}/CaixaMovimento/Listar?limit=500&filter=${filtro}`, corpo: { Content: [
+      { Id: 1, DataHora: "2026-12-15T12:00:00Z", Origem: 7, MetodoPagamento: 10, Tipo: 1, Valor: 189.9, CodigoOrigem: 555 },
+      { Id: 2, DataHora: "2026-12-15T13:00:00Z", Origem: 10, MetodoPagamento: 3, Tipo: 2, Valor: 50, CodigoOrigem: 0 },
+      { Id: 3, DataHora: "2026-12-15T13:00:00Z", Origem: 7, MetodoPagamento: 99, Tipo: 8, Valor: 10, CodigoOrigem: 1 },
+      { Id: 4, Origem: 7, Valor: 1 },
+    ] } });
+    expect(r.descartados).toBe(1);
+    expect(r.itens.map((i) => i.tipo === "movimento" && [i.caixaNextfitId, i.tipoMov, i.forma, i.valorCentavos, i.codigoOrigem])).toEqual([
+      ["9", "entrada", "pix", 18990, "555"], ["9", "saida", "dinheiro", 5000, "0"], ["9", "outro", "outro", 1000, "1"]]);
+  });
+  it("lê a lista de caixas com o troco deixado ao fechar", () => {
+    const r = normalizarCaixa({ url: `${api}/caixa?limit=60`, corpo: { Content: [
+      { Id: 8, DataAbertura: "2026-12-14T10:00:00Z", DataFechamento: "2026-12-14T21:00:00Z", Status: 2, Troco: 749.9, Resumo: { ValorTotalEntrada: 699.4, ValorTotalSaida: 0 } },
+      { Id: 9, DataAbertura: "2026-12-14T21:33:00Z", DataFechamento: null, Status: 1, Troco: 0, Resumo: { ValorTotalEntrada: 10, ValorTotalSaida: 0 } },
+    ] } });
+    expect(r.itens.map((i) => i.tipo === "sessao" && [i.nextfitId, i.aberto, i.trocoCentavos, i.entradasCentavos])).toEqual([["8", false, 74990, 69940], ["9", true, null, 1000]]);
   });
 });

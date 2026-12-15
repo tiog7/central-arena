@@ -191,6 +191,61 @@ model IndicadorNextFit {
   @@id([chave, competencia])
 }
 
+/// Caixa da recepção no Next Fit (uma abertura até o fechamento). Só leitura. Valores em centavos.
+model CaixaSessao {
+  id                   String    @id @default(cuid())
+  nextfitId            String    @unique
+  abertura             DateTime
+  fechamento           DateTime?
+  aberto               Boolean
+  abertoPor            String?
+  fechadoPor           String?
+  saldoInicialDinheiro Int?      // troco com que abriu (só no caixa lido por dentro)
+  entradasCentavos     Int
+  saidasCentavos       Int
+  trocoCentavos        Int?      // dinheiro deixado na gaveta ao fechar
+  saldoDinheiroCentavos Int?     // dinheiro que deveria estar na gaveta agora (caixa aberto)
+  porForma             Json?     // { dinheiro, credito, debito, pix, cheque } em centavos
+  atualizadoEm         DateTime  @updatedAt
+
+  @@index([abertura])
+}
+
+/// Cada lançamento do caixa no Next Fit: recebimento, sangria, abertura. Sem nome: o aluno vem da mensalidade ligada.
+model CaixaMovimento {
+  id             String   @id @default(cuid())
+  nextfitId      String   @unique
+  caixaNextfitId String
+  dataHora       DateTime
+  tipo           String   // entrada, saida, abertura, outro
+  forma          String   // dinheiro, pix, debito, credito, cheque, outro
+  valorCentavos  Int
+  origem         Int      // 7 recebimento de conta, 10 retirada, 136 abertura (códigos do Next Fit)
+  codigoOrigem   String?  // nas entradas de recebimento, é o id da conta a receber (= Mensalidade.nextfitId)
+  atualizadoEm   DateTime @updatedAt
+
+  @@index([caixaNextfitId])
+  @@index([dataHora])
+}
+
+/// Fechamento conferido na Central: a recepção conta as cédulas e a Central compara com o Next Fit. Nada vai para o Next Fit.
+model ConferenciaCaixa {
+  id                 String    @id @default(cuid())
+  caixaNextfitId     String?
+  contadoPorId       String
+  contadoPorNome     String
+  contadoEm          DateTime  @default(now())
+  cedulas            Json      // { "20000": 2, "5000": 1, ... } valor da cédula/moeda em centavos -> quantidade
+  contadoCentavos    Int
+  esperadoCentavos   Int?      // dinheiro que o Next Fit dizia ter na gaveta no momento da contagem
+  diferencaCentavos  Int?      // contado - esperado
+  situacao           String    @default("pendente") // pendente, aprovada, comentada
+  comentario         String?
+  revisadoEm         DateTime?
+
+  @@index([contadoEm])
+}
+
 model Leitura {
   id       String    @id @default(cuid())
   fonte    String    // aulas, mensalidades, estoque

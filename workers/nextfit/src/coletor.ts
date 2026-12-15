@@ -103,7 +103,7 @@ export class Coletor {
    * outro dia, sessão recusada ou resposta estranha). Nunca faz outro método além de GET.
    */
   async consultar(rota: Rota): Promise<unknown[] | null> {
-    if (!this.temModelo(rota.fonte)) return null;
+    if (rota.semConsulta || !this.temModelo(rota.fonte)) return null;
     const m = this.modelos.get(rota.fonte)!;
     const aba = await this.abaDeConsulta();
     const res = await aba.evaluate(async (pedidos) => {

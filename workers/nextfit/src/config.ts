@@ -11,7 +11,7 @@
  */
 export const NEXTFIT_APP = "https://app.nextfit.com.br";
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas" | "indicadores";
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas" | "indicadores" | "caixa" | "caixas";
 
 export interface Rota {
   fonte: Fonte;
@@ -27,6 +27,8 @@ export interface Rota {
   ajustarUrl?: (url: URL, agora: Date) => void;
   /** Filtros da tela (campo pelo rótulo + valor) aplicados antes de ler. Só mudam a tela do robô, nunca os dados. */
   filtros?: (agora: Date) => { rotulo: string; valor: string }[];
+  /** Sempre lê a tela (sem repetir a consulta anterior): o endereço muda sozinho, como o caixa aberto da vez. */
+  semConsulta?: boolean;
   /** Guarda junto de cada resposta a URL que a trouxe (quando várias consultas diferentes casam com a rota). */
   marcarUrl?: boolean;
   /** Minutos entre leituras com a Arena aberta (pode ser fração: 0.5 = 30 s). Fechada, usa INTERVALOS.fechadoMin. */
@@ -109,6 +111,28 @@ export const ROTAS: Rota[] = [
     maxPaginas: 1,
     marcarUrl: true,
     intervaloMin: 360,
+  },
+  {
+    // Caixa aberto da recepção (Financeiro > Caixa): resumo por forma de pagamento e todos os lançamentos. Só leitura.
+    // A tela abre direto no caixa aberto (/financeiro/caixa/<id>); por isso sempre lê a tela, e não a consulta anterior.
+    fonte: "caixa",
+    pagina: "/financeiro/caixa",
+    resposta: /api\.nextfit\.com\.br\/api\/(caixa\?|CaixaMovimento\/Listar|Caixa\/RecuperarResumoCaixa)/i,
+    maxPaginas: 1,
+    marcarUrl: true,
+    semConsulta: true,
+    ajustarUrl: (url) => { if (/CaixaMovimento/i.test(url.pathname)) url.searchParams.set("limit", "500"); },
+    intervaloMin: 5,
+  },
+  {
+    // Histórico de caixas (abertos e fechados): quem abriu e fechou, entradas, saídas e o troco deixado na gaveta.
+    fonte: "caixas",
+    pagina: "/financeiro/caixa",
+    resposta: /api\.nextfit\.com\.br\/api\/caixa\?/i,
+    maxPaginas: 1,
+    marcarUrl: true,
+    ajustarUrl: (url) => { url.searchParams.set("filter", "[]"); url.searchParams.set("limit", "60"); },
+    intervaloMin: 60,
   },
   { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/(Item\/RecuperarListaView|Produto[^?]*\/?Listar)/i, maxPaginas: 10, intervaloMin: 15 },
 ];

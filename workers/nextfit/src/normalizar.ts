@@ -220,6 +220,68 @@ export function normalizarIndicadores(json: unknown): Resultado<IndicadorLido> {
   return { itens, descartados, ignorados };
 }
 
+/** Formas de pagamento do caixa do Next Fit (conferidas com o resumo do caixa em 15/12/2026). */
+export const FORMAS: Record<number, FormaPagamento> = { 1: "credito", 2: "debito", 3: "dinheiro", 10: "pix" };
+export type FormaPagamento = "dinheiro" | "pix" | "debito" | "credito" | "cheque" | "outro";
+const TIPOS: Record<number, "entrada" | "saida" | "abertura"> = { 1: "entrada", 2: "saida", 3: "abertura" };
+
+export type CaixaLido =
+  | { tipo: "sessao"; nextfitId: string; abertura: Date; fechamento?: Date | null; aberto: boolean; abertoPor?: string | null; fechadoPor?: string | null;
+      saldoInicialDinheiro?: number; entradasCentavos: number; saidasCentavos: number; trocoCentavos?: number | null; saldoDinheiroCentavos?: number;
+      porForma?: Record<FormaPagamento, number> }
+  | { tipo: "movimento"; nextfitId: string; caixaNextfitId: string; dataHora: Date; tipoMov: "entrada" | "saida" | "abertura" | "outro";
+      forma: FormaPagamento; valorCentavos: number; origem: number; codigoOrigem: string | null };
+
+/**
+ * Caixa da recepção: cada resposta chega como { url, corpo }. Lista de caixas, resumo do caixa aberto ou lançamentos.
+ * Nenhum nome de aluno vem daqui: quem pagou sai da mensalidade ligada (codigoOrigem).
+ */
+export function normalizarCaixa(json: unknown): Resultado<CaixaLido> {
+  const itens: CaixaLido[] = [];
+  let descartados = 0;
+  const r = json as { url?: unknown; corpo?: unknown } | null;
+  const url = typeof r?.url === "string" ? r.url : "";
+  const corpo = r?.corpo as { Content?: unknown } | undefined;
+  if (!url || !corpo) return { itens, descartados: 1 };
+  const reais = (v: unknown) => centavos(v) ?? 0;
+  if (/RecuperarResumoCaixa/i.test(url)) {
+    const c = corpo.Content as Obj | undefined;
+    const res = (c?.Resumo ?? {}) as Obj;
+    const id = texto(c?.Id), abertura = data(c?.DataAbertura);
+    if (!id || !abertura) return { itens, descartados: 1 };
+    itens.push({
+      tipo: "sessao", nextfitId: id, abertura, aberto: c?.Status === 1, abertoPor: texto(pegar(c!, ["UsuarioAbertura.Nome"])),
+      saldoInicialDinheiro: reais(res.SaldoInicialEmDinheiro), entradasCentavos: reais(res.ValorTotalEntrada), saidasCentavos: reais(res.ValorTotalSaida),
+      saldoDinheiroCentavos: reais(res.SaldoEmDinheiro),
+      porForma: { dinheiro: reais(res.ValorEntradaDinheiro), pix: reais(res.ValorEntradaDepositoBancario), debito: reais(res.ValorEntradaCartaoDebito),
+        credito: reais(res.ValorEntradaCartaoCredito), cheque: reais(res.ValorEntradaCheque), outro: 0 },
+    });
+    return { itens, descartados };
+  }
+  if (/CaixaMovimento/i.test(url)) {
+    let caixa: string | null = null;
+    try { caixa = texto((JSON.parse(new URL(url).searchParams.get("filter") ?? "[]") as Obj[]).find((f) => f.property === "CodigoCaixa")?.value); } catch { caixa = null; }
+    for (const o of extrairLista(corpo)) {
+      const id = texto(o.Id), quando = data(o.DataHora), valor = centavos(o.Valor), origem = numero(o.Origem);
+      if (!id || !caixa || !quando || valor === null || origem === null) { descartados++; continue; }
+      itens.push({ tipo: "movimento", nextfitId: id, caixaNextfitId: caixa, dataHora: quando, tipoMov: TIPOS[numero(o.Tipo) ?? -1] ?? "outro",
+        forma: FORMAS[numero(o.MetodoPagamento) ?? -1] ?? "outro", valorCentavos: valor, origem, codigoOrigem: texto(o.CodigoOrigem) });
+    }
+    return { itens, descartados };
+  }
+  // lista de caixas
+  for (const o of extrairLista(corpo)) {
+    const id = texto(o.Id), abertura = data(o.DataAbertura);
+    if (!id || !abertura) { descartados++; continue; }
+    const status = numero(o.Status);
+    itens.push({ tipo: "sessao", nextfitId: id, abertura, fechamento: data(o.DataFechamento), aberto: status === 1,
+      abertoPor: texto(pegar(o, ["UsuarioAbertura.Nome"])), fechadoPor: texto(pegar(o, ["UsuarioFechamento.Nome"])),
+      entradasCentavos: reais(pegar(o, ["Resumo.ValorTotalEntrada"])), saidasCentavos: reais(pegar(o, ["Resumo.ValorTotalSaida"])),
+      trocoCentavos: status === 1 ? null : centavos(o.Troco) });
+  }
+  return { itens, descartados };
+}
+
 export function normalizarAcessos(json: unknown): Resultado<AcessoLido> {
   const itens: AcessoLido[] = [];
   let descartados = 0;
