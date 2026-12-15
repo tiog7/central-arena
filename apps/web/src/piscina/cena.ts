@@ -187,9 +187,10 @@ export class Cena {
     this.k = arte?.k ?? 1;
     tela.width = W * this.k;
     tela.height = H * this.k;
-    this.ctx = ctx2d(tela, false);
+    // tudo na memória comum (sem placa de vídeo): no celular, ligar a aceleração na primeira pintura travava a página por ~0,4 s
+    this.ctx = ctx2d(tela);
     this.rotTela = rotulos;
-    this.rot = rotulos ? rotulos.getContext("2d") : null;
+    this.rot = rotulos ? ctx2d(rotulos) : null;
     this.cen = cenario ?? montarCenario();
     for (let i = 0; i < MAX_PART; i++) this.parts.push({ vivo: false, tipo: TipoP.Gota, x: 0, y: 0, vx: 0, vy: 0, vida: 0, max: 1 });
     for (let i = 0; i < MAX_ROT; i++) this.rotulos.push({ ax: 0, ay: 0, x: 0, y: 0, w: 0, h: 0, texto: "", sub: "", forte: false });
@@ -206,6 +207,8 @@ export class Cena {
     return [() => void this.ceu(), () => void this.luz()];
   }
 
+  private custo = 0;
+
   iniciar() {
     if (this.rodando || typeof requestAnimationFrame === "undefined") return;
     this.rodando = true;
@@ -214,11 +217,15 @@ export class Cena {
       if (!this.rodando) return;
       this.acum += Math.min(0.25, (agora - this.ultimo) / 1000);
       this.ultimo = agora;
-      if (this.acum >= (this.reduzir ? 0.5 : PASSO - 0.002)) {
+      // Em aparelho lento o quadro demora mais: a cena espera mais entre um quadro e outro
+      // (no máximo 1/4 do tempo desenhando), para a página continuar leve ao toque.
+      if (this.acum >= Math.max(this.reduzir ? 0.5 : PASSO - 0.002, this.custo * 4 / 1000)) {
         const t0 = performance.now();
         this.quadro(this.acum);
         this.acum = 0;
-        this.tempos[this.ti++ % this.tempos.length] = performance.now() - t0;
+        const gasto = performance.now() - t0;
+        this.custo = this.custo * 0.7 + gasto * 0.3;
+        this.tempos[this.ti++ % this.tempos.length] = gasto;
       }
       this.raf = requestAnimationFrame(passo);
     };
@@ -260,7 +267,7 @@ export class Cena {
   private fundoComLuz() {
     const k = this.k, conj = this.conjunto();
     const c = novaTela(W * k, H * k);
-    const x = ctx2d(c, false);
+    const x = ctx2d(c);
     x.imageSmoothingEnabled = true;
     x.drawImage(desenharCeuLiso(this.periodo), 0, 0, W * k, H * k);
     x.drawImage(conj.fundo, 0, 0);

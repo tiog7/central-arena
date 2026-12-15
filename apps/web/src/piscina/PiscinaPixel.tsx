@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Cena, H, POOL, W, horaCurta, iso, type DadosCena, type InfoPessoa } from "./cena";
 import { Icone } from "../visual/Icone";
-import { montarCenarioAosPoucos, periodoDe, type Cenario } from "./cenario";
+import { montarCenarioFora, periodoDe, type Cenario } from "./cenario";
 import type { Arte3D, ConjuntoArte } from "./cena";
 import { lerEstiloMapa } from "../mapa/estiloMapa";
 
@@ -108,7 +108,7 @@ export function PiscinaPixel({ dados, rotulo, interativo = true }: { dados: Dado
     let desfazer: (() => void) | undefined;
     let cancelado = false;
     const ocioso = (f: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200);
-    ocioso(() => { carregarArte(tela.current?.clientWidth ?? 0, periodoDe(horaAgora()) === "noite").then(async (arte) => [await montarCenarioAosPoucos(12, !!arte), arte] as const).then(async ([cen, arte]) => {
+    ocioso(() => { carregarArte(tela.current?.clientWidth ?? 0, periodoDe(horaAgora()) === "noite").then(async (arte) => [await montarCenarioFora(!!arte), arte] as const).then(async ([cen, arte]) => {
       // monta em partes, uma por vez, para a página não travar (nenhuma tarefa longa no carregamento)
       const pausa = () => new Promise<void>((ok) => setTimeout(ok, 0));
       if (cancelado || !tela.current) return;

@@ -1,6 +1,8 @@
 /** Ferramentas de pixel art: cores com 3 tons, telas auxiliares e uma fonte 3x5 própria. */
 
 export function novaTela(w: number, h: number): HTMLCanvasElement {
+  // num Worker não há document: a tela vira OffscreenCanvas (desenha igual)
+  if (typeof document === "undefined") return new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement;
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;

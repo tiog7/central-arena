@@ -60,7 +60,7 @@ function ceuCores(p: Periodo): [string, string] {
 /** Céu liso (para a arte 3D): só o degradê do período, sem nuvens de pixel. */
 export function desenharCeuLiso(p: Periodo): HTMLCanvasElement {
   const c = novaTela(W, H);
-  const x = ctx2d(c, false);
+  const x = ctx2d(c);
   const [a, b] = ceuCores(p);
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, a);
@@ -128,6 +128,7 @@ export function* passosCenario(leve = false): Generator<undefined, Cenario, unde
   yield;
   // Parede A: tela escura no lado comprido (ao longo de y = 0)
   for (let col = OX(); col < OX() + FX * 8; col++) {
+    if ((col - OX()) % 16 === 15) yield; // em fatias: no primeiro uso, milhares de pontos de 1 pixel pesam
     const base = Math.floor(iso(0, 0).y + (col - OX()) / 2);
     for (let h = 0; h < ALT_TELA; h++) {
       const y = base - h;
@@ -255,7 +256,10 @@ export function* passosCenario(leve = false): Generator<undefined, Cenario, unde
   const pedras = COR.pedra.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   const rej = [0x9c, 0x8a, 0x6c];
   const azul = [0x2f, 0x7f, 0xc4], azulLuz = [0x5a, 0xa3, 0xde];
-  for (let sy = 0; sy < H; sy++) for (let sx = 0; sx < W; sx++) {
+  // Com a arte 3D o piso de pixel não aparece: pula. Sem ela, faz em fatias de linhas para a página não travar.
+  for (let sy = 0; sy < (leve ? 0 : H); sy++) {
+    if (sy % 16 === 15) yield;
+    for (let sx = 0; sx < W; sx++) {
     const p = piso(sx + 0.5, sy + 0.5);
     if (p.x < 0 || p.y < 0 || p.x >= FX || p.y >= FY) continue;
     const i = (sy * W + sx) * 4;
@@ -286,6 +290,7 @@ export function* passosCenario(leve = false): Generator<undefined, Cenario, unde
       }
     }
     d[i] = cor[0]; d[i + 1] = cor[1]; d[i + 2] = cor[2]; d[i + 3] = 255;
+    }
   }
   f.putImageData(img, 0, 0);
 
@@ -539,6 +544,24 @@ export function montarCenario(): Cenario {
 }
 
 /** Monta o cenário em fatias curtas, devolvendo a vez ao navegador entre elas. */
+/**
+ * Monta o cenário num Worker (fora da linha principal): no primeiro uso o desenho de pixel em canvas
+ * chega a travar a página por 0,1–0,2 s no celular. Sem Worker/OffscreenCanvas, monta aos poucos aqui mesmo.
+ */
+export function montarCenarioFora(leve = false): Promise<Cenario> {
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return montarCenarioAosPoucos(12, leve);
+  return new Promise<Cenario>((ok) => {
+    let feito = false;
+    const aqui = () => { if (!feito) { feito = true; w?.terminate(); ok(montarCenarioAosPoucos(12, leve)); } };
+    let w: Worker | null = null;
+    try { w = new Worker(new URL("./cenarioTrabalho.ts", import.meta.url), { type: "module" }); } catch { aqui(); return; }
+    const limite = setTimeout(aqui, 10000);
+    w.onmessage = (e: MessageEvent<Cenario | null>) => { clearTimeout(limite); if (!e.data) { aqui(); return; } feito = true; w?.terminate(); ok(e.data); };
+    w.onerror = () => { clearTimeout(limite); aqui(); };
+    w.postMessage({ leve });
+  });
+}
+
 export async function montarCenarioAosPoucos(fatiaMs = 25, leve = false): Promise<Cenario> {
   const g = passosCenario(leve);
   let inicio = performance.now();
