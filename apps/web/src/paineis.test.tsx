@@ -19,7 +19,7 @@ describe("painéis da fase 3", () => {
       sessao(() => ({ qualquer: "coisa" }));
       render(<App />);
       expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeTruthy();
-      expect((await screen.findAllByText(/formato inesperado|Aguardando leitura/)).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText(/chegaram incompletos|Aguardando leitura/)).length).toBeGreaterThan(0);
     });
   }
 

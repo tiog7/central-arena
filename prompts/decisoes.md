@@ -51,5 +51,6 @@
 - Efeito no Financeiro: mensalidade com mais de 30 dias sai da Central, então o aviso "conversar com o aluno" (Lei 6, que era depois de 30 dias) não aparece mais. Decisão do Fabiano (15/12/2026): o aviso "conversar com o aluno" vem aos 20 dias de atraso, e a equipe tem 10 dias para conversar antes de a mensalidade sair da Central. De 8 a 19 dias continua o lembrete de "atrasada"; o texto dos lembretes não mudou (`AVISO_PESSOA_DIAS` em workers/agentes/src/financeiro.ts).
 - Acessos: o Next Fit mudou o relatório (o código do acesso agora é CodigoContratoClienteAcesso) e a leitura falhava desde 13/12. Consertado.
 - Turmas da semana: lidas da tela Ocupação (grade de horários) de hora em hora; mostram alunos e vagas por horário. Jiu-jítsu fica fora.
-- Next Fit, o que mais dá para ler e ficou para depois: indicadores prontos (evasão, taxa de renovação, clientes em risco, inadimplência, ticket médio, receita e vendas por mês), contratos/planos e caixa.
+- Indicadores do Next Fit (15/12/2026): lidos do painel gerencial a cada 6 horas, do último mês fechado, da academia inteira (o painel não separa modalidade; está escrito na tela). Evasão, renovação, alunos em risco e tempo médio para todos; receita, vendas e ticket médio só para o dono. Custo de aquisição vem zerado e ficou fora.
+- Ficou para depois no Next Fit: inadimplência do painel financeiro (a Central já calcula a sua, com a regra dos ativos), contratos/planos e caixa.
 

@@ -90,7 +90,7 @@ export function useDados<T>(caminho: string, fontes: Fonte[], opts: { recarregar
     api<T>(caminho)
       .then((r) => {
         if (!vivo) return;
-        if (validar.current && !validar.current(r)) { setErro("O servidor mandou dados num formato inesperado."); return; }
+        if (validar.current && !validar.current(r)) { setErro("Estes dados chegaram incompletos. Atualize a página daqui a pouco."); return; }
         setDados(r); setErro(null); setCarregadoEm(new Date());
       })
       .catch((e: Error) => { if (vivo) setErro(e.message); });

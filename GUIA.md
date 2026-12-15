@@ -174,6 +174,7 @@ Abra o endereço no Chrome ou no Edge. Para instalar como aplicativo, use o íco
 
 | Tela | Para quê |
 | --- | --- |
+| Como a Arena está | A semana num olhar e os **indicadores do último mês fechado** lidos do Next Fit (evasão, renovação, alunos em risco, tempo médio; receita, vendas e ticket médio só para o dono) |
 | Piscina ao vivo | Quem está na água, quem chegou, o "X de Y" da aula e a **lotação das turmas da semana** (vagas e horários lotados) |
 | Mensalidades | Em dia, a vencer, atrasadas e **lembretes prontos para aprovar** |
 | Acessos e Estoque | Movimento por hora, sumidos e o que precisa repor |

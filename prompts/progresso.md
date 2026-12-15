@@ -12,10 +12,12 @@ Pedido do Fabiano: prompt para aperfeiçoar tudo e tirar o máximo do Next Fit; 
 - Lei 6: o aviso "conversar com o aluno" passou a vir aos 20 dias de atraso (decisão do Fabiano, 15/12/2026).
 - Contagem no Next Fit hoje (só números): 182 ativos, 103 bloqueados, 319 inativos (todas as modalidades).
 
+- Indicadores do último mês fechado do Next Fit no "Como a Arena está" (robô lê a cada 6 horas; reais só para o dono).
+- Revisão profissional registrada em prompts/revisao-profissional.md.
+
 ### Falta
-1. Ligar na Central de verdade: aplicar as duas migrações no banco real e reiniciar API, robô e agentes (pedi o ok do Fabiano).
-2. Indicadores prontos do Next Fit (evasão, renovação, clientes em risco, inadimplência, ticket médio) em "Como a Arena está".
-3. Revisão de textos tela por tela (lista em prompts/revisao-profissional.md).
+1. Ligar na Central de verdade: backup, três migrações no banco real (alunos ativos, turmas, indicadores) e religar API, robô e agentes (pedi o ok do Fabiano).
+2. Piscina ao vivo no Lighthouse do celular varia entre 72 e 88 (ver prompts/revisao-profissional.md).
 
 ## Etapa E: design com o material do Meshy (13/12/2026, desde 20h50)
 Pedido do Fabiano: usar o melhor e mais novo do Meshy (pasta ARENA), seguir no Blender e não perder o sentido da Central (organizar a Arena e entender a empresa). Só design.
