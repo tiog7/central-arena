@@ -52,6 +52,24 @@ describe("conferências automáticas", () => {
   });
 });
 
+describe("vendas e descontos", () => {
+  it("aponta desconto fora do comum só para o dono", async () => {
+    await prisma.venda.deleteMany();
+    await prisma.venda.createMany({ data: [
+      { nextfitId: "v1", data: new Date(), descricao: "Natação mensal", clienteNome: "Aluno Um", descontoCentavos: 8000, totalCentavos: 12000, status: 1 },
+      { nextfitId: "v2", data: new Date(), descricao: "Hidro mensal", clienteNome: "Aluno Dois", descontoCentavos: 1000, totalCentavos: 17000, status: 1 },
+    ] });
+    const dono = (await app.inject({ url: "/caixa", headers: { cookie: cookies.dono } })).json();
+    expect(dono.vendas).toMatchObject({ quantidade: 2, totalCentavos: 29000, descontoCentavos: 9000 });
+    expect(dono.vendas.comDesconto.map((v: any) => [v.id, v.incomum])).toEqual(expect.arrayContaining([["v1", true], ["v2", false]]));
+    expect(dono.pontos.map((p: any) => p.titulo)).toContain("Desconto fora do comum");
+    const rec = (await app.inject({ url: "/caixa", headers: { cookie: cookies.recepcao } })).json();
+    expect(rec.vendas).toBeNull();
+    expect(rec.pontos.map((p: any) => p.titulo)).not.toContain("Desconto fora do comum");
+    await prisma.venda.deleteMany();
+  });
+});
+
 describe("tela do caixa", () => {
   it("mostra quem pagou e a forma; reais só para o dono", async () => {
     await caixaAberto();

@@ -162,8 +162,10 @@ export function normalizarTurmas(json: unknown): Resultado<TurmaLida> {
 }
 
 /** Um número do painel gerencial do Next Fit, de um mês (competência "AAAA-MM"). */
-export interface IndicadorLido { chave: ChaveIndicador; competencia: string; valor: number }
-export type ChaveIndicador = "evasao" | "renovacao" | "em_risco" | "tempo_medio_meses" | "ticket_medio" | "receita" | "vendas";
+export interface IndicadorLido { chave: string; competencia: string; valor: number }
+/** Chaves fixas. Os motivos de encerramento viram "encerrado:<motivo>". */
+export type ChaveIndicador = "evasao" | "renovacao" | "em_risco" | "tempo_medio_meses" | "ticket_medio" | "receita" | "vendas"
+  | "avaliacoes_vencidas" | "ocupacao_grades" | "aniversariantes" | "contratos_a_vencer";
 
 /** Totalizadores (um número do mês) e séries (um número por mês) que valem a pena. Custo de aquisição vem zerado: fica fora. */
 const TOTALIZADORES: Record<string, { chave: ChaveIndicador; campo: "Valor" | "ValorEmPercentual" }> = {
@@ -171,6 +173,8 @@ const TOTALIZADORES: Record<string, { chave: ChaveIndicador; campo: "Valor" | "V
   TotalizadorTaxaRenovacao: { chave: "renovacao", campo: "ValorEmPercentual" },
   TotalizadorClientesEmRisco: { chave: "em_risco", campo: "Valor" },
   TotalizadorTempoMedioVidaEmMeses: { chave: "tempo_medio_meses", campo: "Valor" },
+  TotalizadorAvaliacoesFisicasVencidas: { chave: "avaliacoes_vencidas", campo: "Valor" },
+  TotalizadorTaxaOcupacaoGrades: { chave: "ocupacao_grades", campo: "ValorEmPercentual" },
 };
 const SERIES: Record<string, ChaveIndicador> = { DadosTicketMedio: "ticket_medio", DadosReceita: "receita", DadosVenda: "vendas" };
 
@@ -198,7 +202,26 @@ export function normalizarIndicadores(json: unknown): Resultado<IndicadorLido> {
   const conteudo = r?.corpo?.Content;
   if (!nome || !conteudo) return { itens, descartados: 1 };
   const tot = TOTALIZADORES[nome], serie = SERIES[nome];
-  if (tot) {
+  const mesDaUrl = () => competencia(new URL(url).searchParams.get("CompetenciaStr"));
+  if (nome === "esDadosProximosAniversariantes" || nome === "DadosProximosAniversariantes") {
+    // só a contagem: nomes e telefones não saem do Next Fit
+    const mes = mesDaUrl(), dados = conteudo.Dados;
+    if (!mes || !Array.isArray(dados)) return { itens, descartados: 1 };
+    itens.push({ chave: "aniversariantes", competencia: mes, valor: dados.length });
+  } else if (nome === "DadosContratosVencer") {
+    const mes = mesDaUrl(), total = numero(conteudo.Total) ?? (Array.isArray(conteudo.Dados) ? conteudo.Dados.length : null);
+    if (!mes || total === null) return { itens, descartados: 1 };
+    itens.push({ chave: "contratos_a_vencer", competencia: mes, valor: total });
+  } else if (nome === "DadosContratosEncerrados") {
+    // planos encerrados no mês, por motivo ("Automático" = venceu e não renovou)
+    const mes = mesDaUrl();
+    if (!mes || !Array.isArray(conteudo.Dados)) return { itens, descartados: 1 };
+    for (const o of conteudo.Dados as Obj[]) {
+      const motivo = texto(o.Descricao), qtd = numero(o.Qtde);
+      if (!motivo || qtd === null) { descartados++; continue; }
+      itens.push({ chave: `encerrado:${motivo.slice(0, 60)}`, competencia: mes, valor: qtd });
+    }
+  } else if (tot) {
     const mes = competencia(new URL(url).searchParams.get("CompetenciaStr"));
     const t = conteudo.Totalizador as Record<string, unknown> | undefined;
     const valor = numero(t?.[tot.campo]);
@@ -280,6 +303,22 @@ export function normalizarCaixa(json: unknown): Resultado<CaixaLido> {
       trocoCentavos: status === 1 ? null : centavos(o.Troco) });
   }
   return { itens, descartados };
+}
+
+export interface VendaLida { nextfitId: string; data: Date; descricao: string; clienteNome: string | null; consultor: string | null; descontoCentavos: number; totalCentavos: number; status: number; recorrente: boolean }
+
+/** Vendas do mês. Jiu-jítsu fica fora. O desconto soma o comum e o VIP. */
+export function normalizarVendas(json: unknown): Resultado<VendaLida> {
+  const itens: VendaLida[] = [];
+  let descartados = 0, ignorados = 0;
+  for (const o of extrairLista(json)) {
+    const nextfitId = texto(o.Id), quando = data(o.Data), descricao = texto(o.Descricao), total = centavos(o.ValorTotal), status = numero(o.Status);
+    if (!nextfitId || !quando || !descricao || total === null || status === null) { descartados++; continue; }
+    if (/jiu|jitsu|bjj/i.test(descricao)) { ignorados++; continue; }
+    itens.push({ nextfitId, data: quando, descricao, clienteNome: texto(pegar(o, ["Cliente.Nome"])), consultor: texto(pegar(o, ["Consultor.Nome"])),
+      descontoCentavos: (centavos(o.ValorDesconto) ?? 0) + (centavos(o.ValorDescontoVip) ?? 0), totalCentavos: total, status, recorrente: o.Recorrente === true });
+  }
+  return { itens, descartados, ignorados };
 }
 
 export function normalizarAcessos(json: unknown): Resultado<AcessoLido> {

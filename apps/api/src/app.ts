@@ -253,9 +253,9 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Dados lidos do Next Fit ----------
   app.get("/nextfit/status", { preHandler: autenticar }, async () => {
-    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores", "caixa", "caixas"] as const;
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores", "operacional", "vendas", "caixa", "caixas"] as const;
     // alunos e turmas são lidos de hora em hora: só avisa depois de duas leituras perdidas
-    const limiteMin = (f: string) => (f === "indicadores" ? 15 * 60 : f === "clientes" || f === "turmas" || f === "caixas" ? 150 : 40);
+    const limiteMin = (f: string) => (f === "indicadores" || f === "operacional" ? 15 * 60 : f === "clientes" || f === "turmas" || f === "caixas" || f === "vendas" ? 150 : 40);
     const agora = Date.now();
     return Promise.all(fontes.map(async (fonte) => {
       const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });

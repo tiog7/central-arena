@@ -11,7 +11,7 @@
  */
 export const NEXTFIT_APP = "https://app.nextfit.com.br";
 
-export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas" | "indicadores" | "caixa" | "caixas";
+export type Fonte = "aulas" | "acessos" | "mensalidades" | "estoque" | "clientes" | "turmas" | "indicadores" | "caixa" | "caixas" | "operacional" | "vendas";
 
 export interface Rota {
   fonte: Fonte;
@@ -133,6 +133,25 @@ export const ROTAS: Rota[] = [
     marcarUrl: true,
     ajustarUrl: (url) => { url.searchParams.set("filter", "[]"); url.searchParams.set("limit", "60"); },
     intervaloMin: 60,
+  },
+  {
+    // Painel operacional: avaliações vencidas, ocupação das grades, aniversariantes (só a contagem),
+    // planos a vencer e planos encerrados por motivo (cancelamentos). Mesma leitura dos indicadores.
+    fonte: "operacional",
+    pagina: "/dashboardoperacional",
+    resposta: /api\.nextfit\.com\.br\/api\/Indicador(Pessoa|Contrato|Agenda)\/RecuperarIndicador(es)?(Totalizador(AvaliacoesFisicasVencidas|TaxaOcupacaoGrades)|Dados(ProximosAniversariantes|ContratosVencer|ContratosEncerrados))/i,
+    maxPaginas: 1,
+    marcarUrl: true,
+    intervaloMin: 360,
+  },
+  {
+    // Vendas do mês (Financeiro > Vendas): o que foi vendido, para quem, por quanto e com qual desconto.
+    fonte: "vendas",
+    pagina: "/financeiro/venda",
+    resposta: /api\.nextfit\.com\.br\/api\/Venda\/RecuperarListarView/i,
+    maxPaginas: 1,
+    ajustarUrl: (url) => { url.searchParams.set("limit", "500"); },
+    intervaloMin: 30,
   },
   { fonte: "estoque", pagina: "/produtos", resposta: /api\.nextfit\.com\.br\/api\/(Item\/RecuperarListaView|Produto[^?]*\/?Listar)/i, maxPaginas: 10, intervaloMin: 15 },
 ];

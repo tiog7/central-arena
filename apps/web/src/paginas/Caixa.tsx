@@ -23,6 +23,8 @@ type Resposta = {
     porForma?: Record<Forma, number> | null; entradasCentavos?: number; saidasCentavos?: number; saldoInicialDinheiro?: number | null; saldoDinheiroCentavos?: number | null; trocoCentavos?: number | null;
   };
   lancamentos: Lancamento[]; historico: Sessao[];
+  vendas?: null | { quantidade: number; totalCentavos: number; descontoCentavos: number;
+    comDesconto: { id: string; data: string; descricao: string; clienteNome: string | null; consultor: string | null; descontoCentavos: number; totalCentavos: number; incomum: boolean }[] };
   pontos: { nivel: "info" | "aviso" | "alerta"; titulo: string; texto: string }[];
   conferencias: Conferencia[];
 };
@@ -205,6 +207,25 @@ export function Caixa({ usuario }: { usuario: Usuario }) {
           ]}
         />
       </section>
+
+      {dono && dados.vendas && (
+        <section className="cartao" aria-labelledby="vendas-titulo">
+          <h2 id="vendas-titulo" style={{ margin: 0 }}>Vendas do mês</h2>
+          <p className="frase-grafico">{dados.vendas.quantidade ? `${dados.vendas.quantidade} ${dados.vendas.quantidade === 1 ? "venda" : "vendas"} somando ${reais(dados.vendas.totalCentavos)}, com ${reais(dados.vendas.descontoCentavos)} em descontos. Descontos de 25% ou mais aparecem marcados.` : "Nenhuma venda lida neste mês."}</p>
+          {dados.vendas.comDesconto.length > 0 && (
+            <Tabela
+              linhas={dados.vendas.comDesconto} chave={(v) => v.id} busca={(v) => `${v.clienteNome ?? ""} ${v.descricao}`}
+              ordemInicial={{ coluna: 3, desc: true }}
+              colunas={[
+                { titulo: "Data", valor: (v) => v.data, render: (v) => dataBr(v.data) },
+                { titulo: "Venda", valor: (v) => v.descricao, render: (v) => <><strong>{v.clienteNome ?? "Sem aluno"}</strong><div className="suave">{v.descricao}{v.consultor ? ` · por ${v.consultor}` : ""}</div></> },
+                { titulo: "Pago", valor: (v) => v.totalCentavos, alinhar: "direita", render: (v) => reais(v.totalCentavos) },
+                { titulo: "Desconto", valor: (v) => v.descontoCentavos, alinhar: "direita", render: (v) => <>{v.incomum && <Etiqueta tom="aviso">Fora do comum</Etiqueta>} <b>{reais(v.descontoCentavos)}</b></> },
+              ]}
+            />
+          )}
+        </section>
+      )}
 
       {dono && dados.historico.length > 0 && (
         <section className="cartao" aria-labelledby="hist-titulo">

@@ -246,6 +246,23 @@ model ConferenciaCaixa {
   @@index([contadoEm])
 }
 
+/// Venda do Next Fit (Financeiro > Vendas): planos e produtos vendidos no mês, com o desconto dado. Só leitura.
+model Venda {
+  id               String   @id @default(cuid())
+  nextfitId        String   @unique
+  data             DateTime
+  descricao        String
+  clienteNome      String?
+  consultor        String?
+  descontoCentavos Int
+  totalCentavos    Int
+  status           Int      // código do Next Fit
+  recorrente       Boolean  @default(false)
+  atualizadoEm     DateTime @updatedAt
+
+  @@index([data])
+}
+
 model Leitura {
   id       String    @id @default(cuid())
   fonte    String    // aulas, mensalidades, estoque

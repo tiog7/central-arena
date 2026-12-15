@@ -68,6 +68,12 @@ export function verificarCaixa(sessoes: Sessao[], movimentos: Movimento[], agora
   return pontos;
 }
 
+/** Desconto fora do comum: 25% ou mais do preço cheio e pelo menos R$ 20. */
+export const DESCONTO_INCOMUM = { fracao: 0.25, minimoCentavos: 2000 };
+export type VendaResumo = { nextfitId: string; data: Date; descricao: string; clienteNome: string | null; consultor: string | null; descontoCentavos: number; totalCentavos: number };
+export const descontoIncomum = (v: Pick<VendaResumo, "descontoCentavos" | "totalCentavos">) =>
+  v.descontoCentavos >= DESCONTO_INCOMUM.minimoCentavos && v.descontoCentavos >= DESCONTO_INCOMUM.fracao * (v.totalCentavos + v.descontoCentavos);
+
 const FORMAS = ["dinheiro", "pix", "debito", "credito", "cheque", "outro"] as const;
 
 export function rotasCaixa(app: FastifyInstance, ctx: { autenticar: Guarda; soDono: Guarda; registrar: Registrar; agora: () => Date }) {
@@ -95,6 +101,14 @@ export function rotasCaixa(app: FastifyInstance, ctx: { autenticar: Guarda; soDo
     ).filter((p) => dono || !p.dinheiro);
 
     const conferencias = await prisma.conferenciaCaixa.findMany({ orderBy: { contadoEm: "desc" }, take: 10 });
+    // Vendas do mês (só o dono): total, descontos e os descontos fora do comum
+    const inicioMes = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 1, 3));
+    const vendas = dono ? await prisma.venda.findMany({ where: { data: { gte: inicioMes } }, orderBy: { data: "desc" } }) : [];
+    const incomuns = vendas.filter(descontoIncomum);
+    if (dono && incomuns.length) {
+      pontos.push({ nivel: "aviso", dinheiro: true, titulo: "Desconto fora do comum",
+        texto: `${incomuns.length === 1 ? "1 venda" : `${incomuns.length} vendas`} do mês com desconto de 25% ou mais. Confira a lista em Vendas do mês.` });
+    }
     return {
       lidoEm: ultimaLeitura?.fim ?? null,
       caixa: daVez && {
@@ -114,6 +128,10 @@ export function rotasCaixa(app: FastifyInstance, ctx: { autenticar: Guarda; soDo
           ...(dono ? { valorCentavos: m.valorCentavos } : {}),
         };
       }),
+      vendas: dono ? {
+        quantidade: vendas.length, totalCentavos: vendas.reduce((s, v) => s + v.totalCentavos, 0), descontoCentavos: vendas.reduce((s, v) => s + v.descontoCentavos, 0),
+        comDesconto: vendas.filter((v) => v.descontoCentavos > 0).slice(0, 30).map((v) => ({ id: v.nextfitId, data: v.data, descricao: v.descricao, clienteNome: v.clienteNome, consultor: v.consultor, descontoCentavos: v.descontoCentavos, totalCentavos: v.totalCentavos, incomum: descontoIncomum(v) })),
+      } : null,
       historico: dono ? sessoes.map((s) => ({ id: s.nextfitId, abertura: s.abertura, fechamento: s.fechamento, aberto: s.aberto, abertoPor: s.abertoPor, fechadoPor: s.fechadoPor, entradasCentavos: s.entradasCentavos, saidasCentavos: s.saidasCentavos, trocoCentavos: s.trocoCentavos })) : [],
       pontos,
       conferencias: conferencias.map((c) => ({

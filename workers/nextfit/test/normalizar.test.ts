@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarIndicadores, normalizarCaixa, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
+import { data, extrairLista, forma, inicioDoDia, normalizarAcessos, normalizarAulas, normalizarClientes, normalizarTurmas, normalizarIndicadores, normalizarCaixa, normalizarVendas, normalizarEstoque, normalizarMensalidades, numero, pegar } from "../src/normalizar";
 import { ajustarPeriodo, dataBr } from "../src/config";
 
 // Dados inventados, no formato que o Next Fit costuma usar. Nenhum dado real de aluno.
@@ -219,5 +219,26 @@ describe("caixa da recepção", () => {
       { Id: 9, DataAbertura: "2026-12-14T21:33:00Z", DataFechamento: null, Status: 1, Troco: 0, Resumo: { ValorTotalEntrada: 10, ValorTotalSaida: 0 } },
     ] } });
     expect(r.itens.map((i) => i.tipo === "sessao" && [i.nextfitId, i.aberto, i.trocoCentavos, i.entradasCentavos])).toEqual([["8", false, 74990, 69940], ["9", true, null, 1000]]);
+  });
+});
+
+describe("vendas e painel operacional", () => {
+  it("lê vendas com desconto somado e deixa o jiu-jítsu de fora", () => {
+    const r = normalizarVendas({ Content: [
+      { Id: 1, Data: "2026-12-10T13:00:00Z", Descricao: "Natação mensal", Cliente: { Nome: "Aluno" }, Consultor: { Nome: "Recepção" }, ValorDesconto: 20, ValorDescontoVip: 5, ValorTotal: 164.9, Status: 1, Recorrente: false },
+      { Id: 2, Data: "2026-12-10T13:00:00Z", Descricao: "Jiu-jitsu adulto", ValorTotal: 150, Status: 1 },
+      { Id: 3, Descricao: "sem data", ValorTotal: 1, Status: 1 },
+    ] });
+    expect(r).toMatchObject({ descartados: 1, ignorados: 1 });
+    expect(r.itens[0]).toMatchObject({ nextfitId: "1", descontoCentavos: 2500, totalCentavos: 16490, clienteNome: "Aluno", status: 1 });
+  });
+  it("aniversariantes viram só contagem e encerramentos ficam por motivo", () => {
+    const q = "?CompetenciaStr=30%2F11%2F2026";
+    const base = "https://api.nextfit.com.br/api/";
+    const aniv = normalizarIndicadores({ url: `${base}IndicadorPessoa/RecuperarIndicadoresDadosProximosAniversariantes${q}`, corpo: { Content: { Dados: [{ NomeCliente: "X", Fone: "1" }, { NomeCliente: "Y", Fone: "2" }] } } });
+    expect(aniv.itens).toEqual([{ chave: "aniversariantes", competencia: "2026-11", valor: 2 }]);
+    expect(JSON.stringify(aniv)).not.toMatch(/X|Fone/);
+    const enc = normalizarIndicadores({ url: `${base}IndicadorContrato/RecuperarIndicadorDadosContratosEncerrados${q}`, corpo: { Content: { Dados: [{ Qtde: 9, Descricao: "Automático" }, { Qtde: 2, Descricao: "Perda de renda" }] } } });
+    expect(enc.itens.map((i) => [i.chave, i.valor])).toEqual([["encerrado:Automático", 9], ["encerrado:Perda de renda", 2]]);
   });
 });

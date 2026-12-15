@@ -42,7 +42,7 @@ function Avisos({ aoCarregar }: { aoCarregar?: () => void }) {
   );
 }
 
-const NOME_FONTE: Record<string, string> = { aulas: "Agenda", acessos: "Acessos", mensalidades: "Mensalidades", estoque: "Estoque", clientes: "Alunos", turmas: "Turmas", indicadores: "Indicadores", caixa: "Caixa", caixas: "Caixas" };
+const NOME_FONTE: Record<string, string> = { aulas: "Agenda", acessos: "Acessos", mensalidades: "Mensalidades", estoque: "Estoque", clientes: "Alunos", turmas: "Turmas", indicadores: "Indicadores", caixa: "Caixa", caixas: "Caixas", operacional: "Operacional", vendas: "Vendas" };
 
 /** Última leitura de cada fonte do Next Fit (só horários e contagens). */
 function LeiturasNextFit({ nf }: { nf: AtividadeNextFit }) {
