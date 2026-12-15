@@ -1,6 +1,7 @@
 import { rotasPush } from "./push";
 import { rotasSlack, type EnvioSlack } from "./slack";
 import { rotaPainel } from "./painel";
+import { rotasCaixa } from "./caixa";
 import Fastify, { FastifyReply, FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
@@ -49,7 +50,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
       const por = Object.fromEntries(linhas.map((l) => [l.fonte, l._max.fim])) as Record<string, Date | null | undefined>;
       // a situação dos alunos muda as mensalidades que contam: avisa as telas de mensalidades também
       const maior = (a?: Date | null, b?: Date | null) => (!a ? b ?? null : !b ? a : a > b ? a : b);
-      return { ...por, mensalidades: maior(por.mensalidades, por.clientes), agentes: diario._max.criadoEm, jogo: pontos._max.criadoEm };
+      return { ...por, mensalidades: maior(por.mensalidades, por.clientes), caixa: maior(por.caixa, por.caixas), agentes: diario._max.criadoEm, jogo: pontos._max.criadoEm };
     },
     onErro: (e) => app.log.warn({ err: e }, "vigia do tempo real falhou; tenta de novo"),
   });
@@ -190,6 +191,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
   rotasPush(app, { autenticar, chave: opts.chavePush });
   rotasSlack(app, { autenticar, soDono, registrar, agora, enviar: opts.enviarSlack });
   rotaPainel(app, { autenticar, agora });
+  rotasCaixa(app, { autenticar, soDono, registrar, agora });
   await rotasConteudo(app, { autenticar, soDono, registrar, agora, pasta: opts.pastaVideos });
 
   // ---------- Base da Arena (CRUD genérico) ----------
@@ -251,9 +253,9 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
 
   // ---------- Dados lidos do Next Fit ----------
   app.get("/nextfit/status", { preHandler: autenticar }, async () => {
-    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores"] as const;
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores", "caixa", "caixas"] as const;
     // alunos e turmas são lidos de hora em hora: só avisa depois de duas leituras perdidas
-    const limiteMin = (f: string) => (f === "indicadores" ? 15 * 60 : f === "clientes" || f === "turmas" ? 150 : 40);
+    const limiteMin = (f: string) => (f === "indicadores" ? 15 * 60 : f === "clientes" || f === "turmas" || f === "caixas" ? 150 : 40);
     const agora = Date.now();
     return Promise.all(fontes.map(async (fonte) => {
       const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });

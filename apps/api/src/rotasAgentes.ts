@@ -141,7 +141,7 @@ export function rotasAgentes(app: FastifyInstance, ctx: { autenticar: Guarda; so
     const agora = ctx.agora();
     const local = new Date(agora.getTime() - 3 * 3600_000);
     const meiaNoite = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + 3 * 3600_000);
-    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores"] as const;
+    const fontes = ["aulas", "acessos", "mensalidades", "estoque", "clientes", "turmas", "indicadores", "caixa", "caixas"] as const;
     const [ultimas, certasHoje, batimento] = await Promise.all([
       Promise.all(fontes.map((f) => prisma.leitura.findFirst({ where: { fonte: f, fim: { not: null } }, orderBy: { inicio: "desc" } }))),
       prisma.leitura.count({ where: { ok: true, inicio: { gte: meiaNoite } } }),
