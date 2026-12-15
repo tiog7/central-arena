@@ -9,13 +9,13 @@ Pedido do Fabiano: prompt para aperfeiçoar tudo e tirar o máximo do Next Fit; 
 - Leitura de acessos consertada (o Next Fit mudou o relatório em 13/12).
 - Piscina ao vivo: seção "Turmas da semana" (alunos, vagas, lotadas).
 - Agentes 76 → 93 e Base 72 → 93 no Lighthouse; Base com esqueleto, tela vazia e confirmação antes de remover; aviso técnico de notificações trocado por texto simples.
+- Lei 6: o aviso "conversar com o aluno" passou a vir aos 20 dias de atraso (decisão do Fabiano, 15/12/2026).
 - Contagem no Next Fit hoje (só números): 182 ativos, 103 bloqueados, 319 inativos (todas as modalidades).
 
 ### Falta
 1. Ligar na Central de verdade: aplicar as duas migrações no banco real e reiniciar API, robô e agentes (pedi o ok do Fabiano).
 2. Indicadores prontos do Next Fit (evasão, renovação, clientes em risco, inadimplência, ticket médio) em "Como a Arena está".
-3. Resposta do Fabiano: o aviso "conversar com o aluno" (Lei 6) deve vir antes dos 30 dias?
-4. Revisão de textos tela por tela (lista em prompts/revisao-profissional.md).
+3. Revisão de textos tela por tela (lista em prompts/revisao-profissional.md).
 
 ## Etapa E: design com o material do Meshy (13/12/2026, desde 20h50)
 Pedido do Fabiano: usar o melhor e mais novo do Meshy (pasta ARENA), seguir no Blender e não perder o sentido da Central (organizar a Arena e entender a empresa). Só design.

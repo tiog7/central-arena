@@ -42,12 +42,14 @@ describe("Financeiro", () => {
       m("a", "2026-12-16T12:00", "em_aberto"), // vence em 2 dias
       m("b", "2026-12-10T12:00", "atrasado"), // 4 dias
       m("c", "2026-11-30T12:00", "atrasado"), // 14 dias
+      m("g", "2026-11-25T12:00", "atrasado"), // 19 dias: ainda lembrete
+      m("h", "2026-11-24T12:00", "atrasado"), // 20 dias: conversa de pessoa (decisão de 15/12/2026)
       m("d", "2026-11-01T12:00", "atrasado"), // 43 dias
       m("e", "2026-12-25T12:00", "em_aberto"), // longe ainda
       m("f", "2026-12-10T12:00", "atrasado", { descricao: "Jiu-jitsu kids" }),
     ], AGORA);
-    expect(lembretes.map((l) => [l.mensalidade.id, l.etapa])).toEqual([["a", "vence_em_breve"], ["b", "atrasada_leve"], ["c", "atrasada"]]);
-    expect(encaminhar.map((e) => e.mensalidade.id)).toEqual(["d"]);
+    expect(lembretes.map((l) => [l.mensalidade.id, l.etapa])).toEqual([["a", "vence_em_breve"], ["b", "atrasada_leve"], ["c", "atrasada"], ["g", "atrasada"]]);
+    expect(encaminhar.map((e) => e.mensalidade.id)).toEqual(["h", "d"]);
   });
 
   it("só aceita modelos com os três marcadores e preenche no tom certo", () => {
@@ -65,19 +67,22 @@ describe("Financeiro", () => {
     await prisma.mensalidade.createMany({ data: [
       { nextfitId: "1", ...m("x1", "2026-12-10T12:00", "atrasado", { clienteNome: "Rafael Souza" }) },
       { nextfitId: "2", ...m("x2", "2026-11-01T12:00", "atrasado", { clienteNome: "Pedro Alves" }) },
+      { nextfitId: "3", ...m("x3", "2026-11-22T12:00", "atrasado", { clienteNome: "Lia Rocha" }) },
     ].map(({ id, ...r }) => ({ id, ...r })) });
     await prisma.cliente.create({ data: { nome: "Rafael Souza", telefone: "5511999990000" } });
     const ia = { vence_em_breve: MODELOS_PADRAO.vence_em_breve, atrasada_leve: "Olá {nome}! A mensalidade de {vencimento} ({valor}) ficou em aberto. Se já pagou, desconsidere. 💙", atrasada: "sem marcadores" };
     const { r, pedidos } = redatorFalso(ia);
 
     const res = await rodarFinanceiro(prisma, r, AGORA);
-    // a de 01/11 venceu há mais de 30 dias: pela regra do Fabiano (14/12/2026) já não conta, nem vira aviso
-    expect(res).toMatchObject({ novos: 1, encaminhados: 0, comIa: true });
-    expect(pedidos.join(" ")).not.toMatch(/Rafael|Pedro|189/);
+    // a de 01/11 venceu há mais de 30 dias: pela regra do Fabiano (14/12/2026) já não conta, nem vira aviso;
+    // a de 22/11 (22 dias) vira aviso de conversar com o aluno (a partir de 20 dias, decisão de 15/12/2026)
+    expect(res).toMatchObject({ novos: 1, encaminhados: 1, comIa: true });
+    expect(pedidos.join(" ")).not.toMatch(/Rafael|Pedro|Lia|189/);
     const ap = await prisma.aprovacao.findFirstOrThrow();
     expect(ap).toMatchObject({ situacao: "pendente", para: "Rafael Souza", telefone: "5511999990000", agenteId: "financeiro" });
     expect(ap.texto).toBe("Olá Rafael! A mensalidade de 10/12 (R$ 189,00) ficou em aberto. Se já pagou, desconsidere. 💙");
-    expect(await prisma.aviso.count({ where: { agenteId: "financeiro", resolvido: false } })).toBe(0);
+    expect(await prisma.aviso.count({ where: { agenteId: "financeiro", resolvido: false } })).toBe(1);
+    expect((await prisma.aviso.findFirstOrThrow()).titulo).toBe("Conversar com Lia Rocha");
 
     // segunda rodada no mesmo dia não repete
     expect((await rodarFinanceiro(prisma, r, AGORA)).novos).toBe(0);

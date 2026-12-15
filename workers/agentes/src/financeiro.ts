@@ -16,8 +16,12 @@ export interface MensalidadeBase { id: string; clienteNome: string; descricao: s
 export interface Plano { mensalidade: MensalidadeBase; etapa: Etapa; dias: number; referencia: string }
 export interface Encaminhar { mensalidade: MensalidadeBase; dias: number; referencia: string }
 
-/** Mais de 30 dias de atraso vira conversa de pessoa para pessoa (Lei 6: negociação de dívida). */
-export const LIMITE_LEMBRETE_DIAS = 30;
+/**
+ * A partir de 20 dias de atraso vira conversa de pessoa para pessoa (Lei 6: negociação de dívida).
+ * Decisão do Fabiano (15/12/2026): o aviso vem aos 20 dias, e a equipe tem 10 dias para conversar
+ * antes de a mensalidade sair da Central pela regra dos 30 dias (packages/db/src/regras.ts).
+ */
+export const AVISO_PESSOA_DIAS = 20;
 
 /** Decide quem recebe lembrete hoje e em qual etapa. Cada etapa gera no máximo um lembrete por mensalidade. */
 export function planejar(lista: MensalidadeBase[], agora: Date): { lembretes: Plano[]; encaminhar: Encaminhar[] } {
@@ -29,8 +33,8 @@ export function planejar(lista: MensalidadeBase[], agora: Date): { lembretes: Pl
     const ref = (e: string) => `${m.id}:${m.vencimento.toISOString().slice(0, 10)}:${e}`;
     if (m.situacao === "em_aberto" && dias >= -3 && dias <= 0) lembretes.push({ mensalidade: m, etapa: "vence_em_breve", dias, referencia: ref("vence_em_breve") });
     else if ((m.situacao === "atrasado" || m.situacao === "em_aberto") && dias >= 1 && dias <= 7) lembretes.push({ mensalidade: m, etapa: "atrasada_leve", dias, referencia: ref("atrasada_leve") });
-    else if ((m.situacao === "atrasado" || m.situacao === "em_aberto") && dias >= 8 && dias <= LIMITE_LEMBRETE_DIAS) lembretes.push({ mensalidade: m, etapa: "atrasada", dias, referencia: ref("atrasada") });
-    else if (m.situacao === "atrasado" && dias > LIMITE_LEMBRETE_DIAS) encaminhar.push({ mensalidade: m, dias, referencia: `${m.id}:${m.vencimento.toISOString().slice(0, 10)}:pessoa` });
+    else if ((m.situacao === "atrasado" || m.situacao === "em_aberto") && dias >= 8 && dias < AVISO_PESSOA_DIAS) lembretes.push({ mensalidade: m, etapa: "atrasada", dias, referencia: ref("atrasada") });
+    else if ((m.situacao === "atrasado" || m.situacao === "em_aberto") && dias >= AVISO_PESSOA_DIAS) encaminhar.push({ mensalidade: m, dias, referencia: `${m.id}:${m.vencimento.toISOString().slice(0, 10)}:pessoa` });
   }
   return { lembretes, encaminhar };
 }
@@ -136,7 +140,7 @@ export async function rodarFinanceiro(db: PrismaClient, redator: Redator | null,
     const chave = { agenteId_referencia: { agenteId: "financeiro", referencia: e.referencia } };
     if (await db.aviso.findUnique({ where: chave })) { await db.aviso.update({ where: chave, data: { texto } }); continue; }
     await db.aviso.create({ data: { agenteId: "financeiro", nivel: "alerta", referencia: e.referencia, titulo: `Conversar com ${e.mensalidade.clienteNome}`, texto } });
-    await db.diario.create({ data: { ator: "financeiro", acao: `passou para uma pessoa: ${e.mensalidade.clienteNome}`, motivo: `Mais de ${LIMITE_LEMBRETE_DIAS} dias de atraso (Lei 6).` } });
+    await db.diario.create({ data: { ator: "financeiro", acao: `passou para uma pessoa: ${e.mensalidade.clienteNome}`, motivo: `${e.dias} dias de atraso; a partir de ${AVISO_PESSOA_DIAS} dias é conversa de uma pessoa (Lei 6).` } });
   }
   // Avisos de atraso longo já resolvidos no Next Fit somem sozinhos.
   const refsAbertas = new Set(encaminhar.map((e) => e.referencia));
