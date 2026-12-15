@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { prisma } from "@arena/db";
+import { falhaCurta } from "./falhas";
 
 /**
  * Fase 4: fila de aprovações, avisos dos agentes, recados e tarefas.
@@ -156,7 +157,7 @@ export function rotasAgentes(app: FastifyInstance, ctx: { autenticar: Guarda; so
     return {
       // A tela Agentes usa as execuções para o estado geral; o batimento conta como a última rodada.
       execucoes: [
-        ...lidas.map((l) => ({ chave: `nextfit:${l.fonte}`, ultimaEm: ligado && l.ok ? batimento!.ultimaEm : l.ultimaEm, ok: l.ok, erro: l.erro })),
+        ...lidas.map((l) => ({ chave: `nextfit:${l.fonte}`, ultimaEm: ligado && l.ok ? batimento!.ultimaEm : l.ultimaEm, ok: l.ok, erro: l.ok ? null : falhaCurta(l.erro) })),
       ],
       nextfit: { estado, certasHoje, fontes: lidas.map(({ fonte, ultimaEm, ok, itens }) => ({ fonte, ultimaEm, ok, itens })) },
     };

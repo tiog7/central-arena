@@ -2,6 +2,9 @@ import { rotasPush } from "./push";
 import { rotasSlack, type EnvioSlack } from "./slack";
 import { rotaPainel } from "./painel";
 import { rotasCaixa } from "./caixa";
+
+import { falhaCurta } from "./falhas";
+export { falhaCurta };
 import Fastify, { FastifyReply, FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
@@ -261,7 +264,7 @@ export async function buildApp(opts: { jwtSecret: string; origemWeb?: string; lo
       const ultima = await prisma.leitura.findFirst({ where: { fonte }, orderBy: { inicio: "desc" } });
       const ultimaOk = await prisma.leitura.findFirst({ where: { fonte, ok: true }, orderBy: { inicio: "desc" } });
       const minutosDesdeOk = ultimaOk?.fim ? Math.round((agora - ultimaOk.fim.getTime()) / 60000) : null;
-      const alerta = !ultimaOk ? "Aguardando a primeira leitura." : ultima && !ultima.ok ? `Última leitura falhou: ${ultima.erro ?? "erro desconhecido"}` : minutosDesdeOk !== null && minutosDesdeOk > limiteMin(fonte) ? `Sem leitura há ${minutosDesdeOk} minutos.` : null;
+      const alerta = !ultimaOk ? "Aguardando a primeira leitura." : ultima && !ultima.ok ? falhaCurta(ultima.erro) : minutosDesdeOk !== null && minutosDesdeOk > limiteMin(fonte) ? `Sem leitura há ${minutosDesdeOk} minutos.` : null;
       return { fonte, ultimaLeituraOk: ultimaOk?.fim ?? null, minutosDesdeOk, itens: ultimaOk?.itens ?? 0, alerta };
     }));
   });

@@ -30,7 +30,17 @@ describe("status do robô", () => {
     await prisma.leitura.create({ data: { fonte: "aulas", ok: true, itens: 5, fim: new Date() } });
     await prisma.leitura.create({ data: { fonte: "aulas", ok: false, erro: "tela mudou", fim: new Date(), inicio: new Date(Date.now() + 1000) } });
     r = (await app.inject({ url: "/nextfit/status", headers: { cookie } })).json();
-    expect(r.find((x: any) => x.fonte === "aulas")).toMatchObject({ itens: 5, alerta: "Última leitura falhou: tela mudou" });
+    expect(r.find((x: any) => x.fonte === "aulas")).toMatchObject({ itens: 5, alerta: "A tela do Next Fit não abriu como esperado. O robô tenta de novo sozinho." });
+  });
+});
+
+describe("texto curto das falhas do robô", () => {
+  it("troca a mensagem técnica por uma frase que a recepção entende", async () => {
+    const { falhaCurta } = await import("../src/app");
+    expect(falhaCurta("Next Fit pediu login com verificação: o Fabiano precisa entrar uma vez à mão (deploy\\pc\\entrar-nextfit.cmd).")).toMatch(/^Precisa entrar no Next Fit/);
+    expect(falhaCurta("page.goto: Timeout 30000ms exceeded")).toMatch(/não respondeu/);
+    expect(falhaCurta("mensalidades: a tela /financeiro/receber/ não carregou os dados esperados. O Next Fit pode ter mudado.")).toMatch(/não abriu como esperado/);
+    expect(falhaCurta(null)).toBe("A última leitura falhou. O robô tenta de novo sozinho.");
   });
 });
 
