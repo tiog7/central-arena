@@ -30,7 +30,17 @@ describe("status do robô", () => {
     await prisma.leitura.create({ data: { fonte: "aulas", ok: true, itens: 5, fim: new Date() } });
     await prisma.leitura.create({ data: { fonte: "aulas", ok: false, erro: "tela mudou", fim: new Date(), inicio: new Date(Date.now() + 1000) } });
     r = (await app.inject({ url: "/nextfit/status", headers: { cookie } })).json();
-    expect(r.find((x: any) => x.fonte === "aulas")).toMatchObject({ itens: 5, alerta: "Última leitura falhou: tela mudou" });
+    expect(r.find((x: any) => x.fonte === "aulas")).toMatchObject({ itens: 5, alerta: "A tela do Next Fit não abriu como esperado. O robô tenta de novo sozinho." });
+  });
+});
+
+describe("texto curto das falhas do robô", () => {
+  it("troca a mensagem técnica por uma frase que a recepção entende", async () => {
+    const { falhaCurta } = await import("../src/app");
+    expect(falhaCurta("Next Fit pediu login com verificação: o Fabiano precisa entrar uma vez à mão (deploy\\pc\\entrar-nextfit.cmd).")).toMatch(/^Precisa entrar no Next Fit/);
+    expect(falhaCurta("page.goto: Timeout 30000ms exceeded")).toMatch(/não respondeu/);
+    expect(falhaCurta("mensalidades: a tela /financeiro/receber/ não carregou os dados esperados. O Next Fit pode ter mudado.")).toMatch(/não abriu como esperado/);
+    expect(falhaCurta(null)).toBe("A última leitura falhou. O robô tenta de novo sozinho.");
   });
 });
 
@@ -82,5 +92,23 @@ describe("acessos", () => {
     const r = (await app.inject({ url: "/dados/acessos?dia=2026-12-12", headers: { cookie } })).json();
     expect(r).toMatchObject({ liberados: 1, negados: 1 });
     expect(r.acessos).toHaveLength(2);
+  });
+});
+
+describe("indicadores do Next Fit", () => {
+  it("mostra o último mês e o anterior, sem valores em reais para a recepção", async () => {
+    await prisma.indicadorNextFit.deleteMany();
+    await prisma.indicadorNextFit.createMany({ data: [
+      { chave: "evasao", competencia: "2026-11", valor: 8 },
+      { chave: "em_risco", competencia: "2026-11", valor: 5 },
+      { chave: "receita", competencia: "2026-11", valor: 30000 },
+      { chave: "receita", competencia: "2026-10", valor: 28000 },
+    ] });
+    const r = (await app.inject({ url: "/dados/indicadores", headers: { cookie } })).json();
+    expect(r.competencia).toBe("2026-11");
+    expect(r.valores).toEqual({ evasao: 8, em_risco: 5 });
+    expect(r.anterior).toEqual({});
+    await prisma.indicadorNextFit.deleteMany();
+    expect((await app.inject({ url: "/dados/indicadores", headers: { cookie } })).json().competencia).toBeNull();
   });
 });

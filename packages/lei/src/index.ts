@@ -29,7 +29,8 @@ export type AgenteId =
   | "operacoes"
   | "pesquisa"
   | "producao"
-  | "publicacao";
+  | "publicacao"
+  | "nextfit";
 
 export interface Agente {
   id: AgenteId;
@@ -46,6 +47,7 @@ export const AGENTES: Agente[] = [
   { id: "operacoes", nome: "Operações", quandoEntra: "Durante o funcionamento", faz: "Lê acessos (Next Fit e Wellhub), alimenta a piscina animada, controla estoque e alerta o que está acabando.", naoFaz: "Não altera cadastros." },
   { id: "pesquisa", nome: "Pesquisa de conteúdo", quandoEntra: "Semanal", faz: "Pesquisa conteúdo viral de natação e hidroginástica no Brasil e no mundo e sugere pautas.", naoFaz: "Não copia vídeo de terceiros." },
   { id: "producao", nome: "Produção", quandoEntra: "Pauta aprovada", faz: "Envia ao Fabiano o roteiro do vídeo, recebe o material, edita e devolve para aprovação.", naoFaz: "Não publica sozinho." },
+  { id: "nextfit", nome: "Agente Next Fit", quandoEntra: "Sempre: com a Arena aberta, acessos a cada 30 s e agenda a cada minuto", faz: "Lê acessos, agenda, mensalidades e estoque do Next Fit e traz para a Central em segundos. Fala só com contagens.", naoFaz: "Não grava, não muda e não apaga nada no Next Fit, não fala com ninguém e não pode ser liberado para agir sozinho." },
   { id: "publicacao", nome: "Publicação", quandoEntra: "Agenda de posts", faz: "Agenda reels, stories e posts com frequência e assuntos configuráveis.", naoFaz: "Não muda a frequência sem aprovação." },
 ];
 
@@ -89,3 +91,4 @@ export function validarLei(regras: Regra[]): string[] {
   }
   return erros;
 }
+export * from "./conteudo";

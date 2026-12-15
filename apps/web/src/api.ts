@@ -18,10 +18,10 @@ export async function api<T>(caminho: string, opcoes: { metodo?: string; corpo?:
       body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
     });
   } catch {
-    throw new ErroApi(0, "Sem conexão com o servidor. Tentando de novo em instantes.");
+    throw new ErroApi(0, "Sem conexão com a Central. Tentando de novo em instantes.");
   }
   const dados = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ErroApi(r.status, dados.erro ?? "Algo deu errado.", dados.detalhes ?? []);
+  if (!r.ok) throw new ErroApi(r.status, dados.erro ?? "Algo deu errado. Tente de novo.", dados.detalhes ?? []);
   return dados as T;
 }
 

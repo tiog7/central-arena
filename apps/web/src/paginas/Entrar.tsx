@@ -22,15 +22,19 @@ export function Entrar({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   };
 
   return (
-    <div className="entrar">
+    <main className="entrar">
+      <div className="fundo-maquete" aria-hidden="true">
+        <img src="/arte/arena-dia-1500.webp" srcSet="/arte/arena-dia-760.webp 760w, /arte/arena-dia-1500.webp 1500w" sizes="100vw" width={1500} height={920} alt="" fetchPriority="high" />
+      </div>
       <form onSubmit={enviar}>
-        <img src="/logo.jpg" alt="Arena Petrovale" />
-        <h1 style={{ textAlign: "center" }}>Central Arena</h1>
+        <img className="logo" src="/logo-256.jpg" width="251" height="256" alt="Arena Petrovale" />
+        <h1 style={{ textAlign: "center", margin: 0 }}>Central Arena</h1>
+        <p className="suave" style={{ textAlign: "center", margin: 0 }}>Painel da Arena Petrovale</p>
         {erro && <div className="erro" role="alert">{erro}</div>}
         <label>E-mail<input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Senha<input id="senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required /></label>
         <button disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
       </form>
-    </div>
+    </main>
   );
 }

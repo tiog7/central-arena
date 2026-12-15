@@ -1,0 +1,119 @@
+# Central Arena rodando só neste PC (sem servidor na nuvem e sem domínio).
+# Sobe com: deploy/pc/iniciar.cmd  (ou: docker compose -f docker-compose.pc.yml up -d --build)
+# O robô do Next Fit NÃO está aqui: ele roda direto no PC, com o Chrome instalado (deploy/pc/robo.ps1).
+# Nenhuma porta fica aberta para a internet. O app abre em http://localhost:8080.
+name: central-arena-pc
+
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: arena
+      POSTGRES_PASSWORD: ${SENHA_BANCO:?defina SENHA_BANCO no .env}
+      POSTGRES_DB: arena
+    volumes:
+      - dados_banco:/var/lib/postgresql/data
+    # Só o próprio PC enxerga o banco (o robô do Next Fit grava por aqui).
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arena"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - dados_redis:/data
+
+  api:
+    build: { context: ., target: api }
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://arena:${SENHA_BANCO}@banco:5432/arena
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - videos:/dados/videos
+    depends_on:
+      banco: { condition: service_healthy }
+      redis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      retries: 3
+
+  agentes:
+    build: { context: ., target: agentes }
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://arena:${SENHA_BANCO}@banco:5432/arena
+    volumes:
+      - videos:/dados/videos
+    depends_on:
+      api: { condition: service_started }
+
+  # O app, só para este PC: http://localhost:8080
+  web:
+    build: { context: ., target: web }
+    restart: always
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on: [api]
+
+  # Opcional: abrir no celular pelo Wi-Fi da Arena, com HTTPS local gratuito (certificado próprio do PC).
+  # Liga com deploy/pc/celular.cmd. A porta 8443 fica só na rede local; nada é aberto no roteador.
+  celular:
+    image: caddy:2-alpine
+    restart: always
+    profiles: ["celular"]
+    ports:
+      - "8443:443"
+    environment:
+      IP_LOCAL: ${IP_LOCAL:-127.0.0.1}
+    volumes:
+      - ./deploy/pc/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+  # Backup diário do banco às 3h, guardando 14 dias, numa pasta do PC.
+  backup:
+    image: postgres:16-alpine
+    restart: always
+    entrypoint: ["sh", "/deploy/backup.sh"]
+    environment:
+      PGPASSWORD: ${SENHA_BANCO}
+      NTFY_TOPICO: ${NTFY_TOPICO:-}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+    volumes:
+      - ./deploy:/deploy:ro
+      - ${PASTA_BACKUP_PC:-./backups}:/backups
+    depends_on:
+      banco: { condition: service_healthy }
+
+  # Avisa o celular (ntfy) se o app ou a API ficarem fora do ar mais de 10 minutos.
+  # Robô e agentes parados são vigiados pela própria API (alerta no app, notificação e ntfy).
+  vigia:
+    image: busybox:1.36
+    restart: always
+    entrypoint: ["sh", "/deploy/vigia.sh"]
+    environment:
+      NTFY_TOPICO: ${NTFY_TOPICO:-}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+    volumes:
+      - ./deploy:/deploy:ro
+    depends_on: [api, web]
+
+volumes:
+  videos:
+  dados_banco:
+  dados_redis:
+  caddy_dados:
+  caddy_config:

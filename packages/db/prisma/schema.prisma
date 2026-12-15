@@ -85,6 +85,9 @@ model Cliente {
   objetivo     String?
   preferencias String?
   observacoes  String?
+  /// Situação no Next Fit: ativo, bloqueado ou inativo (lida da lista de clientes). Inativo fica fora de tudo na Central.
+  situacao     String?
+  situacaoEm   DateTime?
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 }
@@ -129,10 +132,30 @@ model Aula {
 }
 
 /// Conta a receber (mensalidade) lida do Next Fit.
+/// Lotação das turmas fixas da semana (grade de horários do Next Fit): quantos alunos ativos em cada horário.
+model OcupacaoTurma {
+  id           String   @id @default(cuid())
+  nextfitId    String   @unique
+  turma        String
+  diaSemana    Int      // 0 domingo ... 6 sábado
+  inicio       String   // "07:00"
+  fim          String   // "07:45"
+  limite       Int?
+  matriculados Int
+  professor    String?
+  atualizadoEm DateTime @updatedAt
+
+  @@index([diaSemana, inicio])
+}
+
 model Mensalidade {
   id               String    @id @default(cuid())
   nextfitId        String    @unique
   clienteNome      String
+  /// Código do cliente no Next Fit, para saber se o aluno ainda está ativo.
+  clienteNextfitId String?
+  /// Cópia da situação do cliente: aluno inativo não entra em contas, listas, avisos nem agentes.
+  clienteInativo   Boolean   @default(false)
   descricao        String?
   vencimento       DateTime
   valorCentavos    Int
@@ -143,6 +166,7 @@ model Mensalidade {
 
   @@index([vencimento])
   @@index([situacao])
+  @@index([clienteNextfitId])
 }
 
 /// Produto do estoque lido do Next Fit. O mínimo é definido na Central.
@@ -157,6 +181,88 @@ model Produto {
 }
 
 /// Registro de cada leitura do robô: base para alertas de "robô parado".
+/// Indicador pronto do painel gerencial do Next Fit, por mês (academia inteira, sem dados de alunos).
+model IndicadorNextFit {
+  chave        String   // evasao, renovacao, em_risco, tempo_medio_meses, ticket_medio, receita, vendas
+  competencia  String   // "2026-11"
+  valor        Float    // % para evasao e renovacao; reais para ticket_medio, receita e vendas
+  atualizadoEm DateTime @updatedAt
+
+  @@id([chave, competencia])
+}
+
+/// Caixa da recepção no Next Fit (uma abertura até o fechamento). Só leitura. Valores em centavos.
+model CaixaSessao {
+  id                   String    @id @default(cuid())
+  nextfitId            String    @unique
+  abertura             DateTime
+  fechamento           DateTime?
+  aberto               Boolean
+  abertoPor            String?
+  fechadoPor           String?
+  saldoInicialDinheiro Int?      // troco com que abriu (só no caixa lido por dentro)
+  entradasCentavos     Int
+  saidasCentavos       Int
+  trocoCentavos        Int?      // dinheiro deixado na gaveta ao fechar
+  saldoDinheiroCentavos Int?     // dinheiro que deveria estar na gaveta agora (caixa aberto)
+  porForma             Json?     // { dinheiro, credito, debito, pix, cheque } em centavos
+  atualizadoEm         DateTime  @updatedAt
+
+  @@index([abertura])
+}
+
+/// Cada lançamento do caixa no Next Fit: recebimento, sangria, abertura. Sem nome: o aluno vem da mensalidade ligada.
+model CaixaMovimento {
+  id             String   @id @default(cuid())
+  nextfitId      String   @unique
+  caixaNextfitId String
+  dataHora       DateTime
+  tipo           String   // entrada, saida, abertura, outro
+  forma          String   // dinheiro, pix, debito, credito, cheque, outro
+  valorCentavos  Int
+  origem         Int      // 7 recebimento de conta, 10 retirada, 136 abertura (códigos do Next Fit)
+  codigoOrigem   String?  // nas entradas de recebimento, é o id da conta a receber (= Mensalidade.nextfitId)
+  atualizadoEm   DateTime @updatedAt
+
+  @@index([caixaNextfitId])
+  @@index([dataHora])
+}
+
+/// Fechamento conferido na Central: a recepção conta as cédulas e a Central compara com o Next Fit. Nada vai para o Next Fit.
+model ConferenciaCaixa {
+  id                 String    @id @default(cuid())
+  caixaNextfitId     String?
+  contadoPorId       String
+  contadoPorNome     String
+  contadoEm          DateTime  @default(now())
+  cedulas            Json      // { "20000": 2, "5000": 1, ... } valor da cédula/moeda em centavos -> quantidade
+  contadoCentavos    Int
+  esperadoCentavos   Int?      // dinheiro que o Next Fit dizia ter na gaveta no momento da contagem
+  diferencaCentavos  Int?      // contado - esperado
+  situacao           String    @default("pendente") // pendente, aprovada, comentada
+  comentario         String?
+  revisadoEm         DateTime?
+
+  @@index([contadoEm])
+}
+
+/// Venda do Next Fit (Financeiro > Vendas): planos e produtos vendidos no mês, com o desconto dado. Só leitura.
+model Venda {
+  id               String   @id @default(cuid())
+  nextfitId        String   @unique
+  data             DateTime
+  descricao        String
+  clienteNome      String?
+  consultor        String?
+  descontoCentavos Int
+  totalCentavos    Int
+  status           Int      // código do Next Fit
+  recorrente       Boolean  @default(false)
+  atualizadoEm     DateTime @updatedAt
+
+  @@index([data])
+}
+
 model Leitura {
   id       String    @id @default(cuid())
   fonte    String    // aulas, mensalidades, estoque
@@ -180,4 +286,236 @@ model Acesso {
   atualizadoEm DateTime @updatedAt
 
   @@index([dataHora])
+}
+
+// ---------- Agentes de gestão (fase 4) ----------
+
+/// Fila de aprovações: tudo que um agente prepara para sair da Arena passa por uma pessoa antes.
+model Aprovacao {
+  id          String    @id @default(cuid())
+  agenteId    String
+  tipo        String    // lembrete_mensalidade, ...
+  titulo      String
+  texto       String    // o texto que vai sair (a pessoa pode editar)
+  para        String?   // nome de quem recebe
+  telefone    String?
+  referencia  String    // evita preparar duas vezes a mesma coisa (ex.: mensalidade + vencimento)
+  motivo      String    // por que o agente preparou
+  dados       Json?
+  situacao    String    @default("pendente") // pendente, aprovada, recusada, enviada, vencida
+  decididoPor String?
+  decididoEm  DateTime?
+  criadoEm    DateTime  @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([agenteId, referencia])
+  @@index([situacao, criadoEm])
+}
+
+/// Avisos internos dos agentes (estoque acabando, leitura parada, alunos sumidos). Não saem da central.
+model Aviso {
+  id          String    @id @default(cuid())
+  agenteId    String
+  nivel       String    // info, aviso, alerta
+  titulo      String
+  texto       String
+  referencia  String
+  resolvido   Boolean   @default(false)
+  resolvidoEm DateTime?
+  criadoEm    DateTime  @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([agenteId, referencia])
+  @@index([resolvido, criadoEm])
+}
+
+/// Recados entre Fabiano e Jaqueline, com o Gerente no meio (resumos e lembretes).
+model Recado {
+  id        String   @id @default(cuid())
+  autor     String   // id do agente (gerente, producao, publicacao) ou id do usuário
+  autorNome String
+  para      String   @default("todos") // todos, dono, recepcao
+  texto     String
+  criadoEm  DateTime @default(now())
+
+  @@index([criadoEm])
+}
+
+/// Tarefas da equipe. O Gerente cria a partir dos recados e lembra os prazos.
+model Tarefa {
+  id          String    @id @default(cuid())
+  titulo      String
+  responsavel String    // dono, recepcao
+  prazo       DateTime?
+  feita       Boolean   @default(false)
+  feitaEm     DateTime?
+  criadaPor   String    // "gerente" ou id do usuário
+  recadoId    String?
+  lembradaEm  DateTime?
+  criadoEm    DateTime  @default(now())
+
+  @@index([feita, prazo])
+}
+
+/// Última vez que cada rotina de agente rodou. Se o servidor reiniciar, os agentes retomam daqui.
+model Execucao {
+  chave    String   @id
+  ultimaEm DateTime
+  ok       Boolean  @default(true)
+  erro     String?
+}
+
+// ---------- Fase 6: fábrica de conteúdo ----------
+
+/// Pauta de conteúdo: sugerida pela Pesquisa (ou criada pelo Fabiano), aprovada, gravada, editada e agendada.
+model Pauta {
+  id           String   @id @default(cuid())
+  titulo       String
+  formato      String   // reel, story, post
+  assunto      String
+  ideia        String
+  porque       String
+  inspiracoes  Json?    // [{ titulo, url }]: só referência, nunca para copiar
+  situacao     String   @default("sugerida") // sugerida, aprovada, recusada, gravando, editando, pronta, agendada, publicada
+  roteiro      Json?    // { gancho, cenas: [{ mostrar, fala, segundos }], legenda, hashtags, dicas }
+  motivo       String?  // motivo da recusa
+  semana       String   // semana ISO em que foi sugerida (2026-W51)
+  criadaPor    String   // "pesquisa" ou id do usuário
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  materiais    Material[]
+  posts        Post[]
+
+  @@index([situacao, criadoEm])
+}
+
+/// Vídeo ou foto gravado pelo Fabiano para uma pauta, e a versão editada pela Produção.
+model Material {
+  id           String   @id @default(cuid())
+  pautaId      String
+  pauta        Pauta    @relation(fields: [pautaId], references: [id], onDelete: Cascade)
+  tipo         String   // video, foto
+  original     String   // nome do arquivo na pasta de vídeos
+  nomeOriginal String
+  editado      String?
+  capa         String?
+  legendas     String?  // SRT usado na edição (editável no app)
+  duracaoSeg   Float?
+  situacao     String   @default("enviado") // enviado, editando, pronto, aprovado, recusado, erro
+  erro         String?
+  observacao   String?
+  enviadoPor   String
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([situacao, criadoEm])
+}
+
+/// Calendário e memória de conteúdo: cada post com tema, data, formato e desempenho.
+model Post {
+  id           String    @id @default(cuid())
+  pautaId      String?
+  pauta        Pauta?    @relation(fields: [pautaId], references: [id], onDelete: SetNull)
+  materialId   String?
+  formato      String
+  tema         String
+  assunto      String
+  legenda      String
+  agendadoPara DateTime
+  situacao     String    @default("agendado") // agendado, avisado, publicado, cancelado
+  publicadoEm  DateTime?
+  desempenho   Json?     // { visualizacoes, curtidas, comentarios, salvos, compartilhamentos }
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+
+  @@index([agendadoPara])
+}
+
+/// Ajustes guardados pela Central (por exemplo, a frequência e os assuntos dos posts).
+model Configuracao {
+  chave         String   @id
+  valor         Json
+  atualizadoPor String?
+  atualizadoEm  DateTime @updatedAt
+}
+
+// ---------- Jogo da Arena ----------
+
+/// Preferências de cada pessoa: modo jogo ou painel, som, notificações e tutorial.
+model PreferenciasUsuario {
+  usuarioId     String   @id
+  modoJogo      Boolean  @default(true)
+  som           Boolean  @default(false)
+  notificacoes  Json     @default("{}")
+  tutorialVisto Boolean  @default(false)
+  atualizadoEm  DateTime @updatedAt
+}
+
+/// Missão do dia, gerada a partir do que já existe (aprovações, tarefas, avisos, conteúdo).
+/// Concluir a ação original conclui a missão; os pontos são da Arena como time.
+model Missao {
+  id           String    @id @default(cuid())
+  chave        String    @unique // origem:referência
+  origem       String
+  referenciaId String?
+  agenteId     String
+  titulo       String
+  motivo       String
+  pontos       Int
+  para         String    // todos, dono, recepcao
+  link         String    // tela do app (#mensalidades, #conteudo…)
+  situacao     String    @default("aberta") // aberta, concluida, expirada
+  concluidaPor String?
+  concluidaEm  DateTime?
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+
+  @@index([situacao, para])
+}
+
+/// Histórico dos pontos da Arena (time, sem ranking entre pessoas).
+model PontosArena {
+  id       String   @id @default(cuid())
+  pontos   Int
+  motivo   String
+  missaoId String?
+  criadoEm DateTime @default(now())
+
+  @@index([criadoEm])
+}
+
+/// Um registro por dia, para a sequência gentil ("dias com a fila de aprovação zerada").
+model DiaArena {
+  dia        String   @id // aaaa-mm-dd em São Paulo
+  filaZerada Boolean  @default(false)
+  atualizadoEm DateTime @updatedAt
+}
+
+/// Marcos reais da Arena (sem nomes de alunos). Uma linha por conquista ganha.
+model Conquista {
+  id            String   @id @default(cuid())
+  chave         String   @unique
+  titulo        String
+  como          String
+  icone         String
+  conquistadaEm DateTime @default(now())
+}
+
+/// Resumo de fim de mês em cartas, apresentado pelo Gerente.
+model Temporada {
+  mes      String   @id // aaaa-mm
+  cartas   Json
+  criadoEm DateTime @default(now())
+}
+
+/// Aparelhos inscritos no Web Push (avisos só com contagens, nunca nomes).
+model InscricaoPush {
+  id        String   @id @default(cuid())
+  usuarioId String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
 }

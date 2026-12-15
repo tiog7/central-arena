@@ -29,6 +29,8 @@ services:
     environment:
       DATABASE_URL: postgresql://arena:${SENHA_BANCO}@banco:5432/arena
       REDIS_URL: redis://redis:6379
+    volumes:
+      - videos:/dados/videos
     depends_on:
       banco: { condition: service_healthy }
       redis: { condition: service_started }
@@ -48,14 +50,70 @@ services:
     depends_on:
       api: { condition: service_started }
 
+  agentes:
+    build: { context: ., target: agentes }
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://arena:${SENHA_BANCO}@banco:5432/arena
+    volumes:
+      - videos:/dados/videos
+    depends_on:
+      api: { condition: service_started }
+
   web:
     build: { context: ., target: web }
     restart: always
-    ports:
-      - "${PORTA_WEB:-8080}:80"
     depends_on: [api]
 
+  # HTTPS automático com certificado gratuito (Let's Encrypt). Defina DOMINIO no .env.
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+  # Backup diário do banco às 3h, guardando 14 dias (pasta ./backups no servidor).
+  backup:
+    image: postgres:16-alpine
+    restart: always
+    entrypoint: ["sh", "/deploy/backup.sh"]
+    environment:
+      PGPASSWORD: ${SENHA_BANCO}
+      NTFY_TOPICO: ${NTFY_TOPICO:-}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+    volumes:
+      - ./deploy:/deploy:ro
+      - ./backups:/backups
+    depends_on:
+      banco: { condition: service_healthy }
+
+  # Avisa o celular do Fabiano se o app ficar fora do ar mais de 10 minutos.
+  vigia:
+    image: busybox:1.36
+    restart: always
+    entrypoint: ["sh", "/deploy/vigia.sh"]
+    environment:
+      NTFY_TOPICO: ${NTFY_TOPICO:-}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+    volumes:
+      - ./deploy:/deploy:ro
+    depends_on: [api, web]
+
 volumes:
+  caddy_dados:
+  caddy_config:
+  videos:
   dados_banco:
   sessao_nextfit:
   dados_redis:

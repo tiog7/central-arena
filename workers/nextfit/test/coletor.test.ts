@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BrowserContext } from "playwright";
-import { Coletor } from "../src/coletor";
+import { Coletor, LimiteNextFit, LoginManual } from "../src/coletor";
 import type { Rota } from "../src/config";
 
 /**
@@ -99,6 +99,79 @@ describe("coletor (Next Fit simulado)", () => {
     const c = new Coletor({ pastaSessao: pasta, preparar: simularNextFit(estado), log: () => {} });
     try {
       await expect(c.ler(ROTA)).rejects.toThrow("NEXTFIT_USUARIO");
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("tela de login com verificação de robô: não preenche nada e pede o login à mão", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    let preencheu = false;
+    const c = new Coletor({
+      pastaSessao: pasta, usuario: "robo@exemplo.com", senha: "senha-exemplo", log: () => {},
+      preparar: async (ctx) => {
+        await ctx.route("**/*", (route) => route.abort());
+        await ctx.route(/app\.nextfit\.com\.br/, (route) => {
+          const url = new URL(route.request().url());
+          if (route.request().method() !== "GET") { preencheu = true; return route.fulfill({ body: "" }); }
+          if (url.pathname === "/inicio") return route.fulfill({ status: 302, headers: { location: "https://app.nextfit.com.br/login" } });
+          // Igual ao Next Fit real: primeiro só o e-mail, com a verificação da Cloudflare.
+          return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<form method="post"><input type="email" name="email"><div class="cf-turnstile">Verificando...</div><button disabled>Continuar</button></form>` });
+        });
+      },
+    });
+    try {
+      await expect(c.ler(ROTA)).rejects.toThrow(LoginManual);
+      expect(preencheu).toBe(false);
+    } finally {
+      await c.fechar();
+    }
+  }, 60_000);
+
+  it("tempo real: repete a consulta GET da tela sem abrir a tela, com o mesmo cabeçalho, e nada além de GET sai", async () => {
+    pasta = await mkdtemp(join(tmpdir(), "sessao-"));
+    const estado = novoEstado(true);
+    const autorizacoes: string[] = [];
+    let telasAbertas = 0;
+    let responder429 = false;
+    const c = new Coletor({
+      pastaSessao: pasta, log: () => {},
+      preparar: async (ctx) => {
+        await simularNextFit(estado)(ctx);
+        // A tela de produtos manda um cabeçalho de sessão, como o Next Fit real.
+        await ctx.route(/app\.nextfit\.com\.br\/produtos/, (route) => {
+          telasAbertas++;
+          return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><body><script>
+            fetch('https://api.nextfit.com.br/api/Produto/Listar?page=1', { headers: { Authorization: 'Bearer exemplo' } });
+          </script></body>` });
+        });
+        await ctx.route(/api\.nextfit\.com\.br\/api\/Produto\/Listar/, (route) => {
+          const req = route.request();
+          if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization" } });
+          autorizacoes.push(req.headers()["authorization"] ?? "");
+          if (responder429) return route.fulfill({ status: 429, headers: { "access-control-allow-origin": "*" }, body: "" });
+          return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ Content: [{ Id: "p1", Descricao: "Produto", QuantidadeEstoque: autorizacoes.length }] }) });
+        });
+      },
+    });
+    try {
+      expect(await c.consultar(ROTA)).toBeNull(); // sem modelo ainda: precisa ler a tela
+      await c.ler(ROTA);
+      expect(telasAbertas).toBe(1);
+      const r1 = await c.consultar(ROTA);
+      const r2 = await c.consultar(ROTA);
+      expect(telasAbertas).toBe(1); // as consultas não abriram a tela de novo
+      expect(r1).toEqual([{ Content: [{ Id: "p1", Descricao: "Produto", QuantidadeEstoque: 2 }] }]);
+      expect(r2).toEqual([{ Content: [{ Id: "p1", Descricao: "Produto", QuantidadeEstoque: 3 }] }]);
+      expect(autorizacoes).toEqual(["Bearer exemplo", "Bearer exemplo", "Bearer exemplo"]);
+      // A aba de consulta também bloqueia escrita.
+      const aba = (c as unknown as { aba: import("playwright").Page }).aba;
+      const metodos = ["POST", "PUT", "PATCH", "DELETE"];
+      const resultados = await aba.evaluate((ms) => Promise.all(ms.map((m) => fetch("https://api.nextfit.com.br/api/Produto/Excluir", { method: m }).then(() => "passou", () => "bloqueado"))), metodos);
+      expect(resultados).toEqual(["bloqueado", "bloqueado", "bloqueado", "bloqueado"]);
+      expect(estado.posts).toBe(0);
+      responder429 = true;
+      await expect(c.consultar(ROTA)).rejects.toThrow(LimiteNextFit);
     } finally {
       await c.fechar();
     }

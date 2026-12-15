@@ -153,7 +153,10 @@ describe("agentes", () => {
   it("lista os 7 agentes exigindo aprovação e só o Fabiano altera", async () => {
     const fab = await login("fabiano@teste.com", "senha-do-fabiano");
     const lista = await app.inject({ url: "/agentes", headers: { cookie: fab.cookie } });
-    expect(lista.json()).toHaveLength(7);
+    expect(lista.json()).toHaveLength(8);
+    expect(lista.json().find((a: { id: string }) => a.id === "nextfit")).toMatchObject({ soLeitura: true, exigeAprovacao: true });
+    // O Agente Next Fit só lê: não pode ser liberado para agir sozinho nem pausado.
+    expect((await app.inject({ method: "PATCH", url: "/agentes/nextfit", headers: { cookie: fab.cookie }, payload: { exigeAprovacao: false } })).statusCode).toBe(400);
     expect(lista.json().every((a: { exigeAprovacao: boolean }) => a.exigeAprovacao)).toBe(true);
 
     const jaque = await login("jaqueline@teste.com", "senha-da-jaque");
